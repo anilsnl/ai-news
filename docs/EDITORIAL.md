@@ -10,6 +10,8 @@ The routine runs every 12 hours (08:33 and 20:33 Istanbul). Per run:
 - Aim for variety across the run: frontier labs, research and universities, **open-source AI**, developer tools, policy. Skip a story rather than publish a weak one.
 - Open-source releases (GitHub release feeds) only for a major or notable minor version with a real change (new model support, big speed-up, breaking change). Never for patch releases, release candidates or nightly builds.
 - `feed_items` is an inbox, not a to-do list: mark everything you don't write up as `ignored`.
+- **Never ignore an item by its title alone.** Titles like "Meet Skydive" hide major launches (that one was a new ChatGPT computer-control product and was missed on Dec 16). Read `feed_items.summary`; for any item from a frontier lab (OpenAI, Google / DeepMind, Anthropic, Meta, Microsoft, NVIDIA, Mistral, DeepSeek, xAI, Apple, Amazon) whose summary does not settle it, open the page before deciding. A first-party product or model launch from these labs is never skipped for being "only a product".
+- The per-run cap of 8 limits new writing, not reading: if more important items are waiting, keep them `new` for the next run instead of marking them `ignored`.
 
 ## Allowed sources
 
@@ -19,7 +21,7 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
 
 ## Steps for each run
 
-1. Candidates: read `feed_items` where `status = 'new'` (breaking inbox), then check official newsrooms without feeds (anthropic.com/news, ai.meta.com/blog, mistral.ai/news).
+1. Candidates: read `feed_items` where `status = 'new'` (breaking inbox, with `summary`), then check the newsrooms without feeds listed below.
 2. Dedup check for each candidate. The dedup state lives in D1, nowhere else.
    - Fast path, no API token needed: `GET https://ai.senel.tr/api/recent?days=30` (max 90, at most 400 items, never cached) returns `id`, `story_id`, `primary_url`, `is_development`, `published_at`, `organization`, `langs` and `title_en` for recent articles. Compare candidates against it once per run.
    - To look further back for a topic: `GET https://ai.senel.tr/api/search?q=<words>&lang=en` (full-text, BM25-ranked).
@@ -36,6 +38,21 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
 5. Read the article back from D1 and check all three languages and all sources are there.
    Search needs no extra step: triggers on `article_i18n` keep the `search_fts` index in sync (see "Search index").
 6. Notify: post the day's list (title + site link) in the main chat; for `breaking`, post right away.
+
+### Newsrooms without feeds (check every run)
+
+These publish important news but have no working feed, so the routine opens them directly each run and compares with `/api/recent`:
+- Anthropic: anthropic.com/news and anthropic.com/research
+- Meta: ai.meta.com/blog (rarely updated now) and about.fb.com/news (AI items)
+- DeepSeek: api-docs.deepseek.com/news
+- xAI: x.ai/news (now redirects; follow it) and the Grok developer release notes
+- Qwen: qwen.ai/research
+- Amazon: aboutamazon.com/news/aws (AI items)
+- Apple: apple.com/newsroom (AI items)
+
+### Coverage check (Sunday, with the weekly digest)
+
+Once a week, before writing the digest, open the news index of each big lab (OpenAI, Google / DeepMind, Anthropic, Meta, Microsoft, Apple, Amazon, NVIDIA, Mistral, DeepSeek, xAI) and list their major posts of the last 7 days. Anything major that is not in D1 gets written up with its real source date (see "Older news"). Note in `docs/STATE.md` what was missing and why, and fix the cause (a feed, a filter, a rule) if there is one.
 
 Slug/id format: `yyyy-mm-dd-short-english-words` (lowercase, a-z 0-9 and hyphens). `story_id`: short stable name, e.g. `openai-gpt-6`.
 

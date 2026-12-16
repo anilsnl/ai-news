@@ -1,11 +1,16 @@
 // Official RSS/Atom feeds watched for breaking news. Only first-party sources.
-// Anthropic has no public feed; the Claude editorial routine checks anthropic.com/news directly.
+// Anthropic, Meta AI, DeepSeek, xAI and Qwen have no working public feed; the editorial routine checks their newsrooms
+// directly (docs/EDITORIAL.md, "Newsrooms without feeds"). `include` keeps only links whose URL matches (for mixed feeds).
 export const FEEDS = [
   { id: 'openai',        org: 'OpenAI',             url: 'https://openai.com/news/rss.xml' },
   { id: 'deepmind',      org: 'Google DeepMind',    url: 'https://deepmind.google/blog/rss.xml' },
   { id: 'google-ai',     org: 'Google',             url: 'https://blog.google/technology/ai/rss/' },
+  { id: 'google-blog',   org: 'Google',             url: 'https://blog.google/rss/', include: /blog\.google\/(innovation-and-ai|technology\/(ai|developers)|products\/gemini)/ },
   { id: 'google-research', org: 'Google Research',  url: 'https://research.google/blog/rss/' },
   { id: 'msr',           org: 'Microsoft Research', url: 'https://www.microsoft.com/en-us/research/feed/' },
+  { id: 'microsoft',     org: 'Microsoft',          url: 'https://blogs.microsoft.com/?feed=rss2' },
+  { id: 'mistral',       org: 'Mistral AI',         url: 'https://mistral.ai/news/rss' },
+  { id: 'nvidia-news',   org: 'NVIDIA',             url: 'https://nvidianews.nvidia.com/releases.xml' },
   { id: 'huggingface',   org: 'Hugging Face',       url: 'https://huggingface.co/blog/feed.xml' },
   { id: 'nvidia',        org: 'NVIDIA',             url: 'https://blogs.nvidia.com/feed/' },
   { id: 'aws-ml',        org: 'AWS',                url: 'https://aws.amazon.com/blogs/machine-learning/feed/' },
@@ -18,13 +23,14 @@ export const FEEDS = [
   { id: 'meta-eng',      org: 'Meta Engineering',   url: 'https://engineering.fb.com/feed/' },
   { id: 'github-ai',     org: 'GitHub',             url: 'https://github.blog/ai-and-ml/feed/' },
   // Open-source AI: official project blogs and release pages (pre-releases are skipped below).
-  { id: 'pytorch',       org: 'PyTorch',            url: 'https://pytorch.org/feed.xml', oss: true },
+  { id: 'pytorch',       org: 'PyTorch',            url: 'https://pytorch.org/feed/', oss: true },
   { id: 'qwen',          org: 'Qwen',               url: 'https://qwenlm.github.io/blog/index.xml', oss: true },
   { id: 'langchain',     org: 'LangChain',          url: 'https://blog.langchain.dev/rss/', oss: true },
   { id: 'gh-ollama',     org: 'Ollama',             url: 'https://github.com/ollama/ollama/releases.atom', oss: true, release: true },
   { id: 'gh-vllm',       org: 'vLLM',               url: 'https://github.com/vllm-project/vllm/releases.atom', oss: true, release: true },
   { id: 'gh-transformers', org: 'Hugging Face Transformers', url: 'https://github.com/huggingface/transformers/releases.atom', oss: true, release: true },
-  { id: 'gh-pytorch',    org: 'PyTorch',            url: 'https://github.com/pytorch/pytorch/releases.atom', oss: true, release: true },
+  // PyTorch's GitHub release feed is flooded with CI tags (viable/strict, trunk); PyPI lists only real releases.
+  { id: 'pypi-torch',    org: 'PyTorch',            url: 'https://pypi.org/rss/project/torch/releases.xml', oss: true, release: true },
   { id: 'gh-llamacpp',   org: 'llama.cpp',          url: 'https://github.com/ggml-org/llama.cpp/releases.atom', oss: true, release: true, majorOnly: true },
 ];
 
@@ -32,7 +38,7 @@ export const FEEDS = [
 const PRERELEASE = /\b(rc\d*|alpha|beta|preview|nightly|dev\d*|pre)\b|-rc|\.dev/i;
 function keepRelease(f, title) {
   if (!f.release) return true;
-  if (PRERELEASE.test(title)) return false;
+  if (PRERELEASE.test(title) || /^(viable|trunk|ciflow|nightly)\//i.test(title)) return false;
   if (f.majorOnly) return /\bv?\d+\.\d+(\.0)?\b/.test(title) && !/\bb\d{3,}\b/.test(title);
   return true;
 }
@@ -66,7 +72,10 @@ export function parseFeed(xml) {
     }
     const title = pick(b, 'title');
     const date = pick(b, 'pubDate') || pick(b, 'published') || pick(b, 'updated') || pick(b, 'dc:date');
-    if (link && title && /^https:\/\//.test(link)) items.push({ link: link.split('#')[0], title, date });
+    // A short description, so an editor never has to judge an item by its title alone.
+    const summary = (pick(b, 'description') || pick(b, 'summary') || pick(b, 'content') || pick(b, 'content:encoded'))
+      .replace(/\s+/g, ' ').slice(0, 600);
+    if (link && title && /^https:\/\//.test(link)) items.push({ link: link.split('#')[0], title, date, summary });
   }
   return items;
 }
@@ -85,13 +94,13 @@ export async function runFeeds(env) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const items = parseFeed(await res.text()).filter((it) => {
         const t = Date.parse(it.date);
-        return (Number.isNaN(t) || t >= cutoff) && keepRelease(f, it.title);
+        return (Number.isNaN(t) || t >= cutoff) && keepRelease(f, it.title) && (!f.include || f.include.test(it.link));
       });
       if (items.length) {
-        const stmt = env.DB.prepare('INSERT OR IGNORE INTO feed_items (feed, url, title, published_at) VALUES (?1, ?2, ?3, ?4)');
+        const stmt = env.DB.prepare('INSERT OR IGNORE INTO feed_items (feed, url, title, published_at, summary) VALUES (?1, ?2, ?3, ?4, ?5)');
         const out = await env.DB.batch(items.map((it) => {
           const t = Date.parse(it.date);
-          return stmt.bind(f.id, it.link, it.title.slice(0, 300), Number.isNaN(t) ? null : new Date(t).toISOString());
+          return stmt.bind(f.id, it.link, it.title.slice(0, 300), Number.isNaN(t) ? null : new Date(t).toISOString(), it.summary || null);
         }));
         count = out.reduce((n, r) => n + (r.meta?.changes || 0), 0);
       }

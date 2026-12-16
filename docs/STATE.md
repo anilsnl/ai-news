@@ -2,6 +2,24 @@
 
 Newest first. Update this file at the end of every work session so the next one can pick up without the chat history.
 
+## 2026-12-16 (coverage audit after the missed OpenAI Skydive story)
+
+Why stories were missed:
+- OpenAI's "Meet Skydive" (Dec 14) was in `feed_items` but marked `ignored`, most likely judged by its title alone; the inbox stored no description.
+- The feed reader only started on Dec 16 and keeps items of the last 3 days, so Dec 1 to 13 depended on the manual backfill, which missed several Google, OpenAI, NVIDIA, AWS, DeepSeek and Microsoft stories.
+- The `google-ai` feed (blog.google/technology/ai) misses most of Google's AI posts, which now live under /innovation-and-ai/. PyTorch's blog feed returned 404 and its GitHub release feed was flooded with CI tags.
+- No feeds for Mistral, Microsoft's main blog or the NVIDIA newsroom.
+
+Done:
+- Added 14 articles with source dates (`data/audit-2026-12-16/`): OpenAI Skydive, Dynamic Weird Machine Programming, dots expansion; Gemini Live 1 / Duplex 1 (featured until Dec 18 20:00), Gemini 4 Live, Gemini agent, Nano Banana 3, Lyria 4, CellGemma; DeepSeek V4.1 Flash 1214; NVIDIA Nemotron 4 open models; AWS Trainium3SR; AWS · Anthropic on-premises Claude; Microsoft "AI safety can't wait".
+- Feeds: new `google-blog` (blog.google/rss filtered to AI paths), `microsoft`, `mistral`, `nvidia-news`; PyTorch blog moved to /feed/; `gh-pytorch` replaced by PyPI releases (`pypi-torch`); release filter drops `viable/` and `trunk/` tags.
+- Migration 0007: `feed_items.summary` (first 600 characters of the feed description).
+- EDITORIAL.md: never ignore by title alone; cap limits writing, not reading; list of newsrooms without feeds; weekly coverage check (also Step 0 in WEEKLY.md).
+
+Open:
+- Check `feed_state` for the new feeds after a few cron runs (xAI and Qwen have no usable feed).
+- Not added (medium importance): OpenAI violence interventions, OpenAI cryo-EM benchmark, Anthropic "Measuring model capabilities for pacing the frontier", Mistral Crash Dynamics, DeepMind CANOS grid models, Meta AI-assisted privacy vulnerability discovery, OpenAI-AWS and OpenAI-Salesforce partnerships.
+
 ## 2026-12-16 (fifth batch, backfill, weekly digest, share, scale)
 
 Done:

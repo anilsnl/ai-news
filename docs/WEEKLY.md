@@ -29,6 +29,10 @@ week_start = (today - dt.timedelta(days=6)).isoformat()
 week_end = today.isoformat()
 ```
 
+## Step 0: coverage check
+
+Before choosing, do the weekly coverage check in docs/EDITORIAL.md ("Coverage check"): open the big labs' news pages for the last 7 days and write up anything major that is missing, so the digest is built on a complete week.
+
 ## Step 1: read the week's articles from D1
 
 All calls go to the D1 query API of database `b3185182-2b91-4e23-be59-7456c47f1e1d` (account `79e99b4e97555f88f9e93c353e1d0ff9`): `POST /accounts/{account}/d1/database/{db}/query` with body `{"sql": "...", "params": [...]}`. Always pass values as `params`, never paste them into the SQL. One statement per call.
