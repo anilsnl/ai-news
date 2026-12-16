@@ -15,6 +15,7 @@ Done:
 - Service worker v10 precaches with `cache: 'reload'`; assets v=9.
 
 - Developer articles (tag `developer`) now highlight the Developers tab: `layout()` takes an optional `section`.
+- Home: the big weekly card is replaced by a slim notice above the tags for 7 days after a digest, closable per week (assets v=10, SW v11).
 
 Open:
 - Web push (Firebase) not built; handled outside this repo for now.
