@@ -8,7 +8,7 @@ Read this first when you pick up work on this repo after a context loss. Current
 - **No copied text or images.** Articles are written in our own words from first-party sources; figures only when the licence allows reuse (see EDITORIAL.md).
 - **No secrets in the repo.** IDs and the public Web Analytics token below are not secrets. API tokens never go in files.
 - **Accessibility:** WCAG 2.1 AA. axe must report 0 violations on every page type before a deploy; keep text contrast >= 4.5:1 on the glass surfaces.
-- **No trackers.** Only Cloudflare Web Analytics (cookieless). Share buttons are plain links; no third-party scripts.
+- **No trackers.** Only Cloudflare Web Analytics (cookieless) and our own cookieless daily unique-device counter (`src/stats.js`, see docs/STATS.md; no raw IP stored, ids deleted after their day). Share buttons are plain links; no third-party scripts.
 
 ## Architecture
 
@@ -74,7 +74,7 @@ Free limits in the order they would bite:
 3. **D1 storage 500 MB per database.** About 10 KB per article in three languages, so roughly 50,000 articles. Figures (`media`, base64 up to 1 MB) use it fastest.
 4. 10 ms CPU per request: keep pages small; the cron does one job per run.
 
-How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (requests, errors, CPU); Storage & Databases -> D1 -> `ai-news` -> Metrics (rows read/written, size); Analytics & Logs -> Web Analytics -> `ai.senel.tr` (visits, page views, Core Web Vitals). The Worker has observability logs on.
+How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (requests, errors, CPU); Storage & Databases -> D1 -> `ai-news` -> Metrics (rows read/written, size); Analytics & Logs -> Web Analytics -> `ai.senel.tr` (visits, page views, Core Web Vitals). Daily unique devices: https://ai.senel.tr/stats (owner page, unlisted). `?sayma` on any page excludes that browser from the counter. The Worker has observability logs on.
 
 ## UI rules (Dec 16)
 

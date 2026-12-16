@@ -4,6 +4,7 @@ import { ratingsPage } from './ratings.js';
 import { coverSvg } from './cover.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
+import { hit as statHit, statsPage, rollupStats } from './stats.js';
 import { latestDigest, weeklyNote, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
 
 const PAGE_SIZE = 12;
@@ -429,6 +430,11 @@ async function route(request, env) {
   if (p === '/api/articles') return api(env, url);
   if (p === '/api/recent') return apiRecent(env, url);
   if (p === '/api/search') return apiSearch(env, url);
+  if (p === '/stats') {
+    const res = await statsPage(env);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
+    return res;
+  }
   if (p === '/sitemap.xml') return sitemapIndex(env);
   let m;
   if ((m = p.match(new RegExp(`^/sitemap-(${LANG_RE})(?:-(\\d{1,3}))?\\.xml$`)))) return sitemap(env, m[1], Math.max(1, Number(m[2] || 1)));
@@ -457,6 +463,10 @@ async function route(request, env) {
 
 export default {
   async fetch(request, env, ctx) {
+    // Visitor beacon from public/app.js (see src/stats.js). Never cached, never blocks the page.
+    if (request.method === 'POST' && new URL(request.url).pathname === '/api/hit') {
+      try { return await statHit(request, env); } catch (e) { console.error(e); return new Response(null, { status: 204 }); }
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
     const cache = caches.default;
     // The deploy's version id is part of the key, so a new deploy never serves pages cached
@@ -479,6 +489,10 @@ export default {
   },
   async scheduled(event, env, ctx) {
     // One job per run keeps each run well inside the free plan's CPU limit.
-    ctx.waitUntil((async () => (await ratingsDue(env)) ? runRatings(env) : runFeeds(env))());
+    // The stats rollup is tiny (it only acts once per finished day), so it runs alongside.
+    ctx.waitUntil((async () => {
+      try { await rollupStats(env); } catch (e) { console.error('stats rollup', e); }
+      return (await ratingsDue(env)) ? runRatings(env) : runFeeds(env);
+    })());
   },
 };

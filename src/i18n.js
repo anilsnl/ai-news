@@ -327,7 +327,7 @@ export const ABOUT = {
 
 **Sesli okuma.** Hoparlör simgesi, cihazınızın tarayıcısındaki yerleşik sesle özeti okur; hiçbir ses verisi sunucuya gönderilmez.
 
-**Gizlilik ve ölçüm.** Ziyaret sayılarını görmek için Cloudflare Web Analytics kullanıyoruz. Çerez kullanmaz, sizi siteler arasında izlemez ve kişisel veri toplamaz; yalnızca sayfa görüntüleme ve yükleme süresi gibi toplu sayılar tutar. Bu yüzden çerez onayı istemiyoruz. Reklam ya da başka bir izleme aracı yoktur.`,
+**Gizlilik ve ölçüm.** Ziyaret sayılarını görmek için Cloudflare Web Analytics kullanıyoruz. Çerez kullanmaz, sizi siteler arasında izlemez ve kişisel veri toplamaz; yalnızca sayfa görüntüleme ve yükleme süresi gibi toplu sayılar tutar. Ayrıca kendi sunucumuzda günlük tekil cihaz sayısını tutuyoruz: IP adresi ve tarayıcı bilgisi her gün değişen rastgele bir anahtarla tek yönlü bir koda çevrilir, IP saklanmaz ve gün bitince bu kodlar da silinir, geriye yalnızca toplamlar kalır. Bu yüzden çerez onayı istemiyoruz. Reklam ya da başka bir izleme aracı yoktur.`,
   en: `This site collects developments in AI from official sources only: company blogs (Anthropic, OpenAI, Google DeepMind and others), university and research lab sites, papers and official documentation.
 
 **How it works.** Every day Claude reads the official sources, writes each story in its own words in Turkish, English and German, and lists every source it used under the story. Breaking news is tracked through official RSS feeds.
@@ -338,7 +338,7 @@ export const ABOUT = {
 
 **Read aloud.** The speaker icon reads the summary with your browser's built-in voice; no audio data is sent to any server.
 
-**Privacy and measurement.** We use Cloudflare Web Analytics to see visit counts. It sets no cookies, does not follow you across sites and collects no personal data; it keeps only totals such as page views and load times. That is why there is no cookie prompt. There are no ads or other trackers.`,
+**Privacy and measurement.** We use Cloudflare Web Analytics to see visit counts. It sets no cookies, does not follow you across sites and collects no personal data; it keeps only totals such as page views and load times. We also count unique devices per day on our own server: the IP address and browser are turned into a one-way code with a random key that changes every day, the IP is never stored, and the codes are deleted when the day ends, leaving only totals. That is why there is no cookie prompt. There are no ads or other trackers.`,
   de: `Diese Website sammelt Entwicklungen aus der KI-Welt ausschließlich aus offiziellen Quellen: Unternehmensblogs (Anthropic, OpenAI, Google DeepMind und andere), Websites von Universitäten und Forschungslaboren, Fachartikel und offizielle Dokumentation.
 
 **So funktioniert es.** Claude liest jeden Tag die offiziellen Quellen, schreibt jede Meldung in eigenen Worten auf Türkisch, Englisch und Deutsch und nennt unter jeder Meldung alle verwendeten Quellen. Eilmeldungen werden über offizielle RSS-Feeds verfolgt.
@@ -349,5 +349,5 @@ export const ABOUT = {
 
 **Vorlesen.** Das Lautsprechersymbol liest die Zusammenfassung mit der eingebauten Stimme Ihres Browsers vor; es werden keine Audiodaten an einen Server gesendet.
 
-**Datenschutz und Messung.** Wir nutzen Cloudflare Web Analytics, um Besuchszahlen zu sehen. Es setzt keine Cookies, verfolgt Sie nicht über Websites hinweg und erhebt keine personenbezogenen Daten; es speichert nur Gesamtwerte wie Seitenaufrufe und Ladezeiten. Deshalb gibt es keinen Cookie-Hinweis. Es gibt keine Werbung und keine anderen Tracker.`,
+**Datenschutz und Messung.** Wir nutzen Cloudflare Web Analytics, um Besuchszahlen zu sehen. Es setzt keine Cookies, verfolgt Sie nicht über Websites hinweg und erhebt keine personenbezogenen Daten; es speichert nur Gesamtwerte wie Seitenaufrufe und Ladezeiten. Außerdem zählen wir auf unserem eigenen Server eindeutige Geräte pro Tag: IP-Adresse und Browser werden mit einem täglich wechselnden Zufallsschlüssel in einen Einweg-Code umgewandelt, die IP wird nie gespeichert, und die Codes werden am Ende des Tages gelöscht, sodass nur Gesamtwerte bleiben. Deshalb gibt es keinen Cookie-Hinweis. Es gibt keine Werbung und keine anderen Tracker.`,
 };

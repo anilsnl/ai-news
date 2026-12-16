@@ -462,3 +462,27 @@ if ('serviceWorker' in navigator) {
     if (chip) chip.focus();
   });
 })();
+
+// Visitor count (src/stats.js): one small beacon per page view, no cookie, nothing read back.
+// Opening any page with ?sayma once on a device stops it being counted there (?say turns it back on).
+(() => {
+  if (document.body.dataset.noStat !== undefined || !/^\/(tr|en|de)(\/|$)/.test(location.pathname)) return;
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('sayma')) localStorage.setItem('no-stat', '1');
+    if (q.has('say')) localStorage.removeItem('no-stat');
+    if (localStorage.getItem('no-stat') === '1') return;
+  } catch (_) { /* private mode: still count */ }
+  let ref = '';
+  try { ref = document.referrer ? new URL(document.referrer).host : ''; } catch (_) { /* bad referrer */ }
+  const body = JSON.stringify({
+    p: location.pathname,
+    r: ref === location.host ? '' : ref,
+    a: (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 1 : 0,
+    w: navigator.webdriver ? 1 : 0,
+  });
+  try {
+    if (navigator.sendBeacon && navigator.sendBeacon('/api/hit', new Blob([body], { type: 'text/plain' }))) return;
+    fetch('/api/hit', { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
+  } catch (_) { /* never break the page */ }
+})();

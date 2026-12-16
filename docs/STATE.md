@@ -61,6 +61,7 @@ Done:
 - Share (Web Share API + plain links, no trackers) and FTS5 search with highlighting; related articles by tag.
 - Edge caching with `s-maxage`; `/api/recent` for dedup.
 - Cloudflare Web Analytics (cookieless), noted on the about pages.
+- Own cookieless daily unique-device counter (Dec 16 evening): `POST /api/hit` beacon, D1 tables `stat_*` (migration 0006), owner page `/stats`, cron rollup deletes daily ids. See docs/STATS.md.
 - axe: 0 violations on 17 page types.
 
 Open:

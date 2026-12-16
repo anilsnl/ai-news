@@ -478,3 +478,20 @@ mark{background:rgba(255,181,71,.24);color:#ffe7bf;border-radius:3px;padding:0 1
 .wk-note-x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:inline-grid;place-items:center;cursor:pointer}
 .wk-note-x:hover{background:rgba(255,255,255,.08);color:var(--text)}
 .wk-note-x:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+/* Owner stats page (/stats) */
+.stat-page{display:grid;gap:16px;padding:8px 0 32px}
+.stat-page h1{margin:0}
+.stat-page h2{font-size:15px;margin:0 0 10px;color:var(--muted,#a6adbb)}
+.stat-page .muted{color:var(--muted,#a6adbb);margin:0}
+.stat-page .small{font-size:13px;line-height:1.5}
+.stat-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat-tile{padding:14px 16px;border-radius:18px;display:grid;gap:4px}
+.stat-tile b{font-size:28px;line-height:1.1}
+.stat-tile span{font-size:13px;color:var(--muted,#a6adbb)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.stat-box{padding:14px 16px;border-radius:18px;overflow-x:auto}
+.stat-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+.stat-list li{display:flex;justify-content:space-between;gap:12px}
+.stat-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.stat-table th,.stat-table td{text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)}
