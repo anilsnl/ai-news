@@ -97,8 +97,8 @@ ${(d.tags||[]).map($=>`<meta property="article:tag" content="${a($)}">`).join(""
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${a(u)}">
-<link rel="stylesheet" href="/styles.css?v=4">
-<script src="/app.js?v=4" defer><\/script>${We(o)}
+<link rel="stylesheet" href="/styles.css?v=5">
+<script src="/app.js?v=5" defer><\/script>${We(o)}
 ${h?je(h):""}
 </head>
 <body data-root="${v?1:0}" data-home="${M}">
