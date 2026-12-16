@@ -1,4 +1,6 @@
+import { splashLinks } from './splash.js';
 import { T, LANGS, LANG_META, SLUGS, tagName } from './i18n.js';
+const SPLASH_LINKS = splashLinks();
 
 // Per-language field of a row, e.g. pick(img, 'alt', 'de') reads alt_de and falls back to alt_en.
 const pick = (row, field, lang) => row[`${field}_${lang}`] || row[`${field}_en`] || row[`${field}_tr`] || '';
@@ -250,6 +252,7 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/${lang === 'tr' ? 'manifest.webmanifest' : `manifest-${lang}.webmanifest`}">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+${SPLASH_LINKS}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -260,6 +263,8 @@ ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
 <a class="skip" href="#main">${esc(t.skip)}</a>
+<div class="nav-progress" aria-hidden="true" hidden><span></span></div>
+<p class="sr-only nav-status" role="status" aria-live="polite" data-text="${esc(t.loadingPage)}"></p>
 <div class="bg" aria-hidden="true"></div>
 <header class="top">
   <div class="wrap top-in glass">

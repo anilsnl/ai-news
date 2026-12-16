@@ -362,3 +362,47 @@ if ('serviceWorker' in navigator) {
     });
   });
 })();
+
+// Page transitions: a thin bar at the top when a navigation takes longer than 150 ms (fast loads show nothing).
+// Covers links (the tab bar in the installed app too), the search form and the app's back button.
+(() => {
+  const bar = document.querySelector('.nav-progress');
+  const status = document.querySelector('.nav-status');
+  if (!bar) return;
+  let timer = 0;
+  const start = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      bar.hidden = false;
+      const main = document.getElementById('main'); main && main.setAttribute('aria-busy', 'true');
+      if (status) status.textContent = status.dataset.text || '';
+    }, 150);
+  };
+  const stop = () => {
+    clearTimeout(timer); bar.hidden = true;
+    const main = document.getElementById('main'); main && main.removeAttribute('aria-busy');
+    if (status) status.textContent = '';
+  };
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (a) {
+      if (a.target && a.target !== '_self') return;
+      if (a.hasAttribute('download')) return;
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin) return;
+      if (u.pathname === location.pathname && u.search === location.search) return; // same page or a #anchor
+      start();
+      return;
+    }
+    if (e.target.closest && e.target.closest('.back-btn')) start();
+  });
+  document.addEventListener('submit', (e) => {
+    const f = e.target;
+    if (e.defaultPrevented || !f || (f.method || '').toLowerCase() === 'dialog') return;
+    start();
+  });
+  // Coming back from the back/forward cache, or a navigation that never left the page: hide the bar.
+  window.addEventListener('pageshow', stop);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => { if (!bar.hidden) stop(); }, 8000); });
+})();
