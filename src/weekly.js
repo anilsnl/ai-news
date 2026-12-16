@@ -46,24 +46,15 @@ export async function latestDigest(env, lang) {
 
 // Home card: a full card for the first four days after the digest is published, a slim banner after that,
 // until the next Sunday's digest replaces it.
-export function homeCard(w, lang, now = Date.now()) {
-  if (!w) return '';
+// Home page: a slim, dismissible notice in the tag bar for a week after a digest is published.
+// It is rendered hidden; app.js shows it unless the reader closed this week's notice (localStorage),
+// so a reader who closed it never sees it flash. The "week in review" chip stays in the bar.
+export function weeklyNote(w, lang, now = Date.now()) {
+  if (!w || now - Date.parse(w.published_at) > 7 * 86400e3) return '';
   const t = T[lang];
-  const href = weeklyPath(lang, w.id);
   const range = weekRange(w.week_start, w.week_end, lang);
-  const eyebrow = `<p class="wk-eyebrow">${CALENDAR}<span>${esc(t.weekly)} · ${esc(fill(t.weekNo, { n: weekNum(w.id) }))}</span></p>`;
-  const fresh = now - Date.parse(w.published_at) < 4 * 86400e3;
-  if (!fresh) {
-    return `<aside class="wk-home wk-slim glass" aria-labelledby="wk-home-h"><a class="wk-slim-link" href="${href}">${CALENDAR}<span id="wk-home-h"><strong>${esc(t.weekly)}</strong> <span class="wk-slim-range">${esc(range)}</span></span>${CHEVRON}</a></aside>`;
-  }
-  const spoken = `${t.weekly}. ${range}. ${plain(w.title)}. ${plain(w.intro)}`;
-  return `<aside class="wk-home glass" aria-labelledby="wk-home-h">
-  ${eyebrow}
-  <h2 id="wk-home-h"><a href="${href}"><time datetime="${esc(isoWeek(w.id))}">${esc(range)}</time></a></h2>
-  <p class="wk-dek">${esc(w.title)}</p>
-  ${w.top.length ? `<ol class="wk-top">${w.top.map((r) => `<li><a href="/${lang}/a/${esc(r.slug)}">${esc(r.title)}</a></li>`).join('')}</ol>` : ''}
-  <div class="wk-actions"><a class="btn" href="${href}">${esc(t.weeklyRead)}</a>${ttsButton(lang, spoken, t.weeklyListen, 'ghost')}</div>
-</aside>`;
+  const x = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
+  return `<div class="wk-note glass" data-wk="${esc(w.id)}" hidden><a class="wk-note-link" href="${weeklyPath(lang, w.id)}">${CALENDAR}<span><strong>${esc(t.weeklyOut)}</strong> <span class="wk-slim-range">${esc(range)}</span></span>${CHEVRON}</a><button type="button" class="wk-note-x" aria-label="${esc(t.weeklyHide)}">${x}</button></div>`;
 }
 
 export async function digestData(env, lang, id) {

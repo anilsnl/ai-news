@@ -43,7 +43,7 @@ One Cloudflare Worker (`src/worker.js`) renders every page on the server, plus s
 - `/` -> 302 to `/tr/`, `/en/` or `/de/` by Accept-Language.
 - `/{lang}/` home (featured slider + latest), `/{lang}/tag/{slug}`, `/{lang}/a/{slug}` article.
 - Localized slugs (`SLUGS` in i18n.js): about `hakkinda|about|ueber`, ratings `siralama|ratings|rangliste`, developers `yazilimcilar|developers|entwickler` (tag `developer`), search `ara|search|suche`. Another language's slug 301s to this language's.
-- Weekly digest: `/{lang}/haftanin-ozeti|week-in-review|wochenrueckblick/` archive (12 per page) and `/{lang}/.../YYYY-wNN` digest (`src/weekly.js`). Latest digest: big card above the home slider for 4 days, then a slim link; first chip of the tag bar; footer link.
+- Weekly digest: `/{lang}/haftanin-ozeti|week-in-review|wochenrueckblick/` archive (12 per page) and `/{lang}/.../YYYY-wNN` digest (`src/weekly.js`). Latest digest: a slim notice above the home tag bar for 7 days after publishing, rendered `hidden` and shown by app.js unless the reader closed that week's notice (localStorage `wk-note-closed` = digest id; CSP allows no inline script); always the first chip of the tag bar; footer link.
 - `/{lang}/rss.xml`, `/sitemap.xml` (index) + `/sitemap-{lang}.xml` and `/sitemap-{lang}-N.xml` (2000 URLs each), `/robots.txt`, `/manifest.webmanifest`, `/offline`.
 - `/cover/{id}.svg` generated covers, `/media/{id}` licensed figures.
 - API: `/api/articles?lang=&tag=&limit=`, `/api/search?q=&lang=&tag=`, `/api/recent?days=30` (dedup feed for the routine, no-store).

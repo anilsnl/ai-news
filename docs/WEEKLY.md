@@ -52,7 +52,7 @@ If the week has fewer than 3 articles, do not publish a digest. Say so in the ru
 - Pick the items that mattered most to a reader who follows AI: major model releases, security incidents, policy and regulation decisions, results many people will talk about, changes that affect developers. Skip minor product updates and anything that repeats another item.
 - 6-15 items. Fewer is fine for a quiet week; never pad.
 - Several articles of the same story (same `story_id`) become one item: use the newest article.
-- `position` = importance, 0 is the most important. The page groups items by theme in the order the themes first appear, and keeps your order inside each theme. The home card shows the first three, so the top three should be the week's headlines.
+- `position` = importance, 0 is the most important. The page groups items by theme in the order the themes first appear, and keeps your order inside each theme. The archive card shows the first two, so the top items should be the week's headlines. On the home page a digest shows as a slim notice above the tags for 7 days after `published_at`; readers can close it for that week.
 - Theme for each item, exactly one of:
   - `models` new models and model updates
   - `developers` APIs, SDKs, coding tools, developer infrastructure

@@ -462,3 +462,13 @@ mark{background:rgba(255,181,71,.24);color:#ffe7bf;border-radius:3px;padding:0 1
 .wk-week .wk-dek{font-size:15px;color:#d4d8e4}
 .wk-heads{margin:6px 0 0;padding-left:1.1em;color:var(--muted);font-size:14px;line-height:1.5}
 .badge.new{background:rgba(61,214,245,.12);color:var(--accent2);border:1px solid rgba(61,214,245,.35);margin-left:6px}
+/* weekly notice in the tag bar (home), dismissible per week */
+.wk-note{display:flex;align-items:center;border-radius:16px;margin:0 0 10px;padding:0 4px 0 0}
+.wk-note[hidden]{display:none}
+.wk-note-link{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 6px 6px 14px;color:var(--text);font-size:15px;line-height:1.3}
+.wk-note-link .wk-glyph{color:var(--accent2)}
+.wk-note-link > span{flex:1;min-width:0}
+.wk-note-link:hover strong{text-decoration:underline;text-underline-offset:3px}
+.wk-note-x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:inline-grid;place-items:center;cursor:pointer}
+.wk-note-x:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.wk-note-x:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}

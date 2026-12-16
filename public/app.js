@@ -426,3 +426,19 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('pageshow', stop);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => { if (!bar.hidden) stop(); }, 8000); });
 })();
+
+// Weekly notice on the home page: shown unless the reader closed this week's notice.
+(() => {
+  const el = document.querySelector('.wk-note');
+  if (!el) return;
+  const id = el.dataset.wk;
+  let closed = false;
+  try { closed = localStorage.getItem('wk-note-closed') === id; } catch (_) { /* private mode */ }
+  if (!closed) el.hidden = false;
+  el.querySelector('.wk-note-x').addEventListener('click', () => {
+    try { localStorage.setItem('wk-note-closed', id); } catch (_) { /* private mode */ }
+    el.hidden = true;
+    const chip = document.querySelector('.chip-weekly');
+    if (chip) chip.focus();
+  });
+})();

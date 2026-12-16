@@ -4,7 +4,7 @@ import { ratingsPage } from './ratings.js';
 import { coverSvg } from './cover.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
-import { latestDigest, homeCard, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
+import { latestDigest, weeklyNote, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
 
 const PAGE_SIZE = 12;
 const LANG_RE = LANGS.join('|');
@@ -146,7 +146,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const pager = (hasNewer || hasMore) ? `<nav class="pager">${hasNewer ? `<a href="${esc(newerHref)}" rel="prev">← ${esc(t.newer)}</a>` : '<span></span>'}${hasMore && list.next ? `<a href="${esc(q('before', list.next))}" rel="next">${esc(t.older)} →</a>` : ''}</nav>` : '';
   const heroTitle = featured.length ? t.featured : heading;
   const intro = section === 'dev' ? t.devIntro : t.tagline;
-  const body = `<section class="hero"><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></section>${digest ? homeCard(digest, lang) : ''}${tagBar}${featured.length ? slider(featured, lang) : ''}${cards}${pager}`;
+  const body = `<section class="hero"><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></section>${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${cards}${pager}`;
   const title = section || tag ? heading : '';
   return html(layout({
     lang, env, title, description: section ? t.devIntro : undefined, path: url.pathname, canonical: base, body, alts,
