@@ -5,6 +5,7 @@ Read this first when you pick up work on this repo after a context loss. Current
 ## Hard rules
 
 - **Free tier only.** No paid plan, no payment method, no R2, no Workers AI, no Vectorize. Anything that would need a card is out of scope.
+- **One story, two readers.** Every article opens in plain language and ends with a deeper section for engineers under the fixed heading `## Derinlemesine` / `## In depth` / `## Im Detail` (rendered as a panel by `md()` in render.js). Details in EDITORIAL.md, "Article structure".
 - **No copied text or images.** Articles are written in our own words from first-party sources; figures only when the licence allows reuse (see EDITORIAL.md).
 - **No secrets in the repo.** IDs and the public Web Analytics token below are not secrets. API tokens never go in files.
 - **Accessibility:** WCAG 2.1 AA. axe must report 0 violations on every page type before a deploy; keep text contrast >= 4.5:1 on the glass surfaces.

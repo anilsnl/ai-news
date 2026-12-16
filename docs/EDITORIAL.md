@@ -28,6 +28,7 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
    - If it is a genuinely new development of an existing story (new release, new numbers, a decision, a correction), insert a new article with the same `story_id` and `is_development = 1`.
 3. Read the official page itself. Write:
    - `title` (<= 110 chars), `summary` (1-3 sentences), `body` (light markdown: paragraphs, `## ` headings, `- ` lists, `**bold**`, `` `code` ``). Own words, no copied sentences, quotes of at most a few words, numbers exactly as the source gives them, the source's claims attributed to it.
+   - The body follows "Article structure: one story, two readers" below. Do not cut stories short.
    - Same content in `tr`, `en` and `de` (three `article_i18n` rows). German: natural, formal-neutral ("Sie" is not needed in news text), own words, not a word-by-word translation.
    - 1-3 tags from the `tags` table; the first one drives the cover.
    - `kind = 'breaking'` only for major releases, security incidents or policy decisions announced in the last 24 hours.
@@ -37,6 +38,24 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
 6. Notify: post the day's list (title + site link) in the main chat; for `breaking`, post right away.
 
 Slug/id format: `yyyy-mm-dd-short-english-words` (lowercase, a-z 0-9 and hyphens). `story_id`: short stable name, e.g. `openai-gpt-6`.
+
+## Article structure: one story, two readers
+
+Owner's rule (Dec 16): stories are not kept short. The same article serves a reader with no technical background and an engineer. The details are often what makes a story interesting (example he gave: a UK government AI security evaluation that compared one model with another and found it performed almost on par; the setup and the numbers are the story).
+
+Order of the body, in every language:
+
+1. **Plain opening** (3-5 short paragraphs, about 150-250 words): what happened, who did it, why it matters, what changes for ordinary people. No jargon; when a technical word is needed, explain it in a few words. Someone who reads only this part must understand the news.
+2. **Optional context** (`## ` headings of your choice): background, earlier steps of the story, reactions from other official sources.
+3. **Deep section**, under exactly this heading (the site detects it and shows it as a highlighted panel):
+   - `tr`: `## Derinlemesine`
+   - `en`: `## In depth`
+   - `de`: `## Im Detail`
+
+   About 150-400 words for engineers: method and setup (what was tested, how, on what data or tasks), the concrete numbers (benchmarks, scores, sizes, costs, dates) exactly as the source gives them, how results compare (with other models, earlier versions, baselines), and the limits or caveats the source itself states. `### ` sub-headings and `- ` lists are welcome. Everything from the official source or the paper it links to; attribute claims ("the institute reports..."). Never invent or estimate numbers. If the source has no technical substance, leave the deep section out rather than pad it.
+4. **For `developer` articles**, the developer section comes last (see "For developers").
+
+Headings in the body never repeat the article title. Read-aloud reads the whole body, so the plain opening must also sound good aloud.
 
 ## Organization field
 
@@ -48,7 +67,7 @@ The section `/tr/yazilimcilar`, `/en/developers`, `/de/entwickler` lists article
 
 - Tag `developer` (as the 2nd or 3rd tag, keep the topic tag first) when a story matters to people who build software: agentic coding tools (Claude Code, Codex, Copilot, Cursor...), SDK and API changes (new endpoints, pricing, rate limits, deprecations), what a new model means for developers (context size, tool use, price per token, availability in the API), and open-source developer tooling (frameworks, inference servers, eval tools).
 - Within the per-run cap, prefer developer stories over general business news.
-- Every `developer` article ends with a short section in each language: `## Yazılımcılar için ne anlama geliyor` / `## What this means for developers` / `## Was das für Entwickler bedeutet`: 2-4 sentences or bullets on what changes in practice (what to try, migrate, watch out for). Facts only from the official source; mark your own advice as advice.
+- Every `developer` article ends (after the deep section) with a short section in each language: `## Yazılımcılar için ne anlama geliyor` / `## What this means for developers` / `## Was das für Entwickler bedeutet`: 2-4 sentences or bullets on what changes in practice (what to try, migrate, watch out for). Facts only from the official source; mark your own advice as advice.
 
 ## Publication date (`published_at`)
 

@@ -495,3 +495,13 @@ mark{background:rgba(255,181,71,.24);color:#ffe7bf;border-radius:3px;padding:0 1
 .stat-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stat-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .stat-table th,.stat-table td{text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)}
+
+/* Article sections: "In depth" (engineers) and "What this means for developers" */
+.prose .sec{margin:2em 0 1.2em;padding:18px 20px 6px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.prose .sec>.sec-h{margin:0 0 .6em;font-size:1.05em;display:flex;align-items:center;gap:10px}
+.prose .sec>.sec-h::before{content:"";flex:none;width:4px;height:1.15em;border-radius:3px;background:var(--accent)}
+.prose .sec-dev>.sec-h::before{background:var(--dev)}
+.prose .sec h3{font-size:1em;margin:1.2em 0 .4em}
+.prose .sec ul,.prose .sec ol{margin:.4em 0 1em}
+.prose .sec table{display:block;overflow-x:auto}
+@media (max-width:600px){.prose .sec{margin-left:-6px;margin-right:-6px;padding:14px 14px 4px;border-radius:16px}}

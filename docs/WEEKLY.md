@@ -45,6 +45,8 @@ params: `["<week_start>T00:00:00Z", "<day after week_end>T00:00:00Z"]`.
 
 If you need the detail of an article, read its `article_i18n` rows (`summary`, `body`) for all three languages. The digest summarizes our own articles; do not add facts that are not in them.
 
+Blurbs follow the owner's two-reader rule (see "Article structure" in docs/EDITORIAL.md): the first sentence in plain words for anyone; where the article's `## Derinlemesine` / `## In depth` / `## Im Detail` section has a striking concrete detail (a benchmark result, a comparison, a number), the second sentence gives that one detail, exactly as the article states it. The full detail stays in the article.
+
 If the week has fewer than 3 articles, do not publish a digest. Say so in the run's post and stop.
 
 ## Step 2: choose and order

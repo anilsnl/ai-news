@@ -51,13 +51,38 @@ export function md(text, figs = null, lang = 'tr') {
           continue;
         }
         const h = line.match(/^(#{2,3})\s+(.*)$/);
-        if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
+        if (h) {
+          const kind = h[1].length === 2 ? sectionKind(h[2]) : null;
+          if (kind) { out.push({ open: kind }); out.push(`<h2 class="sec-h">${inline(h[2])}</h2>`); }
+          else { if (h[1].length === 2) out.push({ close: true }); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); }
+        }
         else if (line.trim()) out.push(`<p>${inline(line)}</p>`);
       }
     }
     flush();
   }
-  return out.join('\n');
+  // Wrap the "In depth" and "For developers" parts in their own panels, up to the next plain H2.
+  const html = [];
+  let open = false;
+  for (const x of out) {
+    if (typeof x === 'string') { html.push(x); continue; }
+    if (open) { html.push('</section>'); open = false; }
+    if (x.open) { html.push(`<section class="sec sec-${x.open}">`); open = true; }
+  }
+  if (open) html.push('</section>');
+  return html.join('\n');
+}
+
+// Fixed section headings written by the editorial routine (docs/EDITORIAL.md), in tr/en/de.
+const SECTION_HEADINGS = {
+  deep: ['derinlemesine', 'in depth', 'im detail'],
+  dev: ['yazılımcılar için ne anlama geliyor', 'what this means for developers', 'was das für entwickler bedeutet'],
+};
+function sectionKind(text) {
+  const k = String(text).trim().replace(/[:.]$/, '').toLocaleLowerCase('tr');
+  const k2 = String(text).trim().replace(/[:.]$/, '').toLowerCase();
+  for (const [kind, list] of Object.entries(SECTION_HEADINGS)) if (list.includes(k) || list.includes(k2)) return kind;
+  return null;
 }
 
 // Text for read-aloud: figures are read as "Image: <alt>. <caption>." in the page language.
@@ -270,8 +295,8 @@ ${SPLASH_LINKS}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=12">
-<script src="/app.js?v=12" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=13">
+<script src="/app.js?v=13" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
