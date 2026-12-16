@@ -59,7 +59,7 @@ Semantic search was **not** built: Workers AI gives 10,000 Neurons/day free (req
 
 ## Caching and limits
 
-`fetch()` caches every 200 GET in `caches.default` (per Cloudflare data centre) using `s-maxage`; browsers get `max-age` of at most 60 s. TTLs (`TTL` in worker.js): lists 300 s, articles 1800 s, search 60 s (empty search page 3600 s), about 86400 s, ratings 1800 s, sitemaps 3600 s, RSS 600 s. `/api/recent` is `no-store`. A routine insert shows up in lists within about 5 minutes; nothing needs purging. All list queries use `idx_articles_pub` and `LIMIT`.
+`fetch()` caches every 200 GET in `caches.default` (per Cloudflare data centre) using `s-maxage`; browsers get `max-age` of at most 60 s. TTLs (`TTL` in worker.js): lists 300 s, articles 1800 s, search 60 s (empty search page 3600 s), about 86400 s, ratings 1800 s, sitemaps 3600 s, RSS 600 s. `/api/recent` is `no-store`. A routine insert shows up in lists within about 5 minutes; nothing needs purging. The cache key carries the deploy's version id (`__v=` from the `CF_VERSION_METADATA` binding, `version_metadata` in wrangler.jsonc), so every deploy starts with a fresh HTML cache; without it, pages rendered before a deploy kept old markup for up to 30 minutes (this hid the tab bar on the ratings page on Dec 16). All list queries use `idx_articles_pub` and `LIMIT`.
 
 Free limits in the order they would bite:
 1. **Workers: 100,000 requests/day** (resets 00:00 UTC). Static assets do not count; cache hits still do. About 3M page views/month. Over the limit, requests get an error page until the reset; nothing is charged.
@@ -77,6 +77,9 @@ How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (r
 - Installed app has no browser back button, so a back button shows in the header on pages below a tab root (`body[data-root]`).
 - Logo: spark + signal arcs, drawn inline (`LOGO` in render.js) and in `public/favicon.svg`; PNG icons and `public/og.png` are rendered from those SVGs (sharp). When you change asset files, bump `?v=` in render.js/sw.js and the sw `VERSION`.
 - Touch targets >= 44px, safe-area insets on fixed bars, focus ring on every control.
+- Apple HIG review (Dec 16): the install banner waits for a second visit or a long scroll and never shows over the player; the player shows the article title; one label per section everywhere (Yazılımcı / Developers / Entwickler, Sıralama / Ratings / Rangliste); section headings in sentence case; the language menu ticks the current language and keeps the search query; ratings show the top 10 with a "show all" button and hide votes/license columns under 600px.
+- iOS install: a web page cannot open Safari's own Share menu (`navigator.share` opens a different sheet without "Add to Home Screen"; tested on an iPhone Dec 16), so the install button only opens the steps sheet. On iPhone the card sits at the top and an arrow points down to Safari's bottom bar (with a hint to tap ••• first); on iPad the arrow points to the top right. Preview the layout in any browser with `?ios-guide=phone` or `?ios-guide=pad`. Asset version v=7, service worker v8.
+- i18n: `back` is the 404 link text, `backBtn` the header back button. Keys must stay unique per language (esbuild warns on duplicates).
 
 ## Deploy
 
@@ -85,8 +88,8 @@ How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (r
 From a Claude session without wrangler auth (how it has been done so far), through the Cloudflare API:
 1. `wrangler deploy --dry-run --outdir dist --minify` to bundle; drop the `//# sourceMappingURL` line.
 2. Apply new migrations with `POST /accounts/{acct}/d1/database/{db}/query` `{sql}`.
-3. Assets: `POST /accounts/{acct}/workers/scripts/ai-news/assets-upload-session` with `{manifest: {"/path": {hash, size}}}`; upload each bucket to `POST /accounts/{acct}/workers/assets/upload?base64=true` with `Authorization: Bearer <upload jwt>` and FormData `hash -> File([base64])`; the last response gives the completion jwt.
-4. `PUT /accounts/{acct}/workers/scripts/ai-news` multipart: `metadata` = `{main_module: "worker.js", bindings: [d1 DB, assets ASSETS, plain_text vars], assets: {jwt}, observability: {enabled: true}}` and the `worker.js` part. Cron and custom domain stay as they are.
+3. Assets: `POST /accounts/{acct}/workers/scripts/ai-news/assets-upload-session` with `{manifest: {"/path": {hash, size}}}`; upload each bucket to `POST /accounts/{acct}/workers/assets/upload?base64=true` with `Authorization: Bearer <upload jwt>` and FormData `hash -> File([base64])`; the last response gives the completion jwt. **Each `File` must carry its content type** (`new File([b64], hash, {type})`: js application/javascript, css text/css, svg image/svg+xml, png image/png, webmanifest application/manifest+json, html text/html, txt text/plain). Without it CSS was served as octet-stream and the site rendered unstyled (Dec 16, 18:05). The service worker also refuses to cache a CSS/JS response whose type is wrong (`goodType` in sw.js).
+4. `PUT /accounts/{acct}/workers/scripts/ai-news` multipart: `metadata` = `{main_module: "worker.js", bindings: [d1 DB, assets ASSETS, version_metadata CF_VERSION_METADATA, plain_text vars], assets: {jwt}, observability: {enabled: true}}` and the `worker.js` part. Cron and custom domain stay as they are.
 5. Check the live site in a browser (home, article, search, /de/, sitemap, /api/recent).
 
 Tool calls cap how much text passes through a session, and the Cloudflare API sandbox can only reach api.cloudflare.com. Since the repo is public, the cheap route is: push first, then inside the sandbox read each file through `POST /accounts/{acct}/browser-rendering/content {url: raw.githubusercontent.com/...@sha}` (free tier), take the `<pre>` text, decode `&lt; &gt; &amp;`, and check sha256 before using it. Binary files go through a temporary branch holding their base64 text; delete the branch afterwards.

@@ -38,6 +38,10 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
 
 Slug/id format: `yyyy-mm-dd-short-english-words` (lowercase, a-z 0-9 and hyphens). `story_id`: short stable name, e.g. `openai-gpt-6`.
 
+## Organization field
+
+`articles.organization` is shown as-is in every language, so keep it language-neutral: company names joined with ` · ` (for example `Anthropic · OpenAI · Google`). Do not write "ve diğerleri", "and others" or "und weitere"; when the list is long, end it with one of those words in Turkish only and the site swaps in the reader's language (`orgText` in render.js). Never put a sentence or a person's role there.
+
 ## For developers
 
 The section `/tr/yazilimcilar`, `/en/developers`, `/de/entwickler` lists articles tagged **`developer`**.

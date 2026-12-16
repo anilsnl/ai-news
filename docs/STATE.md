@@ -2,6 +2,20 @@
 
 Newest first. Update this file at the end of every work session so the next one can pick up without the chat history.
 
+## 2026-12-16 (fourth batch, fixes and HIG review)
+
+Done:
+- Fixed the unstyled site after the 18:05 deploy: assets were uploaded without a content type. Deploy now sets types.
+- Tab bar missing on the ratings page: stale edge-cached HTML from before the redesign. The edge cache key now includes the deploy version id, so a deploy refreshes all pages at once.
+- iOS install: the share-sheet step was tried and removed (iOS's web share sheet has no Add to Home Screen). The steps sheet now points at Safari's own Share button (bottom on iPhone, top right on iPad). Assets v=7, service worker v8.
+- Independent Apple HIG review applied (see CLAUDE.md, UI rules). EN/DE bylines no longer show "ve diğerleri".
+- axe: 0 violations on 17 page types and overlays.
+
+Open:
+- Developer articles still highlight the News tab.
+- The share block on article pages could be simpler.
+- Web push (Firebase) not built; waiting on the owner's decision.
+
 ## 2026-12-16 (third batch, app-like UI)
 
 Done:

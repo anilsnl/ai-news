@@ -223,7 +223,9 @@ if ('serviceWorker' in navigator) {
   const standalone = mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)') || navigator.standalone === true;
   if (standalone) { document.documentElement.classList.add('is-app'); return; }
   const ua = navigator.userAgent || '';
-  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // ?ios-guide=phone or ?ios-guide=pad previews the iOS steps in any browser (for checking the layout).
+  const preview = new URLSearchParams(location.search).get('ios-guide');
+  const ios = !!preview || /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const btn = document.querySelector('.install-btn');
   const foot = document.querySelector('.install-foot');
   const banner = document.querySelector('.install-banner');
@@ -250,17 +252,19 @@ if ('serviceWorker' in navigator) {
     [btn, foot, banner].forEach((el) => { if (el) el.hidden = true; });
     document.body.classList.remove('has-banner');
   };
-  const canShare = ios && typeof navigator.share === 'function';
-  const homeUrl = location.origin + (document.body.dataset.home || '/');
-  // iOS: open the system share menu straight away (Add to Home Screen may or may not be listed there,
-  // so the written steps stay next to it). Must run inside the tap.
-  const openShare = () => { if (canShare) navigator.share({ title: document.title, url: homeUrl }).catch(() => {}); };
+  // iPad Safari keeps Share next to the address bar at the top; iPhone Safari has it in the bottom bar.
+  // (A web page cannot open Safari's own Share menu: navigator.share opens a different sheet with no "Add to Home Screen".)
+  const pad = preview ? preview === 'pad' : ios && (/iPad/.test(ua) || navigator.platform === 'MacIntel');
   const openGuide = (opener) => {
     if (!sheet) return;
     const h = sheet.querySelector('h2');
-    const step = sheet.querySelector('.share-step');
-    if (step) step.hidden = !canShare;
     sheet.querySelector('.steps-ios').hidden = !ios;
+    const s1 = sheet.querySelector('.ios-step1');
+    if (pad && s1 && s1.dataset.pad) s1.textContent = s1.dataset.pad;
+    const ptr = sheet.querySelector('.ios-pointer');
+    if (ptr) ptr.hidden = !ios;
+    sheet.classList.toggle('ios-phone', ios && !pad);
+    sheet.classList.toggle('ios-pad', pad);
     sheet.querySelector('.steps-other').hidden = ios;
     h.textContent = ios ? h.dataset.ios : h.dataset.other;
     if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
@@ -277,7 +281,6 @@ if ('serviceWorker' in navigator) {
       } catch (_) { /* the browser would not show its own prompt: fall back to the written steps */ }
     }
     openGuide(opener);
-    if (ios) openShare();
   };
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; showEntry(); });
   window.addEventListener('appinstalled', () => { deferred = null; hideAll(); });
@@ -285,6 +288,7 @@ if ('serviceWorker' in navigator) {
   // from their menu (Firefox, Samsung Internet) get the menu steps. On desktop the entry shows only when the
   // browser itself says the site can be installed.
   if (ios || /Android/.test(ua)) showEntry();
+  if (preview) openGuide(null);
   btn && btn.addEventListener('click', () => install(btn));
   const openFoot = foot && foot.querySelector('.install-open');
   openFoot && openFoot.addEventListener('click', () => install(openFoot));
@@ -295,8 +299,6 @@ if ('serviceWorker' in navigator) {
     const main = document.getElementById('main'); main && main.focus({ preventScroll: true });
   });
   sheet && sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
-  const shareBtn = sheet && sheet.querySelector('.share-open');
-  shareBtn && shareBtn.addEventListener('click', openShare);
 })();
 
 // Back button for the installed app, which has no browser back button. Shown on pages below a main tab.

@@ -254,8 +254,8 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=6">
-<script src="/app.js?v=6" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=7">
+<script src="/app.js?v=7" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -298,11 +298,11 @@ ${body}
   <button type="button" class="btn install-go">${esc(t.installBtn)}</button>
   <button type="button" class="icon-btn install-x" aria-label="${esc(t.dismiss)}" title="${esc(t.dismiss)}">${icon.close}</button>
 </div>
-<dialog class="sheet glass" id="install-sheet" aria-labelledby="install-h">
+<dialog class="sheet" id="install-sheet" aria-labelledby="install-h">
+ <div class="sheet-card glass">
   <div class="sheet-head"><img src="/icons/icon-192.png" alt="" width="48" height="48"><h2 id="install-h" data-ios="${esc(t.installIosTitle)}" data-other="${esc(t.installOtherTitle)}">${esc(t.installOtherTitle)}</h2></div>
-  <div class="share-step" hidden><button type="button" class="btn share-open">${icon.share}<span>${esc(t.installShareBtn)}</span></button><p class="sheet-note">${esc(t.installShareNote)}</p></div>
   <ol class="steps steps-ios" hidden>
-    <li><span class="step-ic">${icon.share}</span><span>${esc(t.installIos1)}</span></li>
+    <li><span class="step-ic">${icon.share}</span><span class="ios-step1" data-pad="${esc(t.installIos1Pad)}">${esc(t.installIos1)}</span></li>
     <li><span class="step-ic">${icon.plusbox}</span><span>${esc(t.installIos2)}</span></li>
     <li><span class="step-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>${esc(t.installIos3)}</span></li>
   </ol>
@@ -311,6 +311,8 @@ ${body}
     <li><span class="step-ic">${icon.install}</span><span>${esc(t.installOther2)}</span></li>
   </ol>
   <form method="dialog"><button class="btn sheet-close">${esc(t.close)}</button></form>
+ </div>
+ <div class="ios-pointer" aria-hidden="true" hidden><span class="ios-pointer-label">${esc(t.installPointer)}</span><svg viewBox="0 0 24 24" width="34" height="34" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg></div>
 </dialog>
 <div class="player glass" role="region" aria-label="${esc(t.player)}" hidden>
   <span class="player-text"><span class="player-title"></span><span class="player-status" aria-live="polite"></span></span>
