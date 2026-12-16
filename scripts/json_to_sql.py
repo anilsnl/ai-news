@@ -26,8 +26,8 @@ def main(path):
         for i, tag in enumerate(a['tags']):
             out.append(f"INSERT OR IGNORE INTO article_tags (article_id, tag_slug, position) VALUES ({q(a['id'])}, {q(tag)}, {i});")
         for i, s in enumerate(a['sources']):
-            out.append("INSERT OR IGNORE INTO sources (article_id, url, title, publisher, kind, position) VALUES ("
-                       + ", ".join(q(x) for x in [a['id'], s['url'], s['title'], s['publisher'], s['kind'], i]) + ");")
+            out.append("INSERT OR IGNORE INTO sources (article_id, url, title, publisher, kind, lang, position) VALUES ("
+                       + ", ".join(q(x) for x in [a['id'], s['url'], s['title'], s['publisher'], s['kind'], s.get('lang', 'en'), i]) + ");")
     print("\n".join(out))
 
 if __name__ == '__main__':

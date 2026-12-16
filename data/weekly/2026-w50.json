@@ -1,0 +1,78 @@
+{
+  "id": "2026-w50",
+  "week_start": "2026-12-07",
+  "week_end": "2026-12-13",
+  "published_at": "2026-12-13T14:47:00Z",
+  "i18n": {
+    "tr": {
+      "title": "GPT-6.3 Astra, NIST'ten yeni risk çerçevesi ve ajanlar için yeni araçlar",
+      "intro": "OpenAI saatlerce tek bir iş üzerinde çalışabilen GPT-6.3 Astra'yı çıkardı, NIST ise süper zeka risk çerçevesinin taslağını görüşe açtı. Geliştirici tarafında Claude API'de asenkron araçlar ve Copilot'ta programlı araç çağırma geldi; güvenlikte Codex ile bulunan kritik bir .NET açığı öne çıktı."
+    },
+    "en": {
+      "title": "GPT-6.3 Astra, a new risk framework from NIST and new tools for agents",
+      "intro": "OpenAI released GPT-6.3 Astra, which can work on one task for hours, and NIST opened a draft of its superintelligence risk framework for comment. For developers, the Claude API got async tools and Copilot got programmatic tool calling; in security, a critical .NET flaw found with Codex stood out."
+    },
+    "de": {
+      "title": "GPT-6.3 Astra, ein neues Risiko-Rahmenwerk des NIST und neue Werkzeuge für Agenten",
+      "intro": "OpenAI brachte GPT-6.3 Astra heraus, das stundenlang an einer Aufgabe arbeiten kann, und das NIST stellte den Entwurf seines Risiko-Rahmenwerks für Superintelligenz zur Kommentierung. Für Entwickler kamen asynchrone Tools in der Claude-API und programmatische Tool-Aufrufe in Copilot; bei der Sicherheit stach eine kritische .NET-Lücke hervor, die mit Codex gefunden wurde."
+    }
+  },
+  "items": [
+    {"article_id": "2026-12-11-openai-gpt-6-3-astra", "theme": "models", "blurb": {
+      "tr": "GPT-6.2 Astra'nın yerini alan model, API fiyatı değişmeden geldi; tek bir istek üzerinde saatlerce çalışan kalıcı modu var ve sesi ile videoyu doğrudan anlıyor.",
+      "en": "The successor to GPT-6.2 Astra keeps the same API prices, adds a persistent mode that works on one request for hours, and understands audio and video directly.",
+      "de": "Der Nachfolger von GPT-6.2 Astra kostet in der API gleich viel, bringt einen Dauermodus für stundenlange Aufgaben und versteht Audio und Video direkt."}},
+    {"article_id": "2026-12-09-nist-si-rmf-2-draft", "theme": "policy", "blurb": {
+      "tr": "2023 tarihli yapay zeka risk çerçevesinin devamı olan gönüllü SI RMF 2.0 taslağı yayımlandı; görüşler 8 Şubat 2027'ye kadar alınıyor.",
+      "en": "A draft of the voluntary SI RMF 2.0, the successor to the 2023 AI risk framework, is out; comments are open until February 8, 2027.",
+      "de": "Der Entwurf des freiwilligen SI RMF 2.0, Nachfolger des KI-Risiko-Rahmenwerks von 2023, liegt vor; Kommentare sind bis zum 8. Februar 2027 möglich."}},
+    {"article_id": "2026-12-08-openai-codex-nemesiis-response", "theme": "safety", "blurb": {
+      "tr": "Bir güvenlik araştırmacısı Codex ile Exchange ve SharePoint'in ortak kodunda kritik bir mantık hatası zinciri buldu; Microsoft güvenlik güncellemesi yayımladı.",
+      "en": "A security researcher used Codex to find a chain of critical logic flaws in code shared by Exchange and SharePoint; Microsoft has released a security update.",
+      "de": "Ein Sicherheitsforscher fand mit Codex eine Kette kritischer Logikfehler in Code, den Exchange und SharePoint teilen; Microsoft hat ein Sicherheitsupdate veröffentlicht."}},
+    {"article_id": "2026-12-09-claude-async-tools", "theme": "developers", "blurb": {
+      "tr": "Messages API'de genel kullanıma açılan asenkron araçlarla uygulama yavaş bir araç çağrısına hemen \"çalışıyor\" yanıtı veriyor, Claude başka işlere devam ediyor ve sonuç hazır olunca gönderiliyor.",
+      "en": "With async tools now generally available in the Messages API, an app can answer a slow tool call with a running status, Claude carries on, and the result follows when ready.",
+      "de": "Mit den nun allgemein verfügbaren asynchronen Tools in der Messages API meldet eine App bei langsamen Aufrufen sofort einen Laufstatus, Claude arbeitet weiter und das Ergebnis folgt später."}},
+    {"article_id": "2026-12-10-anthropic-risk-report-updates", "theme": "safety", "blurb": {
+      "tr": "Anthropic, Ağustos risk raporunu güncelledi: yapay zeka Ar-Ge'sinin otomasyonundan doğan risk \"düşük\"ten \"belirsiz\"e çıktı.",
+      "en": "Anthropic updated its August risk report: the risk from automating AI research and development moved from \"low\" to \"uncertain\".",
+      "de": "Anthropic hat seinen Risikobericht vom August aktualisiert: Das Risiko durch automatisierte KI-Forschung und -Entwicklung steigt von „niedrig“ auf „unklar“."}},
+    {"article_id": "2026-12-09-eu-ai-office-manipulation-report", "theme": "policy", "blurb": {
+      "tr": "Avrupa Komisyonu, duygusal bağımlılıktan seçim dezenformasyonuna on senaryoda üç büyük modelin zararlı manipülasyon riskini ölçtü; değerlendirme kayıtları herkese açık.",
+      "en": "The European Commission measured three major models for harmful manipulation in ten scenarios, from emotional dependency to election misinformation; the evaluation traces are public.",
+      "de": "Die EU-Kommission prüfte drei große Modelle in zehn Szenarien von emotionaler Abhängigkeit bis Wahl-Desinformation auf schädliche Manipulation; die Auswertungen sind öffentlich."}},
+    {"article_id": "2026-12-10-github-copilot-programmatic-tool-calling", "theme": "developers", "blurb": {
+      "tr": "Copilot CLI, uygulama ve SDK'da önizlemeye açılan özellikle model, her araç çağrısından sonra geri dönmek yerine araçları tek bir JavaScript programında zincirliyor.",
+      "en": "In preview for Copilot CLI, the app and the SDK, the model chains tools in one short JavaScript program instead of returning after every call.",
+      "de": "In der Vorschau für Copilot CLI, App und SDK verkettet das Modell Tools in einem kurzen JavaScript-Programm, statt nach jedem Aufruf zurückzukehren."}},
+    {"article_id": "2026-12-10-gemini-transcribe-1", "theme": "models", "blurb": {
+      "tr": "Google, kayıtlı ses için Gemini Transcribe 1 ve canlı yayın için Transcribe Live 1 konuşma tanıma modellerini Gemini API'ye ekledi.",
+      "en": "Google added two speech-to-text models to the Gemini API: Gemini Transcribe 1 for recorded audio and Transcribe Live 1 for live streams.",
+      "de": "Google ergänzt die Gemini-API um zwei Spracherkennungsmodelle: Gemini Transcribe 1 für Aufnahmen und Transcribe Live 1 für Live-Streams."}},
+    {"article_id": "2026-12-08-meta-muse-ember-1-1", "theme": "models", "blurb": {
+      "tr": "Meta'nın küçük ve hızlı modeli 1 milyon token bağlamla geldi; 15 Aralık'a kadar ücretsizdi, sonrasında 1.0 sürümünden yüzde 30 daha ucuz.",
+      "en": "Meta's small, fast model comes with a 1-million-token context; it was free until December 15 and costs 30% less than version 1.0 after that.",
+      "de": "Metas kleines, schnelles Modell bietet 1 Million Token Kontext; bis zum 15. Dezember war es kostenlos, danach 30 % günstiger als Version 1.0."}},
+    {"article_id": "2026-12-08-hf-post-quantum-ssh", "theme": "safety", "blurb": {
+      "tr": "Hugging Face, SSH sunucu anahtarlarını kuantum sonrası anahtarlar içeren setlerle değiştirdi; SSH ile bağlananların known_hosts dosyasını güncellemesi gerekiyor.",
+      "en": "Hugging Face switched its SSH host keys to sets that include post-quantum keys; anyone connecting over SSH needs to update their known_hosts file.",
+      "de": "Hugging Face hat seine SSH-Host-Schlüssel auf Sätze mit Post-Quanten-Schlüsseln umgestellt; wer per SSH verbindet, muss known_hosts aktualisieren."}},
+    {"article_id": "2026-12-09-anthropic-multi-agent-governance", "theme": "research", "blurb": {
+      "tr": "Anthropic, kendi çoklu ajan sistemlerinde insan topluluklarından bilinen beş kolektif hatadan dördünü gözledi; ortak bir kota sorununu yazılı tek bir talimat en iyi çözdü.",
+      "en": "Anthropic saw four of five collective failures known from human groups in its own multi-agent systems; a single written instruction handled a shared quota best.",
+      "de": "Anthropic beobachtete in eigenen Multi-Agenten-Systemen vier von fünf aus menschlichen Gruppen bekannten Kollektivfehlern; eine einfache schriftliche Anweisung löste ein gemeinsames Kontingent am besten."}},
+    {"article_id": "2026-12-10-alphafold-kinome", "theme": "research", "blurb": {
+      "tr": "AlphaFold 3 tabanlı yeni model, hangi kinazın hangi proteine fosfat eklediğini tahmin ediyor; altı türde 150 milyondan fazla tahmin ücretsiz yayında.",
+      "en": "Built on AlphaFold 3, the model predicts which kinase adds a phosphate to which protein; more than 150 million predictions across six species are free to use.",
+      "de": "Das auf AlphaFold 3 aufbauende Modell sagt vorher, welche Kinase welches Protein phosphoryliert; über 150 Millionen Vorhersagen für sechs Arten sind frei verfügbar."}},
+    {"article_id": "2026-12-09-mit-data-center-nox-from-space", "theme": "research", "blurb": {
+      "tr": "MIT ve Carbon Mapper, NASA uydusuyla bir yapay zeka veri merkezinin azot oksit salımını ilk kez uzaydan ölçtü; sonuç, standart filtreli türbinlerden beklenenin 19 katı.",
+      "en": "MIT and Carbon Mapper used a NASA satellite to measure an AI data centre's nitrogen oxide output from space for the first time: 19 times what filtered turbines would emit.",
+      "de": "MIT und Carbon Mapper maßen mit einem NASA-Satelliten erstmals aus dem All den Stickoxid-Ausstoß eines KI-Rechenzentrums: das 19-Fache dessen, was gefilterte Turbinen ausstoßen würden."}},
+    {"article_id": "2026-12-11-cloudflare-infire-open-source", "theme": "developers", "blurb": {
+      "tr": "Cloudflare, Rust ile yazdığı çıkarım motoru Infire'ı Apache 2.0 lisansıyla açtı; şirket onu üretime hazır değil, araştırma ve referans projesi olarak tanımlıyor.",
+      "en": "Cloudflare released Infire, its Rust inference engine, under Apache 2.0, and describes it as a research and reference project rather than production-ready.",
+      "de": "Cloudflare veröffentlicht seine Rust-Inferenz-Engine Infire unter Apache 2.0 und bezeichnet sie als Forschungs- und Referenzprojekt, nicht als produktionsreif."}}
+  ]
+}

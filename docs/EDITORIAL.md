@@ -50,17 +50,35 @@ The section `/tr/yazilimcilar`, `/en/developers`, `/de/entwickler` lists article
 - Within the per-run cap, prefer developer stories over general business news.
 - Every `developer` article ends with a short section in each language: `## Yazılımcılar için ne anlama geliyor` / `## What this means for developers` / `## Was das für Entwickler bedeutet`: 2-4 sentences or bullets on what changes in practice (what to try, migrate, watch out for). Facts only from the official source; mark your own advice as advice.
 
+## Publication date (`published_at`)
+
+`published_at` is the moment the **official source** published the news, not the moment we wrote the article. Every list, feed and sitemap is ordered by it (newest first; ties by id), so it decides where the article appears.
+
+- Take the exact time from the official page: `article:published_time` meta, JSON-LD `datePublished`, the official RSS `pubDate`, or the GitHub API (`published_at` of a release). Store it as UTC `YYYY-MM-DDTHH:MM:SSZ`.
+- If the source gives only a date, use `T12:00:00Z` of that date. Some sites (Anthropic, Hugging Face, Meta) put `T00:00:00Z` in their metadata when they mean "this day": treat that as date-only.
+- Never use the run time, and never give several articles the same invented time.
+- When the source later shows a different time, correct `published_at`.
+
+## Older news (backfill)
+
+Articles older than the last few days may be added, with the same rules as any other article and their real source date. They take their place by date in the lists; they never go to the slider.
+
 ## Featured (home page slider)
 
-The slider shows articles with `featured_until` in the future, ordered by `featured_rank` (higher first), then newest first.
-While featured, an article is left out of the date-ordered list below the slider; when `featured_until` passes it returns to the list at its date.
+The slider shows articles with `featured_until` in the future **and** `published_at` in the last 72 hours, newest first (`featured_rank` breaks ties).
+While featured, an article is left out of the date-ordered list below the slider; when it leaves the slider it returns to the list at its date.
+The "Son dakika / Breaking / Eilmeldung" badge shows on cards only for 72 hours after `published_at`.
 
 - Feature only critical stories: a major model release, a security incident, a policy decision, a result many readers will care about. Usually 0-2 per run; at most **5 featured at the same time**.
-- Set it in the same transaction as the insert:
-  `UPDATE articles SET featured_until = strftime('%Y-%m-%dT%H:%M:%SZ','now','+48 hours'), featured_rank = ? WHERE id = ?`
-- Duration: `+48 hours` by default, `+72 hours` for `kind = 'breaking'`.
+- Count the time from the source date, not from now. Set it in the same transaction as the insert:
+  `UPDATE articles SET featured_until = strftime('%Y-%m-%dT%H:%M:%SZ', published_at, '+48 hours'), featured_rank = ? WHERE id = ?`
+- Duration: `+48 hours` by default, `+72 hours` for `kind = 'breaking'`. If that time is already past (an older article), do not feature it.
 - `featured_rank`: 100 = breaking, 50 = major, 10 = notable.
 - If 5 are already featured, end the lowest-ranked one first: `UPDATE articles SET featured_until = NULL WHERE id = ?`.
+
+## Weekly digest
+
+Every Sunday the weekly digest is written from the week's articles. The full procedure is in `docs/WEEKLY.md`.
 
 ## Sources: language
 

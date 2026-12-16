@@ -2,6 +2,22 @@
 
 Newest first. Update this file at the end of every work session so the next one can pick up without the chat history.
 
+## 2026-12-16 (fifth batch, backfill, weekly digest, share, scale)
+
+Done:
+- Backfill of Nov 30 to Dec 13: 18 articles (31 in total), source dates, no duplicates (`data/backfill-2026-12-01-13.json`).
+- Date rule: `published_at` is the official source's time (EDITORIAL.md). Fixed 7 existing dates. Lists, feeds and sitemaps newest first, ties by id.
+- Slider only for articles published in the last 72 hours; `featured_until` counted from the source date. Breaking badge only for 72 hours.
+- Weekly digest (migration 0005, `src/weekly.js`, docs/WEEKLY.md): digest pages, archive, home card, tag-bar chip, footer link. Published 2026-w49 (Nov 30 to Dec 6) and 2026-w50 (Dec 7 to 13). The Sunday 17:47 routine writes the next ones.
+- Share: one row of 44 pt icon buttons (system share, copy link, X, LinkedIn, WhatsApp, Telegram, email) with tooltips, names for screen readers and copy feedback.
+- Tab bar: nearly opaque with a fade under it; page bottom padding so content never sits behind it.
+- Scale: keyset pagination, new indexes, sitemaps in 2000-URL parts (see CLAUDE.md, Caching and limits).
+- Service worker v9 precaches with `cache: 'reload'`; assets v=8.
+
+Open:
+- Developer articles still highlight the News tab.
+- Web push (Firebase) not built; handled outside this repo for now.
+
 ## 2026-12-16 (fourth batch, fixes and HIG review)
 
 Done:
@@ -14,7 +30,6 @@ Done:
 
 Open:
 - Developer articles still highlight the News tab.
-- The share block on article pages could be simpler.
 - Web push (Firebase) not built; waiting on the owner's decision.
 
 ## 2026-12-16 (third batch, app-like UI)

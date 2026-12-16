@@ -131,30 +131,42 @@ const icon = {
 // The brand mark: a spark (AI) sending out signal arcs (news). Same drawing as /favicon.svg.
 const LOGO = `<svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="15" fill="#0d1020"/><rect x=".75" y=".75" width="62.5" height="62.5" rx="14.3" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/><defs><linearGradient id="lg" x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9a86ff"/><stop offset=".5" stop-color="#5aa8ff"/><stop offset="1" stop-color="#3de0d0"/></linearGradient></defs><path d="M25 25Q27.4 36.6 39 39Q27.4 41.4 25 53Q22.6 41.4 11 39Q22.6 36.6 25 25Z" fill="url(#lg)"/><path d="M28.47 19.3A20 20 0 0 1 44.7 42.47M29.86 11.43A28 28 0 0 1 52.57 43.86" fill="none" stroke="url(#lg)" stroke-width="4.6" stroke-linecap="round"/></svg>`;
 
+// Share glyphs: simple monochrome marks drawn for this site (no third-party logo files).
+const SG = (inner) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">${inner}</svg>`;
+const SHARE_GLYPHS = {
+  native: SG('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'),
+  copy: SG('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  done: SG('<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  x: SG('<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5 4.5l14 15M19 4.5 5 19.5"/>'),
+  linkedin: SG('<rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 10.5v6M8 7.6v.1M11.5 16.5v-6M11.5 13c0-1.7 1-2.6 2.3-2.6s2.2.9 2.2 2.6v3.5"/>'),
+  whatsapp: SG('<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3.5a8.5 8.5 0 0 0-7.4 12.7L3.5 20.5l4.4-1.1A8.5 8.5 0 1 0 12 3.5z"/><path fill="currentColor" d="M9.2 7.8c.3 0 .5 0 .7.5l.8 1.8c.1.3 0 .5-.1.7l-.6.7c.6 1.2 1.6 2.2 2.8 2.8l.7-.6c.2-.2.4-.2.7-.1l1.8.8c.4.2.5.4.5.7 0 1-1 2-2.2 2-3.4-.2-7-3.8-7.1-7.1 0-1.2 1-2.2 1.8-2.2z"/>'),
+  telegram: SG('<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M20.5 4.5 3.5 11.2l5.3 2 2 5.8 3-3.4 4.6 3.4zM8.8 13.2l11.7-8.7-8.2 10.2"/>'),
+  email: SG('<rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4.5 7.5l7.5 5.5 7.5-5.5"/>'),
+};
+
 /**
- * Share block: the native share sheet and copy-link buttons appear only when the browser supports them (app.js);
- * the plain share links work everywhere. No third-party scripts, no tracking parameters.
+ * Share block: one row of round icon buttons. Each has its accessible name in a visually hidden span and a
+ * small tooltip on hover/focus. The system share sheet and copy-link need JavaScript and appear only where
+ * the browser supports them (app.js); the plain links work everywhere. No third-party scripts or tracking.
  */
 export function shareBlock(lang, url, title) {
   const t = T[lang];
   const u = encodeURIComponent(url);
   const tt = encodeURIComponent(title);
-  const targets = [
-    ['X', `https://x.com/intent/post?text=${tt}&url=${u}`],
-    ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
-    ['WhatsApp', `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`],
-    ['Telegram', `https://t.me/share/url?url=${u}&text=${tt}`],
-  ];
-  const links = targets.map(([name, href]) => `<a class="chip share-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><span class="sr-only">${esc(t.shareOn)} </span>${esc(name)}<span class="sr-only"> (${esc(t.newTab)})</span></a>`).join('');
-  const mail = `<a class="chip share-link" href="mailto:?subject=${tt}&amp;body=${encodeURIComponent(`${title}\n\n${url}`)}">${esc(t.email)}</a>`;
+  const ext = (key, label, href) => `<a class="sh-btn" href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(label)}">${SHARE_GLYPHS[key]}<span class="sr-only">${esc(label)} (${esc(t.newTab)})</span></a>`;
   return `<section class="share" aria-labelledby="share-h">
   <h2 id="share-h">${esc(t.share)}</h2>
   <div class="share-row">
-    <button type="button" class="chip share-native" data-url="${esc(url)}" data-title="${esc(title)}" hidden>${icon.share}<span>${esc(t.shareNative)}</span></button>
-    <button type="button" class="chip share-copy" data-url="${esc(url)}" data-done="${esc(t.copied)}" hidden>${icon.link}<span>${esc(t.copyLink)}</span></button>
-    ${links}${mail}
+    <button type="button" class="sh-btn sh-native" data-url="${esc(url)}" data-title="${esc(title)}" data-tip="${esc(t.shareNative)}" hidden>${SHARE_GLYPHS.native}<span class="sr-only">${esc(t.shareNative)}</span></button>
+    <button type="button" class="sh-btn sh-copy" data-url="${esc(url)}" data-done="${esc(t.copied)}" data-fail="${esc(t.copyFail)}" data-tip="${esc(t.copyLink)}" hidden><span class="sh-i-copy">${SHARE_GLYPHS.copy}</span><span class="sh-i-done">${SHARE_GLYPHS.done}</span><span class="sr-only">${esc(t.copyLink)}</span></button>
+    ${ext('x', t.shareX, `https://x.com/intent/post?text=${tt}&url=${u}`)}
+    ${ext('linkedin', t.shareLinkedIn, `https://www.linkedin.com/sharing/share-offsite/?url=${u}`)}
+    ${ext('whatsapp', t.shareWhatsApp, `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`)}
+    ${ext('telegram', t.shareTelegram, `https://t.me/share/url?url=${u}&text=${tt}`)}
+    <a class="sh-btn" href="mailto:?subject=${tt}&amp;body=${encodeURIComponent(`${title}\n\n${url}`)}" data-tip="${esc(t.email)}">${SHARE_GLYPHS.email}<span class="sr-only">${esc(t.email)}</span></a>
   </div>
-  <p class="share-status sr-only" role="status" aria-live="polite"></p>
+  <p class="share-status" role="status" aria-live="polite"></p>
+  <input class="share-url" type="text" readonly value="${esc(url)}" aria-label="${esc(t.copyLink)}" hidden>
 </section>`;
 }
 
@@ -257,8 +269,8 @@ ${SPLASH_LINKS}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=7">
-<script src="/app.js?v=7" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=8">
+<script src="/app.js?v=8" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -288,7 +300,7 @@ ${body}
 <footer class="foot">
   <div class="wrap foot-in">
     <span>${esc(site)} · ${esc(t.tagline)}</span>
-    <span class="foot-links"><a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
+    <span class="foot-links"><a href="/${lang}/${SLUGS.weekly[lang]}">${esc(t.weekly)}</a> · <a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
   </div>
 </footer>
 <nav class="tabbar glass" aria-label="${esc(t.tabs)}">
@@ -329,6 +341,10 @@ ${body}
 </html>`;
 }
 
+// "Breaking" is a label for the first 72 hours; after that a breaking story is listed like any other
+// (the article page itself keeps the label).
+export const isFreshBreaking = (a, now = Date.now()) => a.kind === 'breaking' && now - Date.parse(a.published_at) < 72 * 3600e3;
+
 export function card(a, lang, featured = false, h = 'h2') {
   const t = T[lang];
   const tagChips = (a.tags || []).slice(0, 3).map((g) => `<a class="chip" href="/${lang}/tag/${esc(g.slug)}">${esc(tagName(g, lang))}</a>`).join('');
@@ -336,7 +352,7 @@ export function card(a, lang, featured = false, h = 'h2') {
   <a class="cover" href="/${lang}/a/${esc(a.slug)}" tabindex="-1" aria-hidden="true"><img src="/cover/${esc(a.id)}.svg" alt="" loading="${featured ? 'eager' : 'lazy'}" width="1200" height="630"></a>
   <div class="card-body">
     <div class="meta">
-      ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
+      ${isFreshBreaking(a) ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
       ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
       <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
     </div>
@@ -360,7 +376,7 @@ export function slider(rows, lang) {
     <a class="slide-cover" href="/${lang}/a/${esc(a.slug)}" tabindex="-1" aria-hidden="true"><img src="/cover/${esc(a.id)}.svg" alt="" width="1200" height="630" loading="${i === 0 ? 'eager' : 'lazy'}"></a>
     <div class="slide-body">
       <div class="meta">
-        ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
+        ${isFreshBreaking(a) ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
         ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
         <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
       </div>

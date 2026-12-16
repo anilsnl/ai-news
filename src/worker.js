@@ -4,6 +4,7 @@ import { ratingsPage } from './ratings.js';
 import { coverSvg } from './cover.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
+import { latestDigest, homeCard, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
 
 const PAGE_SIZE = 12;
 const LANG_RE = LANGS.join('|');
@@ -18,7 +19,7 @@ const SECURITY_HEADERS = {
 // Caching: `edge` is how long this data centre's cache (caches.default, honours s-maxage) keeps a page,
 // so most views never reach D1. `browser` stays short so readers see new stories soon after a routine insert.
 // See CLAUDE.md "Caching and limits".
-const TTL = { list: 300, article: 1800, search: 60, searchEmpty: 3600, about: 86400, ratings: 1800, notFound: 60 };
+const TTL = { list: 300, article: 1800, search: 60, searchEmpty: 3600, about: 86400, ratings: 1800, notFound: 60, weekly: 1800 };
 const cc = (edge, browser = Math.min(edge, 60)) => `public, max-age=${browser}, s-maxage=${edge}`;
 const html = (body, status = 200, edge = TTL.list) => new Response(body, {
   status,
@@ -44,28 +45,47 @@ async function attachTags(env, rows) {
   return rows;
 }
 
-// An article is featured while featured_until is in the future (see migrations/0002_featured_media_ratings.sql).
+// An article is featured while featured_until is in the future (see migrations/0002_featured_media_ratings.sql)
+// and only within 72 hours of its own publication date, so an older story can never sit in the slider
+// whatever featured_until says (docs/EDITORIAL.md, "Featured").
 const NOW_SQL = `strftime('%Y-%m-%dT%H:%M:%SZ','now')`;
-const IS_FEATURED = `(a.featured_until IS NOT NULL AND a.featured_until > ${NOW_SQL})`;
+const FEATURED_WINDOW_SQL = `strftime('%Y-%m-%dT%H:%M:%SZ','now','-72 hours')`;
+const IS_FEATURED = `(a.featured_until IS NOT NULL AND a.featured_until > ${NOW_SQL} AND a.published_at >= ${FEATURED_WINDOW_SQL})`;
 
 async function featuredArticles(env, lang, limit = 6) {
   const { results } = await env.DB.prepare(`SELECT ${ARTICLE_COLS} FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
-    WHERE a.status = 'published' AND ${IS_FEATURED} ORDER BY a.featured_rank DESC, a.published_at DESC LIMIT ?2`).bind(lang, limit).all();
+    WHERE a.status = 'published' AND ${IS_FEATURED} ORDER BY a.published_at DESC, a.featured_rank DESC LIMIT ?2`).bind(lang, limit).all();
   return attachTags(env, results);
 }
 
-async function listArticles(env, lang, { tag, page = 1, limit = PAGE_SIZE, excludeFeatured = false } = {}) {
-  const off = (page - 1) * limit;
+// Listing pages are read newest first by publication date and paged with a cursor (published_at~id), not OFFSET,
+// so page 500 costs the same D1 reads as page 1 (index idx_articles_pub_id). `before` reads older rows,
+// `after` reads newer rows (for the "newer" link). `page` is the old OFFSET form, kept for links already out there.
+const CURSOR_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)(?:~([a-z0-9-]{1,120}))?$/;
+export const parseCursor = (s) => { const m = CURSOR_RE.exec(String(s || '')); return m ? { p: m[1], id: m[2] || '' } : null; };
+const cursorOf = (r) => `${r.published_at}~${r.id}`;
+const MAX_OFFSET_PAGE = 10;
+
+async function listArticles(env, lang, { tag, page = 1, limit = PAGE_SIZE, excludeFeatured = false, before = null, after = null } = {}) {
   const notFeatured = excludeFeatured ? ` AND NOT ${IS_FEATURED}` : '';
-  const q = tag
-    ? env.DB.prepare(`SELECT ${ARTICLE_COLS} FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
-        JOIN article_tags x ON x.article_id = a.id AND x.tag_slug = ?4
-        WHERE a.status = 'published'${notFeatured} ORDER BY a.published_at DESC, a.created_at DESC LIMIT ?2 OFFSET ?3`).bind(lang, limit + 1, off, tag)
-    : env.DB.prepare(`SELECT ${ARTICLE_COLS} FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
-        WHERE a.status = 'published'${notFeatured} ORDER BY a.published_at DESC, a.created_at DESC LIMIT ?2 OFFSET ?3`).bind(lang, limit + 1, off);
-  const { results } = await q.all();
-  const hasMore = results.length > limit;
-  return { rows: await attachTags(env, results.slice(0, limit)), hasMore };
+  const join = tag ? ' JOIN article_tags x ON x.article_id = a.id AND x.tag_slug = ?3' : '';
+  const binds = [lang, limit + 1, tag || ''];
+  let where = '', order = 'a.published_at DESC, a.id DESC', off = '';
+  if (after) { where = ' AND (a.published_at > ?4 OR (a.published_at = ?4 AND a.id > ?5))'; order = 'a.published_at ASC, a.id ASC'; binds.push(after.p, after.id); }
+  else if (before) { where = ' AND (a.published_at < ?4 OR (a.published_at = ?4 AND a.id < ?5))'; binds.push(before.p, before.id); }
+  else if (page > 1) { off = ` OFFSET ${(Math.min(page, MAX_OFFSET_PAGE) - 1) * limit}`; }
+  const { results } = await env.DB.prepare(`SELECT ${ARTICLE_COLS} FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1${join}
+      WHERE a.status = 'published'${tag ? '' : ' AND ?3 = ?3'}${notFeatured}${where} ORDER BY ${order} LIMIT ?2${off}`).bind(...binds).all();
+  const more = results.length > limit;
+  let rows = results.slice(0, limit);
+  if (after) rows = rows.reverse();
+  return {
+    rows: await attachTags(env, rows),
+    hasMore: after ? true : more, // older rows exist
+    hasNewer: after ? more : Boolean(before) || page > 1,
+    next: rows.length ? cursorOf(rows[rows.length - 1]) : null,
+    prev: rows.length ? cursorOf(rows[0]) : null,
+  };
 }
 
 const popularTags = (env) => env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
@@ -89,36 +109,72 @@ function websiteLd(env, lang) {
 async function listingPage(env, lang, url, { tagSlug = null, section = null } = {}) {
   const t = T[lang];
   const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
+  const before = parseCursor(url.searchParams.get('before'));
+  const after = before ? null : parseCursor(url.searchParams.get('after'));
+  const deep = Boolean(before || after || page > 1);
   const filterTag = section === 'dev' ? DEV_TAG : tagSlug;
   let tag = null;
   if (tagSlug) {
     tag = await env.DB.prepare(`SELECT ${TAG_COLS} FROM tags t WHERE t.slug = ?1`).bind(tagSlug).first();
     if (!tag) return notFound(env, lang);
   }
+  const base = section ? sectionPath(section, lang) : tagSlug ? `/${lang}/tag/${tagSlug}` : `/${lang}/`;
+  if (page > MAX_OFFSET_PAGE) return Response.redirect(`${url.origin}${base}`, 301);
   // Home page: featured stories go in the slider and stay out of the date-ordered list. Other listings show everything.
   const isHome = !filterTag;
-  const [featured, { rows, hasMore }, { results: tags }] = await Promise.all([
-    isHome && page === 1 ? featuredArticles(env, lang) : Promise.resolve([]),
-    listArticles(env, lang, { tag: filterTag, page, excludeFeatured: isHome }),
+  const [featured, list, { results: tags }, digest] = await Promise.all([
+    isHome && !deep ? featuredArticles(env, lang) : Promise.resolve([]),
+    listArticles(env, lang, { tag: filterTag, page, before, after, excludeFeatured: isHome }),
     popularTags(env),
+    isHome && !deep ? latestDigest(env, lang).catch(() => null) : Promise.resolve(null),
   ]);
-  const base = section ? sectionPath(section, lang) : tagSlug ? `/${lang}/tag/${tagSlug}` : `/${lang}/`;
+  const { rows, hasMore, hasNewer } = list;
+  // Paging back up with ?after= to the newest rows: that is the first page, so go there (it has the slider).
+  if (after && !hasNewer) return Response.redirect(`${url.origin}${base}`, 302);
   const alts = allLangs((l) => (section ? sectionPath(section, l) : tagSlug ? `/${l}/tag/${tagSlug}` : `/${l}/`));
-  const tagBar = section ? '' : `<nav class="tagbar" aria-label="${esc(t.tags)}"><a class="chip${tagSlug ? '' : ' on'}" href="/${lang}/"${tagSlug ? '' : ' aria-current="page"'}>${esc(t.all)}</a>${tags
-    .map((g) => `<a class="chip${g.slug === tagSlug ? ' on' : ''}" href="/${lang}/tag/${g.slug}"${g.slug === tagSlug ? ' aria-current="page"' : ''}>${esc(tagName(g, lang))}</a>`).join('')}</nav>`;
+  const weeklyChip = `<a class="chip chip-weekly" href="${weeklyPath(lang)}">${CALENDAR}<span>${esc(t.weekly)}</span></a>`;
+  const tagBar = section ? '' : `<nav class="tagbar" aria-label="${esc(t.tags)}">${weeklyChip}<a class="chip${tagSlug ? '' : ' on'}" href="/${lang}/"${tagSlug || deep ? '' : ' aria-current="page"'}>${esc(t.all)}</a>${tags
+    .map((g) => `<a class="chip${g.slug === tagSlug ? ' on' : ''}" href="/${lang}/tag/${g.slug}"${g.slug === tagSlug && !deep ? ' aria-current="page"' : ''}>${esc(tagName(g, lang))}</a>`).join('')}</nav>`;
   const heading = section === 'dev' ? t.dev : tag ? tagName(tag, lang) : t.latest;
   let cards = '';
   if (!rows.length) cards = featured.length ? '' : `<p class="empty">${esc(t.empty)}</p>`;
   else if (featured.length) cards = `<h2 class="section-title">${esc(t.latest)}</h2><div class="grid">${rows.map((r) => card(r, lang)).join('')}</div>`;
-  else if (page === 1 && isHome) cards = card(rows[0], lang, true) + `<div class="grid">${rows.slice(1).map((r) => card(r, lang)).join('')}</div>`;
+  else if (!deep && isHome) cards = card(rows[0], lang, true) + `<div class="grid">${rows.slice(1).map((r) => card(r, lang)).join('')}</div>`;
   else cards = `<div class="grid">${rows.map((r) => card(r, lang)).join('')}</div>`;
-  const pager = (page > 1 || hasMore) ? `<nav class="pager">${page > 1 ? `<a href="${base}${page > 2 ? `?page=${page - 1}` : ''}" rel="prev">← ${esc(t.newer)}</a>` : '<span></span>'}${hasMore ? `<a href="${base}?page=${page + 1}" rel="next">${esc(t.older)} →</a>` : ''}</nav>` : '';
+  const q = (k, v) => `${base}?${k}=${encodeURIComponent(v)}`;
+  const newerHref = page > 1 ? `${base}${page > 2 ? `?page=${page - 1}` : ''}` : list.prev ? q('after', list.prev) : base;
+  const pager = (hasNewer || hasMore) ? `<nav class="pager">${hasNewer ? `<a href="${esc(newerHref)}" rel="prev">← ${esc(t.newer)}</a>` : '<span></span>'}${hasMore && list.next ? `<a href="${esc(q('before', list.next))}" rel="next">${esc(t.older)} →</a>` : ''}</nav>` : '';
   const heroTitle = featured.length ? t.featured : heading;
   const intro = section === 'dev' ? t.devIntro : t.tagline;
-  const body = `<section class="hero"><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></section>${tagBar}${featured.length ? slider(featured, lang) : ''}${cards}${pager}`;
+  const body = `<section class="hero"><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></section>${digest ? homeCard(digest, lang) : ''}${tagBar}${featured.length ? slider(featured, lang) : ''}${cards}${pager}`;
   const title = section || tag ? heading : '';
-  const canonical = page > 1 ? `${base}?page=${page}` : base;
-  return html(layout({ lang, env, title, description: section ? t.devIntro : undefined, path: url.pathname, canonical, body, alts, jsonld: isHome ? websiteLd(env, lang) : null }));
+  return html(layout({
+    lang, env, title, description: section ? t.devIntro : undefined, path: url.pathname, canonical: base, body, alts,
+    jsonld: isHome && !deep ? websiteLd(env, lang) : null, noindex: deep,
+  }));
+}
+
+async function weeklyPage(env, lang, id, url) {
+  const t = T[lang];
+  const data = await digestData(env, lang, id);
+  if (!data) return notFound(env, lang);
+  const base = env.SITE_URL || '';
+  const alts = Object.fromEntries(LANGS.filter((l) => data.langs.includes(l)).map((l) => [l, weeklyPath(l, id)]));
+  const range = weekRange(data.w.week_start, data.w.week_end, lang);
+  return html(layout({
+    lang, env, title: `${t.weekly}: ${range}`, description: data.w.intro, path: url.pathname, canonical: weeklyPath(lang, id),
+    body: digestBody(data, lang, base), alts, jsonld: digestLd(data, lang, base, t.siteName), og: { type: 'article', published: data.w.published_at },
+  }), 200, TTL.weekly);
+}
+
+async function weeklyArchive(env, lang, url) {
+  const t = T[lang];
+  const page = Math.max(1, Math.min(50, parseInt(url.searchParams.get('page') || '1', 10) || 1));
+  const data = await archiveData(env, lang, page);
+  return html(layout({
+    lang, env, title: t.weekly, description: t.weeklyArchiveIntro, path: url.pathname, canonical: weeklyPath(lang),
+    body: archiveBody(data, lang, page), alts: allLangs((l) => weeklyPath(l)), noindex: page > 1,
+  }), 200, TTL.list);
 }
 
 // Related stories: other stories sharing the most tags (the same story's updates are already in the timeline). Cheap, no AI.
@@ -286,28 +342,45 @@ async function rss(env, lang) {
   return new Response(body, { headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': cc(600, 300) } });
 }
 
-// Sitemaps: /sitemap.xml is an index of one sitemap per language; each URL lists its other-language versions.
-function sitemapIndex(env) {
+// Sitemaps: /sitemap.xml is an index of per-language sitemaps; each URL lists its other-language versions.
+// Articles are split into chunks of SITEMAP_CHUNK (sitemap-tr.xml, sitemap-tr-2.xml, ...) so no file nears
+// the 50,000-URL limit and no query reads more than one chunk.
+const SITEMAP_CHUNK = 2000;
+async function sitemapIndex(env) {
   const base = env.SITE_URL || '';
-  return xml(`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${LANGS.map((l) => `<sitemap><loc>${base}/sitemap-${l}.xml</loc></sitemap>`).join('')}</sitemapindex>`);
+  const { results } = await env.DB.prepare(`SELECT i.lang, COUNT(*) AS n FROM article_i18n i JOIN articles a ON a.id = i.article_id AND a.status = 'published' GROUP BY i.lang`).all();
+  const count = Object.fromEntries(results.map((r) => [r.lang, r.n]));
+  const locs = LANGS.flatMap((l) => {
+    const chunks = Math.max(1, Math.ceil((count[l] || 0) / SITEMAP_CHUNK));
+    return Array.from({ length: chunks }, (_, k) => `${base}/sitemap-${l}${k ? `-${k + 1}` : ''}.xml`);
+  });
+  return xml(`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locs.map((u) => `<sitemap><loc>${u}</loc></sitemap>`).join('')}</sitemapindex>`);
 }
 
-async function sitemap(env, lang) {
+async function sitemap(env, lang, chunk = 1) {
   const base = env.SITE_URL || '';
-  const [{ results: arts }, { results: tags }] = await Promise.all([
+  const first = chunk === 1;
+  const [{ results: arts }, { results: tags }, { results: weeks }] = await Promise.all([
     env.DB.prepare(`SELECT a.slug, a.updated_at, a.published_at, (SELECT group_concat(o.lang) FROM article_i18n o WHERE o.article_id = a.id) AS langs
       FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
-      WHERE a.status = 'published' ORDER BY a.published_at DESC LIMIT 5000`).bind(lang).all(),
-    env.DB.prepare(`SELECT DISTINCT x.tag_slug AS slug FROM article_tags x JOIN articles a ON a.id = x.article_id AND a.status = 'published'`).all(),
+      WHERE a.status = 'published' ORDER BY a.published_at DESC, a.id DESC LIMIT ?2 OFFSET ?3`).bind(lang, SITEMAP_CHUNK, (chunk - 1) * SITEMAP_CHUNK).all(),
+    first ? env.DB.prepare(`SELECT DISTINCT x.tag_slug AS slug FROM article_tags x JOIN articles a ON a.id = x.article_id AND a.status = 'published'`).all() : { results: [] },
+    first ? env.DB.prepare(`SELECT w.id, w.published_at, (SELECT group_concat(d.lang) FROM weekly_digest_i18n d WHERE d.digest_id = w.id) AS langs
+      FROM weekly_digests w WHERE w.status = 'published' ORDER BY w.week_start DESC LIMIT 500`).all().catch(() => ({ results: [] })) : { results: [] },
   ]);
+  if (!first && !arts.length) return new Response('Not found', { status: 404 });
   const entry = (fn, langs, lastmod) => `<url><loc>${esc(base + fn(lang))}</loc>${lastmod ? `<lastmod>${esc(String(lastmod).slice(0, 10))}</lastmod>` : ''}${langs
     .map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${esc(base + fn(l))}"/>`).join('')}</url>`;
   const urls = [
-    entry((l) => `/${l}/`, LANGS, arts[0]?.published_at),
-    entry((l) => sectionPath('dev', l), LANGS),
-    entry((l) => sectionPath('ratings', l), LANGS),
-    entry((l) => sectionPath('about', l), LANGS),
-    ...tags.map((g) => entry((l) => `/${l}/tag/${g.slug}`, LANGS)),
+    ...(first ? [
+      entry((l) => `/${l}/`, LANGS, arts[0]?.published_at),
+      entry((l) => sectionPath('dev', l), LANGS),
+      entry((l) => sectionPath('ratings', l), LANGS),
+      entry((l) => sectionPath('about', l), LANGS),
+      entry((l) => weeklyPath(l), LANGS, weeks[0]?.published_at),
+      ...weeks.map((w) => entry((l) => weeklyPath(l, w.id), LANGS.filter((l) => String(w.langs || '').split(',').includes(l)), w.published_at)),
+      ...tags.map((g) => entry((l) => `/${l}/tag/${g.slug}`, LANGS)),
+    ] : []),
     ...arts.map((a) => entry((l) => `/${l}/a/${a.slug}`, LANGS.filter((l) => String(a.langs || '').split(',').includes(l)), a.updated_at || a.published_at)),
   ];
   return xml(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join('')}</urlset>`);
@@ -358,13 +431,14 @@ async function route(request, env) {
   if (p === '/api/search') return apiSearch(env, url);
   if (p === '/sitemap.xml') return sitemapIndex(env);
   let m;
-  if ((m = p.match(new RegExp(`^/sitemap-(${LANG_RE})\\.xml$`)))) return sitemap(env, m[1]);
+  if ((m = p.match(new RegExp(`^/sitemap-(${LANG_RE})(?:-(\\d{1,3}))?\\.xml$`)))) return sitemap(env, m[1], Math.max(1, Number(m[2] || 1)));
   if ((m = p.match(/^\/cover\/([a-z0-9-]+)\.svg$/))) return cover(env, m[1]);
   if ((m = p.match(/^\/media\/([a-z0-9-]+)$/))) return media(env, m[1]);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/?$`)))) return listingPage(env, m[1], url);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/tag/([a-z0-9-]+)/?$`)))) return listingPage(env, m[1], url, { tagSlug: m[2] });
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/a/([a-z0-9-]+)/?$`)))) return articlePage(env, m[1], m[2], url);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/rss\\.xml$`)))) return rss(env, m[1]);
+  if ((m = p.match(new RegExp(`^/(${LANG_RE})/([a-z-]+)/(\\d{4}-w\\d{2})/?$`))) && slugKey(m[1], m[2]) === 'weekly') return weeklyPage(env, m[1], m[3], url);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/([a-z-]+)/?$`)))) {
     const [, lang, seg] = m;
     const key = slugKey(lang, seg);
@@ -372,6 +446,7 @@ async function route(request, env) {
     if (key === 'ratings') return ratings(env, lang);
     if (key === 'dev') return listingPage(env, lang, url, { section: 'dev' });
     if (key === 'search') return searchPage(env, lang, url);
+    if (key === 'weekly') return weeklyArchive(env, lang, url);
     // Another language's slug (e.g. /en/hakkinda): send to this language's page, keeping the query.
     const other = Object.keys(SLUGS).find((k) => Object.values(SLUGS[k]).includes(seg));
     if (other) return Response.redirect(`${url.origin}${sectionPath(other, lang)}${url.search}`, 301);

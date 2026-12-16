@@ -1,14 +1,15 @@
 // AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
-const PRECACHE = ['/offline', '/styles.css?v=7', '/app.js?v=7', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const PRECACHE = ['/offline', '/styles.css?v=8', '/app.js?v=8', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 const MAX_PAGES = 40;
 const MAX_IMAGES = 80;
 
+// cache: 'reload' skips the browser's HTTP cache, so a new version never precaches an old file.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

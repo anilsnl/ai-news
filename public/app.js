@@ -324,21 +324,41 @@ if ('serviceWorker' in navigator) {
 })();
 
 // Share: the system share sheet and copy-link only appear where the browser supports them.
+// Copy shows a check mark for 2 s and a visible status line for 3 s; if the clipboard refuses,
+// the link appears selected in a read-only field so it can be copied by hand.
 (() => {
   const box = document.querySelector('.share');
   if (!box) return;
   const status = box.querySelector('.share-status');
-  const say = (msg) => { if (!status) return; status.textContent = ''; setTimeout(() => { status.textContent = msg; }, 50); };
-  const nat = box.querySelector('.share-native');
+  let clear;
+  const say = (msg) => {
+    if (!status) return;
+    clearTimeout(clear);
+    status.textContent = '';
+    setTimeout(() => { status.textContent = msg; }, 50);
+    clear = setTimeout(() => { status.textContent = ''; }, 3000);
+  };
+  const nat = box.querySelector('.sh-native');
   if (nat && navigator.share) {
     nat.hidden = false;
     nat.addEventListener('click', () => { navigator.share({ title: nat.dataset.title, url: nat.dataset.url }).catch(() => {}); });
   }
-  const copy = box.querySelector('.share-copy');
+  const copy = box.querySelector('.sh-copy');
+  const field = box.querySelector('.share-url');
   if (copy && navigator.clipboard && window.isSecureContext) {
     copy.hidden = false;
+    let undo;
     copy.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(copy.dataset.url); say(copy.dataset.done); } catch (_) { /* clipboard refused */ }
+      try {
+        await navigator.clipboard.writeText(copy.dataset.url);
+        copy.classList.add('done');
+        clearTimeout(undo);
+        undo = setTimeout(() => copy.classList.remove('done'), 2000);
+        say(copy.dataset.done);
+      } catch (_) {
+        say(copy.dataset.fail);
+        if (field) { field.hidden = false; field.focus(); field.select(); }
+      }
     });
   }
 })();

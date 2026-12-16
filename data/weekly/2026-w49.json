@@ -1,0 +1,54 @@
+{
+  "id": "2026-w49",
+  "week_start": "2026-11-30",
+  "week_end": "2026-12-06",
+  "published_at": "2026-12-06T14:47:00Z",
+  "i18n": {
+    "tr": {
+      "title": "Şifrelemede alarm, yeni açık modeller ve AB'de yeni bir yasak",
+      "intro": "Haftanın ana konusu güvenlikti: dokuz büyük teknoloji şirketi kuantum sonrası şifrelemeye hızlı geçiş çağrısı yaptı, birkaç gün sonra da Anthropic ve OpenAI yayımlanmamış modellerin yaygın şifrelemede zayıflık bulduğunu açıkladı. Amazon ve Google açık modeller yayımladı, AB'de rıza dışı mahrem görüntü üreten uygulamalara yasak başladı."
+    },
+    "en": {
+      "title": "A cryptography alarm, new open models and a new EU ban",
+      "intro": "Security set the tone: nine large tech companies urged a fast move to post-quantum cryptography, and days later Anthropic and OpenAI said unreleased models had found weaknesses in widely used cryptography. Amazon and Google released open models, and an EU ban on apps that make non-consensual intimate images took effect."
+    },
+    "de": {
+      "title": "Krypto-Alarm, neue offene Modelle und ein neues EU-Verbot",
+      "intro": "Sicherheit prägte die Woche: Neun große Tech-Konzerne forderten einen schnellen Umstieg auf Post-Quanten-Kryptografie, wenige Tage später meldeten Anthropic und OpenAI, dass unveröffentlichte Modelle Schwächen in verbreiteter Kryptografie gefunden haben. Amazon und Google veröffentlichten offene Modelle, und in der EU gilt nun ein Verbot von Apps für nicht einvernehmliche intime Bilder."
+    }
+  },
+  "items": [
+    {"article_id": "2026-12-05-anthropic-openai-crypto-weaknesses", "theme": "safety", "blurb": {
+      "tr": "İki şirketin araştırmacıları, test ettikleri yayımlanmamış modellerle internetin bir kısmını koruyan şifrelemenin matematiğinde zayıflıklar buldu ve bunları ABD hükümetine bildirdi.",
+      "en": "Researchers at both companies, working with unreleased models, found weaknesses in the maths behind some of the cryptography that protects the internet and reported them to the US government.",
+      "de": "Forschende beider Firmen fanden mit unveröffentlichten Modellen Schwächen in der Mathematik hinter Teilen der Kryptografie, die das Internet schützt, und meldeten sie der US-Regierung."}},
+    {"article_id": "2026-12-02-joint-statement-post-quantum", "theme": "safety", "blurb": {
+      "tr": "Amazon, Anthropic, Apple, Google, Microsoft ve OpenAI'nin de aralarında olduğu dokuz şirket, kurumları NIST'in kuantum sonrası standartlarına bir an önce geçmeye çağırdı.",
+      "en": "Nine companies, among them Amazon, Anthropic, Apple, Google, Microsoft and OpenAI, asked organizations to adopt NIST's post-quantum standards as soon as they can.",
+      "de": "Neun Unternehmen, darunter Amazon, Anthropic, Apple, Google, Microsoft und OpenAI, rufen Organisationen auf, die Post-Quanten-Standards des NIST so bald wie möglich einzuführen."}},
+    {"article_id": "2026-12-01-amazon-ergo-open-weights", "theme": "models", "blurb": {
+      "tr": "Amazon, yazılım mühendisliği ve kurumsal ajanlar için geliştirdiği 1,1 trilyon parametreli Ergo'nun ağırlıklarını ücretsiz lisansla açtı; model 1 milyon token bağlam destekliyor.",
+      "en": "Amazon opened the weights of Ergo, a 1.1-trillion-parameter model for software engineering and enterprise agents, under a free licence, with a 1-million-token context.",
+      "de": "Amazon gibt die Gewichte von Ergo frei, einem Modell mit 1,1 Billionen Parametern für Softwareentwicklung und Unternehmensagenten, mit 1 Million Token Kontext und freier Lizenz."}},
+    {"article_id": "2026-12-02-eu-ai-act-nudification-ban", "theme": "policy", "blurb": {
+      "tr": "AB Yapay Zeka Yasası kapsamında, tanınabilir kişilerin rızası olmadan gerçekçi mahrem görüntü üreten uygulamalara yasak 2 Aralık'ta yürürlüğe girdi.",
+      "en": "Under the AI Act, the ban on apps that make realistic intimate images of identifiable people without consent has applied since December 2.",
+      "de": "Seit dem 2. Dezember gilt nach der KI-Verordnung das Verbot von Apps, die ohne Einwilligung realistische intime Bilder erkennbarer Personen erzeugen."}},
+    {"article_id": "2026-12-03-google-medgemma-2", "theme": "models", "blurb": {
+      "tr": "Gemma 4 tabanlı açık sağlık modeli MedGemma 2, sunucu için 26B ve cihaz için E4B olmak üzere iki boyutta geldi; hasta kayıtlarını FHIR üzerinden sorgulayabiliyor.",
+      "en": "MedGemma 2, an open healthcare model built on Gemma 4, comes in a 26B server size and an E4B on-device size and can query patient records over FHIR.",
+      "de": "MedGemma 2, ein offenes Gesundheitsmodell auf Basis von Gemma 4, gibt es als 26B für Server und als E4B fürs Gerät; es kann Patientenakten über FHIR abfragen."}},
+    {"article_id": "2026-12-03-openai-how-we-measure-alignment", "theme": "safety", "blurb": {
+      "tr": "OpenAI hizalamayı sabit testler, eğitim ve kullanım sırasında gözlem ve hata arayan denetçi ajanlarla ölçüyor; şirkete göre tek bir yöntem yetmiyor.",
+      "en": "OpenAI measures alignment with fixed tests, observation during training and use, and auditor agents that hunt for failures, and says no single method is enough.",
+      "de": "OpenAI misst Alignment mit festen Tests, Beobachtung in Training und Einsatz sowie Prüfagenten, die gezielt nach Fehlern suchen; keine Methode allein reiche aus."}},
+    {"article_id": "2026-12-02-mistral-watermark-c2pa", "theme": "safety", "blurb": {
+      "tr": "Mistral, ürünlerinde üretilen içeriğe görünmez filigran ve C2PA meta verisi ekliyor; Vibe'da her zaman açık, API ve Studio'da varsayılan olarak kapalı.",
+      "en": "Mistral now adds an invisible watermark and C2PA metadata to generated content; it is always on in Vibe and off by default in the API and Studio.",
+      "de": "Mistral versieht erzeugte Inhalte mit unsichtbarem Wasserzeichen und C2PA-Metadaten; in Vibe immer aktiv, in API und Studio standardmäßig aus."}},
+    {"article_id": "2026-12-02-bair-frontiercs-2", "theme": "research", "blurb": {
+      "tr": "Berkeley'nin yeni ölçütünde ajanlar, bir makalenin kodundan silinen ana katkıyı yeniden yazıp yazarları geçmeye çalışıyor; 20 model içinde en iyi sonuç 48 görevden 28'i oldu.",
+      "en": "In Berkeley's new benchmark, agents rewrite the main contribution removed from a paper's code and try to beat the authors; the best of 20 models passed 28 of 48 tasks.",
+      "de": "Im neuen Berkeley-Benchmark schreiben Agenten den aus dem Code eines Papers entfernten Kernbeitrag neu und sollen die Autoren übertreffen; das beste von 20 Modellen schaffte 28 von 48 Aufgaben."}}
+  ]
+}

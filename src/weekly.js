@@ -1,0 +1,178 @@
+// Weekly digest ("Haftanın özeti"): one page per ISO week, an archive, and the card on the home page.
+// Data model: migrations/0005_weekly.sql. How a digest is written: docs/WEEKLY.md.
+import { T, LANG_META, SLUGS } from './i18n.js';
+import { esc, plain, ttsButton, orgText, fmtDate, shareBlock } from './render.js';
+
+// Theme order on the page. Keys are stored in weekly_digest_items.theme; names live in T[lang].themes.
+export const THEMES = ['models', 'developers', 'safety', 'policy', 'research', 'industry'];
+
+const g = (d) => `<svg class="wk-glyph" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+export const CALENDAR = g('M5 6.5A1.5 1.5 0 0 1 6.5 5h11A1.5 1.5 0 0 1 19 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 17.5zM5 9.5h14M9 3.5v3M15 3.5v3M8.5 13h2M13.5 13h2M8.5 16h2');
+const THEME_GLYPH = {
+  models: g('M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7zM4.8 7.9 12 12l7.2-4.1M12 12v8.3'),
+  developers: g('M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5'),
+  safety: g('M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3zM9 12l2.2 2.2L15.5 10'),
+  policy: g('M12 4v15.5M5 7.5h14M7.5 7.5 4.5 14a3 3 0 0 0 6 0zM16.5 7.5l-3 6.5a3 3 0 0 0 6 0zM8.5 19.5h7'),
+  research: g('M9.5 3.5h5M10.5 3.5v5.2L5 18a1.6 1.6 0 0 0 1.4 2.5h11.2A1.6 1.6 0 0 0 19 18l-5.5-9.3V3.5M7.7 14.5h8.6'),
+  industry: g('M4 20V10l5 3V10l5 3V6.5l6 3.5v10zM3 20h18'),
+};
+const CHEVRON = '<svg class="wk-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>';
+
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+export const weekNum = (id) => Number(String(id).split('-w')[1]) || 0;
+export const isoWeek = (id) => String(id).replace('-w', '-W');
+export const weeklyPath = (lang, id) => `/${lang}/${SLUGS.weekly[lang]}${id ? `/${id}` : ''}`;
+
+// "7–13 Aralık 2026", "30 Nov – 6 Dec 2026"
+export function weekRange(start, end, lang) {
+  const f = new Intl.DateTimeFormat((LANG_META[lang] || LANG_META.en).locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const a = new Date(`${start}T00:00:00Z`), b = new Date(`${end}T00:00:00Z`);
+  try { return f.formatRange(a, b); } catch (_) { return `${f.format(a)} – ${f.format(b)}`; }
+}
+const monthLabel = (day, lang) => new Intl.DateTimeFormat((LANG_META[lang] || LANG_META.en).locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+
+const DIGEST_COLS = `w.id, w.week_start, w.week_end, w.published_at, d.title, d.intro,
+  (SELECT COUNT(*) FROM weekly_digest_items c WHERE c.digest_id = w.id) AS n`;
+
+export async function latestDigest(env, lang) {
+  const w = await env.DB.prepare(`SELECT ${DIGEST_COLS} FROM weekly_digests w JOIN weekly_digest_i18n d ON d.digest_id = w.id AND d.lang = ?1
+    WHERE w.status = 'published' ORDER BY w.week_start DESC LIMIT 1`).bind(lang).first();
+  if (!w) return null;
+  const { results } = await env.DB.prepare(`SELECT a.slug, i.title FROM weekly_digest_items x JOIN articles a ON a.id = x.article_id AND a.status = 'published'
+    JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?2 WHERE x.digest_id = ?1 ORDER BY x.position LIMIT 3`).bind(w.id, lang).all();
+  w.top = results;
+  return w;
+}
+
+// Home card: a full card for the first four days after the digest is published, a slim banner after that,
+// until the next Sunday's digest replaces it.
+export function homeCard(w, lang, now = Date.now()) {
+  if (!w) return '';
+  const t = T[lang];
+  const href = weeklyPath(lang, w.id);
+  const range = weekRange(w.week_start, w.week_end, lang);
+  const eyebrow = `<p class="wk-eyebrow">${CALENDAR}<span>${esc(t.weekly)} · ${esc(fill(t.weekNo, { n: weekNum(w.id) }))}</span></p>`;
+  const fresh = now - Date.parse(w.published_at) < 4 * 86400e3;
+  if (!fresh) {
+    return `<aside class="wk-home wk-slim glass" aria-labelledby="wk-home-h"><a class="wk-slim-link" href="${href}">${CALENDAR}<span id="wk-home-h"><strong>${esc(t.weekly)}</strong> <span class="wk-slim-range">${esc(range)}</span></span>${CHEVRON}</a></aside>`;
+  }
+  const spoken = `${t.weekly}. ${range}. ${plain(w.title)}. ${plain(w.intro)}`;
+  return `<aside class="wk-home glass" aria-labelledby="wk-home-h">
+  ${eyebrow}
+  <h2 id="wk-home-h"><a href="${href}"><time datetime="${esc(isoWeek(w.id))}">${esc(range)}</time></a></h2>
+  <p class="wk-dek">${esc(w.title)}</p>
+  ${w.top.length ? `<ol class="wk-top">${w.top.map((r) => `<li><a href="/${lang}/a/${esc(r.slug)}">${esc(r.title)}</a></li>`).join('')}</ol>` : ''}
+  <div class="wk-actions"><a class="btn" href="${href}">${esc(t.weeklyRead)}</a>${ttsButton(lang, spoken, t.weeklyListen, 'ghost')}</div>
+</aside>`;
+}
+
+export async function digestData(env, lang, id) {
+  const w = await env.DB.prepare(`SELECT ${DIGEST_COLS} FROM weekly_digests w JOIN weekly_digest_i18n d ON d.digest_id = w.id AND d.lang = ?1
+    WHERE w.id = ?2 AND w.status = 'published'`).bind(lang, id).first();
+  if (!w) return null;
+  const [{ results: items }, prev, next, { results: langs }] = await Promise.all([
+    env.DB.prepare(`SELECT x.position, x.theme, a.slug, a.organization, a.published_at, i.title, b.blurb
+      FROM weekly_digest_items x JOIN articles a ON a.id = x.article_id AND a.status = 'published'
+      JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?2
+      LEFT JOIN weekly_digest_item_i18n b ON b.digest_id = x.digest_id AND b.article_id = x.article_id AND b.lang = ?2
+      WHERE x.digest_id = ?1 ORDER BY x.position`).bind(id, lang).all(),
+    env.DB.prepare(`SELECT w.id, w.week_start, w.week_end FROM weekly_digests w WHERE w.status = 'published' AND w.week_start < ?1 ORDER BY w.week_start DESC LIMIT 1`).bind(w.week_start).first(),
+    env.DB.prepare(`SELECT w.id, w.week_start, w.week_end FROM weekly_digests w WHERE w.status = 'published' AND w.week_start > ?1 ORDER BY w.week_start ASC LIMIT 1`).bind(w.week_start).first(),
+    env.DB.prepare('SELECT lang FROM weekly_digest_i18n WHERE digest_id = ?1').bind(id).all(),
+  ]);
+  return { w, items, prev, next, langs: langs.map((r) => r.lang) };
+}
+
+export function digestBody({ w, items, prev, next }, lang, base) {
+  const t = T[lang];
+  const range = weekRange(w.week_start, w.week_end, lang);
+  // themes in the order they first appear, so the most important item's theme comes first
+  const order = [...new Set(items.map((r) => r.theme))].filter((k) => THEMES.includes(k));
+  const groups = order.map((k) => [k, items.filter((r) => r.theme === k)]);
+  const words = `${w.intro} ${items.map((r) => `${r.title} ${r.blurb || ''}`).join(' ')}`.split(/\s+/).length;
+  const minutes = Math.max(1, Math.round(words / 200));
+  const spoken = [`${t.weekly}. ${range}. ${plain(w.title)}. ${plain(w.intro)}`,
+    ...groups.map(([k, rows]) => `${t.themes[k]}. ${rows.map((r) => `${plain(r.title)}. ${plain(r.blurb || '')}`).join(' ')}`)].join(' ');
+  const jump = groups.length > 1 ? `<nav class="wk-jump" aria-label="${esc(t.weeklyThemes)}">${groups.map(([k, rows]) => `<a class="chip" href="#t-${k}">${esc(t.themes[k])}<span class="wk-n" aria-hidden="true">${rows.length}</span></a>`).join('')}</nav>` : '';
+  const sections = groups.map(([k, rows]) => `<section class="wk-theme" id="t-${k}" aria-labelledby="h-${k}">
+  <h2 id="h-${k}">${THEME_GLYPH[k] || ''}<span>${esc(t.themes[k])}</span><span class="wk-n"><span class="sr-only">, </span>${esc(fill(t.weeklyCount, { n: rows.length }))}</span></h2>
+  <ol class="wk-list">${rows.map((r) => `<li class="wk-row">
+    <p class="wk-row-meta"><span class="org">${esc(orgText(r.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(r.published_at)}">${esc(fmtDate(r.published_at, lang))}</time></p>
+    <h3><a href="/${lang}/a/${esc(r.slug)}">${esc(r.title)}</a></h3>
+    ${r.blurb ? `<p>${esc(r.blurb)}</p>` : ''}${CHEVRON}
+  </li>`).join('')}</ol>
+</section>`).join('');
+  // Every story from the week: the date-ordered list starting just after the week's Sunday.
+  const end = new Date(`${w.week_end}T00:00:00Z`); end.setUTCDate(end.getUTCDate() + 1);
+  const allHref = `/${lang}/?before=${end.toISOString().replace('.000Z', 'Z')}`;
+  const navCard = (x, rel, label) => (x ? `<a class="wk-nav-card glass" href="${weeklyPath(lang, x.id)}" rel="${rel}"><span class="wk-nav-k">${esc(label)}</span><span>${esc(weekRange(x.week_start, x.week_end, lang))}</span></a>` : '<span></span>');
+  const url0 = `${base}${weeklyPath(lang, w.id)}`;
+  return `<nav class="crumbs" aria-label="${esc(t.breadcrumb)}"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li><li><a href="${weeklyPath(lang)}">${esc(t.weekly)}</a></li></ol></nav>
+<article class="wk">
+  <header class="wk-hero glass">
+    <p class="wk-eyebrow">${CALENDAR}<span>${esc(t.weekly)} · ${esc(fill(t.weekNo, { n: weekNum(w.id) }))}</span></p>
+    <h1><time datetime="${esc(isoWeek(w.id))}">${esc(range)}</time></h1>
+    <p class="wk-dek">${esc(w.title)}</p>
+    <p class="wk-meta">${esc(fill(t.weeklyCount, { n: items.length }))}<span class="dot">·</span>${esc(fill(t.readMin, { n: minutes }))}</p>
+    <div class="tts-row">${ttsButton(lang, spoken, t.weeklyListen)}</div>
+  </header>
+  <p class="wk-intro">${esc(w.intro)}</p>
+  ${jump}
+  ${sections}
+  <p class="wk-all"><a class="btn ghost" href="${allHref}">${esc(t.weeklyAllNews)}</a></p>
+  ${shareBlock(lang, url0, `${t.weekly}: ${range}`)}
+  <nav class="wk-nav" aria-label="${esc(t.weeklyArchive)}">${navCard(prev, 'prev', t.prevWeek)}${navCard(next, 'next', t.nextWeek)}</nav>
+  <p class="wk-archive-link"><a href="${weeklyPath(lang)}">${esc(t.weeklyArchive)}</a></p>
+</article>`;
+}
+
+export function digestLd({ w, items }, lang, base, siteName) {
+  const url0 = `${base}${weeklyPath(lang, w.id)}`;
+  return [{
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: `${T[lang].weekly}: ${weekRange(w.week_start, w.week_end, lang)}`.slice(0, 110),
+    description: w.intro,
+    inLanguage: LANG_META[lang].locale,
+    datePublished: w.published_at,
+    url: url0,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url0 },
+    image: [`${base}/og.png`],
+    author: { '@type': 'Organization', name: siteName },
+    publisher: { '@type': 'Organization', name: siteName, logo: { '@type': 'ImageObject', url: `${base}/icons/icon-512.png` } },
+  }, {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: items.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${base}/${lang}/a/${r.slug}`, name: r.title })),
+  }];
+}
+
+const ARCHIVE_SIZE = 12;
+export async function archiveData(env, lang, page) {
+  const { results } = await env.DB.prepare(`SELECT ${DIGEST_COLS},
+      (SELECT group_concat(i.title, '\u001f') FROM (SELECT x.article_id FROM weekly_digest_items x WHERE x.digest_id = w.id ORDER BY x.position LIMIT 2) y
+        JOIN article_i18n i ON i.article_id = y.article_id AND i.lang = ?1) AS heads
+    FROM weekly_digests w JOIN weekly_digest_i18n d ON d.digest_id = w.id AND d.lang = ?1
+    WHERE w.status = 'published' ORDER BY w.week_start DESC LIMIT ?2 OFFSET ?3`).bind(lang, ARCHIVE_SIZE + 1, (page - 1) * ARCHIVE_SIZE).all();
+  return { rows: results.slice(0, ARCHIVE_SIZE), hasMore: results.length > ARCHIVE_SIZE };
+}
+
+export function archiveBody({ rows, hasMore }, lang, page, now = Date.now()) {
+  const t = T[lang];
+  const months = [];
+  for (const r of rows) {
+    const m = monthLabel(r.week_end, lang);
+    if (!months.length || months[months.length - 1][0] !== m) months.push([m, []]);
+    months[months.length - 1][1].push(r);
+  }
+  const current = (r) => now - Date.parse(`${r.week_end}T00:00:00Z`) < 8 * 86400e3 && page === 1 && r === rows[0];
+  const list = months.map(([m, rs]) => `<section class="wk-month"><h2>${esc(m)}</h2><ol class="wk-weeks">${rs.map((r) => `<li class="wk-week glass">
+    <h3><a href="${weeklyPath(lang, r.id)}"><time datetime="${esc(isoWeek(r.id))}">${esc(weekRange(r.week_start, r.week_end, lang))}</time></a></h3>
+    <p class="wk-row-meta">${esc(fill(t.weekNo, { n: weekNum(r.id) }))}<span class="dot">·</span>${esc(fill(t.weeklyCount, { n: r.n }))}${current(r) ? `<span class="badge new">${esc(t.thisWeek)}</span>` : ''}</p>
+    <p class="wk-dek">${esc(r.title)}</p>
+    ${r.heads ? `<ul class="wk-heads">${String(r.heads).split('\u001f').map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}${CHEVRON}
+  </li>`).join('')}</ol></section>`).join('');
+  const base = weeklyPath(lang);
+  const pager = (page > 1 || hasMore) ? `<nav class="pager">${page > 1 ? `<a href="${base}${page > 2 ? `?page=${page - 1}` : ''}" rel="prev">← ${esc(t.newer)}</a>` : '<span></span>'}${hasMore ? `<a href="${base}?page=${page + 1}" rel="next">${esc(t.older)} →</a>` : ''}</nav>` : '';
+  return `<section class="hero"><h1>${esc(t.weekly)}</h1><p>${esc(t.weeklyArchiveIntro)}</p></section>${rows.length ? list : `<p class="empty">${esc(t.weeklyEmpty)}</p>`}${pager}`;
+}
