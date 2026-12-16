@@ -14,8 +14,9 @@ Done:
 - Scale: keyset pagination, new indexes, sitemaps in 2000-URL parts (see CLAUDE.md, Caching and limits).
 - Service worker v10 precaches with `cache: 'reload'`; assets v=9.
 
+- Developer articles (tag `developer`) now highlight the Developers tab: `layout()` takes an optional `section`.
+
 Open:
-- Developer articles still highlight the News tab.
 - Web push (Firebase) not built; handled outside this repo for now.
 
 ## 2026-12-16 (fourth batch, fixes and HIG review)
@@ -29,7 +30,7 @@ Done:
 - axe: 0 violations on 17 page types and overlays.
 
 Open:
-- Developer articles still highlight the News tab.
+- Developer articles still highlight the News tab. (Fixed in the fifth batch.)
 - Web push (Firebase) not built; waiting on the owner's decision.
 
 ## 2026-12-16 (third batch, app-like UI)
