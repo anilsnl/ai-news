@@ -12,7 +12,7 @@ Done:
 - Share: one row of 44 pt icon buttons (system share, copy link, X, LinkedIn, WhatsApp, Telegram, email) with tooltips, names for screen readers and copy feedback.
 - Tab bar: nearly opaque with a fade under it; page bottom padding so content never sits behind it.
 - Scale: keyset pagination, new indexes, sitemaps in 2000-URL parts (see CLAUDE.md, Caching and limits).
-- Service worker v9 precaches with `cache: 'reload'`; assets v=8.
+- Service worker v10 precaches with `cache: 'reload'`; assets v=9.
 
 Open:
 - Developer articles still highlight the News tab.

@@ -251,11 +251,10 @@ body.has-player main.wrap{padding-bottom:120px}
 .sh-native:hover{background:linear-gradient(135deg,var(--accent),var(--accent2));filter:brightness(1.1)}
 .sh-copy .sh-i-done{display:none;color:var(--accent2)}
 .sh-copy.done .sh-i-copy{display:none}.sh-copy.done .sh-i-done{display:inline-flex}
-.sh-copy span{display:inline-flex}
-@media (hover:hover){
-  .sh-btn::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;color:var(--text);background:#1c2232;border:1px solid var(--line);padding:4px 8px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .12s}
-  .sh-btn:hover::after,.sh-btn:focus-visible::after{opacity:1}
-}
+.sh-copy .sh-i-copy{display:inline-flex}
+.sh-tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;color:var(--text);background:#1c2232;border:1px solid var(--line);padding:4px 8px;border-radius:8px;pointer-events:none;opacity:0;transition:opacity .12s;z-index:2}
+.sh-btn:focus-visible .sh-tip{opacity:1}
+@media (hover:hover){.sh-btn:hover .sh-tip{opacity:1}}
 .share-status{min-height:1.4em;margin:8px 0 0;font-size:14px;color:var(--accent2)}
 .share-status:empty{margin:0;min-height:0}
 .share-url{width:100%;max-width:520px;margin-top:8px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#141926;color:var(--text);font:inherit;font-size:14px}
@@ -408,7 +407,7 @@ mark{background:rgba(255,181,71,.24);color:#ffe7bf;border-radius:3px;padding:0 1
 .wk-home h2 a:hover{text-decoration:underline;text-underline-offset:4px}
 .wk-top{margin:12px 0 0;padding-left:1.3em;color:var(--muted);font-size:15px;line-height:1.45}
 .wk-top li{margin:4px 0}
-.wk-top a{color:#d7dbe6;display:inline-block;padding:3px 0}
+.wk-top a{color:#d7dbe6;padding:3px 0}
 .wk-top a:hover{color:var(--text);text-decoration:underline}
 .wk-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
 .wk-actions .btn{margin:0;min-height:44px;display:inline-flex;align-items:center}

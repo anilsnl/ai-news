@@ -153,17 +153,17 @@ export function shareBlock(lang, url, title) {
   const t = T[lang];
   const u = encodeURIComponent(url);
   const tt = encodeURIComponent(title);
-  const ext = (key, label, href) => `<a class="sh-btn" href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(label)}">${SHARE_GLYPHS[key]}<span class="sr-only">${esc(label)} (${esc(t.newTab)})</span></a>`;
+  const ext = (key, label, href) => `<a class="sh-btn" href="${esc(href)}" target="_blank" rel="noopener noreferrer" >${SHARE_GLYPHS[key]}<span class="sh-tip" aria-hidden="true">${esc(label)}</span><span class="sr-only">${esc(label)} (${esc(t.newTab)})</span></a>`;
   return `<section class="share" aria-labelledby="share-h">
   <h2 id="share-h">${esc(t.share)}</h2>
   <div class="share-row">
-    <button type="button" class="sh-btn sh-native" data-url="${esc(url)}" data-title="${esc(title)}" data-tip="${esc(t.shareNative)}" hidden>${SHARE_GLYPHS.native}<span class="sr-only">${esc(t.shareNative)}</span></button>
-    <button type="button" class="sh-btn sh-copy" data-url="${esc(url)}" data-done="${esc(t.copied)}" data-fail="${esc(t.copyFail)}" data-tip="${esc(t.copyLink)}" hidden><span class="sh-i-copy">${SHARE_GLYPHS.copy}</span><span class="sh-i-done">${SHARE_GLYPHS.done}</span><span class="sr-only">${esc(t.copyLink)}</span></button>
+    <button type="button" class="sh-btn sh-native" data-url="${esc(url)}" data-title="${esc(title)}" hidden>${SHARE_GLYPHS.native}<span class="sh-tip" aria-hidden="true">${esc(t.shareNative)}</span><span class="sr-only">${esc(t.shareNative)}</span></button>
+    <button type="button" class="sh-btn sh-copy" data-url="${esc(url)}" data-done="${esc(t.copied)}" data-fail="${esc(t.copyFail)}" hidden><span class="sh-tip" aria-hidden="true">${esc(t.copyLink)}</span><span class="sh-i-copy">${SHARE_GLYPHS.copy}</span><span class="sh-i-done">${SHARE_GLYPHS.done}</span><span class="sr-only">${esc(t.copyLink)}</span></button>
     ${ext('x', t.shareX, `https://x.com/intent/post?text=${tt}&url=${u}`)}
     ${ext('linkedin', t.shareLinkedIn, `https://www.linkedin.com/sharing/share-offsite/?url=${u}`)}
     ${ext('whatsapp', t.shareWhatsApp, `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`)}
     ${ext('telegram', t.shareTelegram, `https://t.me/share/url?url=${u}&text=${tt}`)}
-    <a class="sh-btn" href="mailto:?subject=${tt}&amp;body=${encodeURIComponent(`${title}\n\n${url}`)}" data-tip="${esc(t.email)}">${SHARE_GLYPHS.email}<span class="sr-only">${esc(t.email)}</span></a>
+    <a class="sh-btn" href="mailto:?subject=${tt}&amp;body=${encodeURIComponent(`${title}\n\n${url}`)}" >${SHARE_GLYPHS.email}<span class="sh-tip" aria-hidden="true">${esc(t.email)}</span><span class="sr-only">${esc(t.email)}</span></a>
   </div>
   <p class="share-status" role="status" aria-live="polite"></p>
   <input class="share-url" type="text" readonly value="${esc(url)}" aria-label="${esc(t.copyLink)}" hidden>
@@ -269,8 +269,8 @@ ${SPLASH_LINKS}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=8">
-<script src="/app.js?v=8" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=9">
+<script src="/app.js?v=9" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
