@@ -9,7 +9,7 @@ Agents and new contributors: start with [CLAUDE.md](CLAUDE.md) (architecture, sc
 | Part | What | Free-tier limit that matters |
 |---|---|---|
 | `src/worker.js` | One Worker: server-rendered dark site, RSS, JSON API, SVG covers | 100k requests/day, 10 ms CPU |
-| `public/` | CSS, read-aloud JS (Web Speech API), favicon | static assets are free |
+| `public/` | CSS, app JS (read-aloud, install-as-app, slider), icons, manifests, service worker | static assets are free |
 | D1 `ai-news` | stories, articles, TR/EN/DE text, tags, sources, feed inbox, FTS5 search | 5M rows read / 100k written per day, 500 MB per database |
 | Cron `*/15 * * * *` | polls official RSS/Atom feeds (4 per run) into `feed_items` | 5 cron triggers per account |
 | Claude routine | reads official sources, writes TR+EN in its own words, inserts rows, notifies | no Cloudflare cost |

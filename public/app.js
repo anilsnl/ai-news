@@ -61,9 +61,26 @@
     if (status) status.textContent = `${paused ? toggle.dataset.pausedText : toggle.dataset.readingText} · ${Math.min(idx + 1, list.length)}/${list.length}`;
   };
 
+  // iOS Safari keeps a paused engine paused across cancel(), and sometimes never fires onend.
+  const hardCancel = () => {
+    try { if (synth.paused) synth.resume(); } catch (_) { /* ignore */ }
+    try { synth.cancel(); } catch (_) { /* ignore */ }
+  };
+  let startedAt = 0, watch = null;
+  const stopWatch = () => { clearInterval(watch); watch = null; };
+  // If the engine went quiet without telling us, move on (or end) instead of leaving the bar stuck.
+  const startWatch = () => {
+    stopWatch();
+    watch = setInterval(() => {
+      if (!active) { stopWatch(); return; }
+      if (paused || synth.speaking || synth.pending || Date.now() - startedAt < 1500) return;
+      speakFrom(idx + 1);
+    }, 1000);
+  };
+
   const speakFrom = (i) => {
     const my = ++gen;
-    synth.cancel();
+    hardCancel();
     idx = i;
     if (idx >= list.length) { finish(); return; }
     const u = new SpeechSynthesisUtterance(list[idx]);
@@ -73,15 +90,20 @@
     u.onend = () => { if (my === gen && !paused) speakFrom(idx + 1); };
     u.onerror = (e) => { if (my === gen && e.error !== 'interrupted' && e.error !== 'canceled') finish(); };
     setToggle();
+    startedAt = Date.now();
     synth.speak(u);
+    startWatch();
   };
 
+  // Close the player: hide the bar first, so it always goes away even if the engine misbehaves.
   const finish = () => {
     gen++;
-    synth.cancel();
-    setBtn(active, false);
-    active = null; list = []; idx = 0; paused = false;
+    stopWatch();
     showBar(false);
+    const b = active;
+    active = null; list = []; idx = 0; paused = false;
+    try { setBtn(b, false); } catch (_) { /* ignore */ }
+    hardCancel();
   };
 
   const play = (btn) => {
@@ -96,7 +118,7 @@
     speakFrom(0);
   };
 
-  const pause = () => { if (!active || paused) return; paused = true; gen++; synth.cancel(); setToggle(); };
+  const pause = () => { if (!active || paused) return; paused = true; gen++; hardCancel(); setToggle(); };
   const resume = () => { if (!active || !paused) return; paused = false; speakFrom(idx); };
 
   buttons.forEach((btn) => {
@@ -117,7 +139,7 @@
   window.ttsActive = () => !!active && !paused;
   synth.getVoices();
   if ('onvoiceschanged' in synth) synth.onvoiceschanged = () => { synth.getVoices(); if (active && !voice) voice = pickVoice(lang); };
-  window.addEventListener('pagehide', () => synth.cancel());
+  window.addEventListener('pagehide', () => finish());
 })();
 
 // Featured stories slider: arrows, dots, keyboard, pausable autoplay. Without JS it is a swipeable strip.
@@ -190,6 +212,79 @@
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); });
 }
+
+// "Install as an app". Chromium browsers (Android, desktop) give a one-tap install through beforeinstallprompt.
+// iOS cannot be triggered from code, so there we show the Share → Add to Home Screen steps.
+// Nothing shows when the site already runs as an installed app. Closing the banner is remembered for 30 days.
+(() => {
+  const mm = (q) => window.matchMedia && window.matchMedia(q).matches;
+  const standalone = mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)') || navigator.standalone === true;
+  if (standalone) { document.documentElement.classList.add('is-app'); return; }
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const btn = document.querySelector('.install-btn');
+  const foot = document.querySelector('.install-foot');
+  const banner = document.querySelector('.install-banner');
+  const sheet = document.getElementById('install-sheet');
+  const KEY = 'install-dismissed';
+  let deferred = null;
+  const dismissedRecently = () => { try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < 30 * 864e5; } catch (_) { return false; } };
+  const showEntry = () => {
+    if (btn) btn.hidden = false;
+    if (foot) foot.hidden = false;
+    if (banner && !dismissedRecently() && window.matchMedia('(max-width: 760px)').matches) { banner.hidden = false; document.body.classList.add('has-banner'); }
+  };
+  const hideAll = () => {
+    [btn, foot, banner].forEach((el) => { if (el) el.hidden = true; });
+    document.body.classList.remove('has-banner');
+  };
+  const openGuide = (opener) => {
+    if (!sheet) return;
+    const h = sheet.querySelector('h2');
+    sheet.querySelector('.steps-ios').hidden = !ios;
+    sheet.querySelector('.steps-other').hidden = ios;
+    h.textContent = ios ? h.dataset.ios : h.dataset.other;
+    if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
+    sheet.addEventListener('close', () => { if (opener && opener.isConnected && !opener.hidden) opener.focus(); }, { once: true });
+  };
+  const install = async (opener) => {
+    if (deferred) {
+      const d = deferred; deferred = null;
+      d.prompt();
+      try { const r = await d.userChoice; if (r && r.outcome === 'accepted') hideAll(); } catch (_) { /* ignore */ }
+      return;
+    }
+    openGuide(opener);
+  };
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; showEntry(); });
+  window.addEventListener('appinstalled', () => { deferred = null; hideAll(); });
+  // iOS never fires beforeinstallprompt, so offer the guide straight away there. Android browsers that install
+  // from their menu (Firefox, Samsung Internet) get the menu steps. On desktop the entry shows only when the
+  // browser itself says the site can be installed.
+  if (ios || /Android/.test(ua)) showEntry();
+  btn && btn.addEventListener('click', () => install(btn));
+  const openFoot = foot && foot.querySelector('.install-open');
+  openFoot && openFoot.addEventListener('click', () => install(openFoot));
+  banner && banner.querySelector('.install-go').addEventListener('click', (e) => install(e.currentTarget));
+  banner && banner.querySelector('.install-x').addEventListener('click', () => {
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (_) { /* private mode */ }
+    banner.hidden = true; document.body.classList.remove('has-banner');
+    const main = document.getElementById('main'); main && main.focus({ preventScroll: true });
+  });
+  sheet && sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+})();
+
+// Back button for the installed app, which has no browser back button. Shown on pages below a main tab.
+(() => {
+  const btn = document.querySelector('.back-btn');
+  if (!btn || !document.documentElement.classList.contains('is-app') || document.body.dataset.root === '1') return;
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    let same = false;
+    try { same = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_) { /* ignore */ }
+    if (same && history.length > 1) history.back(); else location.href = document.body.dataset.home || '/';
+  });
+})();
 
 // Language switcher: close on Escape (focus back to the button) and on a click outside.
 (() => {

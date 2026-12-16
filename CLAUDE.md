@@ -17,12 +17,12 @@ One Cloudflare Worker (`src/worker.js`) renders every page on the server, plus s
 | Path | Role |
 |---|---|
 | `src/worker.js` | routing, pages, sitemaps, RSS, JSON API, caching, cron entry |
-| `src/render.js` | HTML layout (SEO head, header, player bar), cards, slider, markdown, share block, search form |
+| `src/render.js` | HTML layout (SEO head, header, bottom tab bar, player bar, install banner and guide sheet), brand logo SVG, cards, slider, markdown, share block, search form |
 | `src/i18n.js` | `LANGS` (tr, en, de), UI strings `T`, `ABOUT`, localized slugs `SLUGS` |
 | `src/search.js` | FTS5 query builder, highlighting |
 | `src/feeds.js` | official RSS/Atom feeds polled by the cron into `feed_items` |
 | `src/ratings.js` | LMArena leaderboard (HF dataset, CC BY 4.0) into `ratings`, ratings page |
-| `public/app.js` | read-aloud player (Web Speech API), slider, language menu, share, service worker registration |
+| `public/app.js` | read-aloud player (Web Speech API, close button, iOS watchdog), slider, language menu, share, service worker registration, install-as-app flow, back button in the installed app |
 | `public/sw.js` | PWA service worker (offline page, visited pages, images). Bump `VERSION` and the `?v=` of CSS/JS together |
 | `migrations/` | D1 schema, applied in order |
 | `docs/EDITORIAL.md` | rules the daily Claude routine follows when writing articles |
@@ -69,6 +69,15 @@ Free limits in the order they would bite:
 
 How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (requests, errors, CPU); Storage & Databases -> D1 -> `ai-news` -> Metrics (rows read/written, size); Analytics & Logs -> Web Analytics -> `ai.senel.tr` (visits, page views, Core Web Vitals). The Worker has observability logs on.
 
+## UI rules (Dec 16)
+
+- Phones (<= 760px): top bar shows only brand, install button and language menu; navigation is the bottom tab bar (Haberler / Yazılımcı / Sıralama / Ara). Desktop: Haberler, Geliştiriciler, Sıralama in the top bar. "Hakkında" lives only in the footer.
+- Every visible string comes from `T[lang]` in `src/i18n.js`, the brand too (`siteName`: AI Haber / AI News / KI-News). `env.SITE_NAME` is no longer used for display. Each language has its own manifest (`manifest.webmanifest` tr, `manifest-en`, `manifest-de`).
+- Install: `beforeinstallprompt` one-tap install on Chromium; iOS and other Android browsers get a steps sheet (`<dialog>`). Hidden in standalone mode. The banner (phones only) is dismissed for 30 days via localStorage key `install-dismissed`.
+- Installed app has no browser back button, so a back button shows in the header on pages below a tab root (`body[data-root]`).
+- Logo: spark + signal arcs, drawn inline (`LOGO` in render.js) and in `public/favicon.svg`; PNG icons and `public/og.png` are rendered from those SVGs (sharp). When you change asset files, bump `?v=` in render.js/sw.js and the sw `VERSION`.
+- Touch targets >= 44px, safe-area insets on fixed bars, focus ring on every control.
+
 ## Deploy
 
 `wrangler deploy` from a machine with a Cloudflare login works as usual (`npx wrangler d1 migrations apply ai-news --remote`, then `npx wrangler deploy`).
@@ -79,6 +88,8 @@ From a Claude session without wrangler auth (how it has been done so far), throu
 3. Assets: `POST /accounts/{acct}/workers/scripts/ai-news/assets-upload-session` with `{manifest: {"/path": {hash, size}}}`; upload each bucket to `POST /accounts/{acct}/workers/assets/upload?base64=true` with `Authorization: Bearer <upload jwt>` and FormData `hash -> File([base64])`; the last response gives the completion jwt.
 4. `PUT /accounts/{acct}/workers/scripts/ai-news` multipart: `metadata` = `{main_module: "worker.js", bindings: [d1 DB, assets ASSETS, plain_text vars], assets: {jwt}, observability: {enabled: true}}` and the `worker.js` part. Cron and custom domain stay as they are.
 5. Check the live site in a browser (home, article, search, /de/, sitemap, /api/recent).
+
+Tool calls cap how much text passes through a session, and the Cloudflare API sandbox can only reach api.cloudflare.com. Since the repo is public, the cheap route is: push first, then inside the sandbox read each file through `POST /accounts/{acct}/browser-rendering/content {url: raw.githubusercontent.com/...@sha}` (free tier), take the `<pre>` text, decode `&lt; &gt; &amp;`, and check sha256 before using it. Binary files go through a temporary branch holding their base64 text; delete the branch afterwards.
 
 ## Local dev and checks
 

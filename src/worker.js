@@ -76,11 +76,11 @@ function websiteLd(env, lang) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: env.SITE_NAME || 'AI Haber',
+    name: T[lang].siteName,
     url: `${base}/${lang}/`,
     inLanguage: LANG_META[lang].locale,
     description: T[lang].tagline,
-    publisher: { '@type': 'Organization', name: env.SITE_NAME || 'AI Haber', logo: { '@type': 'ImageObject', url: `${base}/icons/icon-512.png` } },
+    publisher: { '@type': 'Organization', name: T[lang].siteName, logo: { '@type': 'ImageObject', url: `${base}/icons/icon-512.png` } },
     potentialAction: { '@type': 'SearchAction', target: `${base}${sectionPath('search', lang)}?q={search_term_string}`, 'query-input': 'required name=search_term_string' },
   };
 }
@@ -163,7 +163,7 @@ async function articlePage(env, lang, slug, url) {
   const crumb2 = isDev ? `<li><a href="${sectionPath('dev', lang)}">${esc(t.dev)}</a></li>`
     : withTags.tags[0] ? `<li><a href="/${lang}/tag/${withTags.tags[0].slug}">${esc(tagName(withTags.tags[0], lang))}</a></li>` : '';
   const rel = related.length ? `<section class="related" aria-labelledby="rel-h"><h2 id="rel-h">${esc(t.related)}</h2><div class="grid">${related.map((r) => card(r, lang, false, 'h3')).join('')}</div></section>` : '';
-  const body = `<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li>${crumb2}</ol></nav>
+  const body = `<nav class="crumbs" aria-label="${esc(t.breadcrumb)}"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li>${crumb2}</ol></nav>
 <article class="story">
   <div class="meta">
     ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
@@ -200,8 +200,8 @@ ${rel}`;
     image: [`${base}/og.png`],
     articleSection: section,
     keywords: withTags.tags.map((g) => tagName(g, lang)).join(', '),
-    author: { '@type': 'Organization', name: env.SITE_NAME || 'AI Haber', url: `${base}${sectionPath('about', lang)}` },
-    publisher: { '@type': 'Organization', name: env.SITE_NAME || 'AI Haber', logo: { '@type': 'ImageObject', url: `${base}/icons/icon-512.png` } },
+    author: { '@type': 'Organization', name: T[lang].siteName, url: `${base}${sectionPath('about', lang)}` },
+    publisher: { '@type': 'Organization', name: T[lang].siteName, logo: { '@type': 'ImageObject', url: `${base}/icons/icon-512.png` } },
     isBasedOn: a.primary_url,
     citation: sources.map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url, publisher: { '@type': 'Organization', name: s.publisher } })),
   }, {
@@ -282,7 +282,7 @@ async function rss(env, lang) {
   const { rows } = await listArticles(env, lang, { limit: 30 });
   const x = (s) => esc(s);
   const items = rows.map((a) => `<item><title>${x(a.title)}</title><link>${x(`${base}/${lang}/a/${a.slug}`)}</link><guid isPermaLink="true">${x(`${base}/${lang}/a/${a.slug}`)}</guid><pubDate>${new Date(a.published_at).toUTCString()}</pubDate><description>${x(a.summary)}</description>${a.tags.map((g) => `<category>${x(tagName(g, lang))}</category>`).join('')}</item>`).join('');
-  const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${x(env.SITE_NAME || 'AI Haber')}</title><link>${x(`${base}/${lang}/`)}</link><description>${x(t.tagline)}</description><language>${lang}</language>${items}</channel></rss>`;
+  const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${x(T[lang].siteName)}</title><link>${x(`${base}/${lang}/`)}</link><description>${x(t.tagline)}</description><language>${lang}</language>${items}</channel></rss>`;
   return new Response(body, { headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': cc(600, 300) } });
 }
 

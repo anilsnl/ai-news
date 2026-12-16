@@ -111,7 +111,19 @@ const icon = {
   search: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"/></svg>',
   share: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
   link: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  close: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>',
+  news: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h10A1.5 1.5 0 0 1 17 5.5V18a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h2.5a.5.5 0 0 1 .5.5V18a2 2 0 0 1-2 2"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M7.5 8.5h6M7.5 12h6M7.5 15.5h4"/></svg>',
+  code: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 20h16"/><rect x="5.5" y="11" width="3.4" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="10.3" y="5" width="3.4" height="12.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="15.1" y="8.5" width="3.4" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
+  search24: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"/></svg>',
+  install: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v10M7.5 10 12 14.5 16.5 10M5 18.5h14"/></svg>',
+  back: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>',
+  plusbox: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 8.5v7M8.5 12h7"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="5.5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="18.5" r="1.8" fill="currentColor"/></svg>',
 };
+
+// The brand mark: a spark (AI) sending out signal arcs (news). Same drawing as /favicon.svg.
+const LOGO = `<svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="15" fill="#0d1020"/><rect x=".75" y=".75" width="62.5" height="62.5" rx="14.3" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/><defs><linearGradient id="lg" x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9a86ff"/><stop offset=".5" stop-color="#5aa8ff"/><stop offset="1" stop-color="#3de0d0"/></linearGradient></defs><path d="M25 25Q27.4 36.6 39 39Q27.4 41.4 25 53Q22.6 41.4 11 39Q22.6 36.6 25 25Z" fill="url(#lg)"/><path d="M28.47 19.3A20 20 0 0 1 44.7 42.47M29.86 11.43A28 28 0 0 1 52.57 43.86" fill="none" stroke="url(#lg)" stroke-width="4.6" stroke-linecap="round"/></svg>`;
 
 /**
  * Share block: the native share sheet and copy-link buttons appear only when the browser supports them (app.js);
@@ -173,7 +185,7 @@ function beacon(env) {
 
 export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false }) {
   const t = T[lang];
-  const site = env.SITE_NAME || 'AI Haber';
+  const site = t.siteName;
   const base = env.SITE_URL || '';
   const meta = LANG_META[lang];
   const fullTitle = title ? `${title} · ${site}` : `${site} · ${t.tagline}`;
@@ -187,7 +199,19 @@ export function layout({ lang, title, description, path, body, env, canonical, a
         <summary><span class="sr-only">${esc(t.language)}: </span>${flag(lang)}<span class="langsw-name">${esc(meta.name)}</span><span class="langsw-short" aria-hidden="true">${meta.short}</span></summary>
         <ul class="glass">${LANGS.map((l) => `<li><a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${flag(l)}<span>${esc(LANG_META[l].name)}</span></a></li>`).join('')}</ul>
       </details>`;
-  const navLink = (key, label) => `<a href="/${lang}/${SLUGS[key][lang]}"${path.startsWith(`/${lang}/${SLUGS[key][lang]}`) ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
+  // Which top-level section this page belongs to. Articles and tag pages belong to the news section.
+  const home = `/${lang}/`;
+  const secOf = (p) => {
+    for (const k of ['dev', 'ratings', 'search', 'about']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
+    return 'news';
+  };
+  const section = secOf(path);
+  const isRoot = path === home || ['dev', 'ratings', 'search'].some((k) => path === `/${lang}/${SLUGS[k][lang]}`);
+  const hrefOf = (k) => (k === 'news' ? home : `/${lang}/${SLUGS[k][lang]}`);
+  // aria-current="page" only on the exact page; a section that is merely active gets the class.
+  const cur = (k) => (path === hrefOf(k) || (k === 'search' && section === 'search') ? ' aria-current="page"' : '') + (section === k ? ' class="on"' : '');
+  const navLink = (key, label) => `<a href="${hrefOf(key)}"${cur(key)}>${esc(label)}</a>`;
+  const tab = (key, ic, label) => `<a href="${hrefOf(key)}"${cur(key)}>${ic}<span>${esc(label)}</span></a>`;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -220,29 +244,31 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(image)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/${lang === 'tr' ? 'manifest.webmanifest' : `manifest-${lang}.webmanifest`}">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=3">
-<script src="/app.js?v=3" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=4">
+<script src="/app.js?v=4" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
-<body>
+<body data-root="${isRoot ? 1 : 0}" data-home="${home}">
 <a class="skip" href="#main">${esc(t.skip)}</a>
 <div class="bg" aria-hidden="true"></div>
 <header class="top">
   <div class="wrap top-in glass">
-    <a class="brand" href="/${lang}/"><span class="logo" aria-hidden="true"></span><span class="brand-name">${esc(site)}</span></a>
+    <button type="button" class="back-btn" hidden aria-label="${esc(t.back)}">${icon.back}<span>${esc(t.back)}</span></button>
+    <a class="brand" href="${home}">${LOGO}<span class="brand-name">${esc(site)}</span></a>
     <nav class="nav" aria-label="${esc(t.menu)}">
+      ${navLink('news', t.news)}
       ${navLink('dev', t.dev)}
       ${navLink('ratings', t.ratings)}
-      ${navLink('about', t.about)}
     </nav>
     <div class="top-tools">
-      <a class="nav-search" href="/${lang}/${SLUGS.search[lang]}"${path.startsWith(`/${lang}/${SLUGS.search[lang]}`) ? ' aria-current="page"' : ''}>${icon.search}<span class="nav-search-t">${esc(t.search)}</span></a>
+      <a class="nav-search" href="${hrefOf('search')}"${cur('search')}>${icon.search}<span class="nav-search-t">${esc(t.search)}</span></a>
+      <button type="button" class="install-btn" hidden aria-label="${esc(t.install)}" title="${esc(t.install)}">${icon.install}<span class="install-t">${esc(t.installShort)}</span></button>
       ${switcher}
     </div>
   </div>
@@ -253,14 +279,39 @@ ${body}
 <footer class="foot">
   <div class="wrap foot-in">
     <span>${esc(site)} · ${esc(t.tagline)}</span>
-    <span><a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/${lang}/${SLUGS.about[lang]}">${esc(t.about)}</a> · <a href="/sitemap.xml">Sitemap</a></span>
+    <span class="foot-links"><a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
   </div>
 </footer>
+<nav class="tabbar glass" aria-label="${esc(t.tabs)}">
+  ${tab('news', icon.news, t.news)}
+  ${tab('dev', icon.code, t.devShort)}
+  ${tab('ratings', icon.chart, t.ratingsShort)}
+  ${tab('search', icon.search24, t.search)}
+</nav>
+<div class="install-banner glass" role="region" aria-label="${esc(t.install)}" hidden>
+  <img src="/icons/icon-192.png" alt="" width="44" height="44">
+  <p><strong>${esc(t.install)}</strong><span>${esc(t.installLead)}</span></p>
+  <button type="button" class="btn install-go">${esc(t.installBtn)}</button>
+  <button type="button" class="icon-btn install-x" aria-label="${esc(t.dismiss)}" title="${esc(t.dismiss)}">${icon.close}</button>
+</div>
+<dialog class="sheet glass" id="install-sheet" aria-labelledby="install-h">
+  <div class="sheet-head"><img src="/icons/icon-192.png" alt="" width="48" height="48"><h2 id="install-h" data-ios="${esc(t.installIosTitle)}" data-other="${esc(t.installOtherTitle)}">${esc(t.installOtherTitle)}</h2></div>
+  <ol class="steps steps-ios" hidden>
+    <li><span class="step-ic">${icon.share}</span><span>${esc(t.installIos1)}</span></li>
+    <li><span class="step-ic">${icon.plusbox}</span><span>${esc(t.installIos2)}</span></li>
+    <li><span class="step-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>${esc(t.installIos3)}</span></li>
+  </ol>
+  <ol class="steps steps-other">
+    <li><span class="step-ic">${icon.menu}</span><span>${esc(t.installOther1)}</span></li>
+    <li><span class="step-ic">${icon.install}</span><span>${esc(t.installOther2)}</span></li>
+  </ol>
+  <form method="dialog"><button class="btn sheet-close">${esc(t.close)}</button></form>
+</dialog>
 <div class="player glass" role="region" aria-label="${esc(t.player)}" hidden>
   <span class="player-status" aria-live="polite"></span>
   <button type="button" class="pl-btn pl-toggle" data-pause="${esc(t.readPause)}" data-resume="${esc(t.readResume)}" data-reading-text="${esc(t.reading)}" data-paused-text="${esc(t.paused)}" aria-label="${esc(t.readPause)}">${icon.pause.replace('<svg', '<svg class="i-pause"')}${icon.play.replace('<svg', '<svg class="i-play"')}</button>
-  <button type="button" class="pl-btn pl-stop" aria-label="${esc(t.readStop)}" title="${esc(t.readStop)}">${icon.stop}</button>
   <label class="pl-speed"><span>${esc(t.speed)}</span><select>${[0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r.toLocaleString(meta.locale)}×</option>`).join('')}</select></label>
+  <button type="button" class="pl-btn pl-stop pl-close" aria-label="${esc(t.closePlayer)}" title="${esc(t.closePlayer)}">${icon.close}</button>
 </div>
 </body>
 </html>`;
