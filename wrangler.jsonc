@@ -6,7 +6,7 @@
   "workers_dev": false,
   "assets": { "directory": "./public", "binding": "ASSETS" },
   "d1_databases": [
-    { "binding": "DB", "database_name": "ai-news", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "ai-news", "database_id": "b3185182-2b91-4e23-be59-7456c47f1e1d", "migrations_dir": "migrations" }
   ],
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": { "SITE_NAME": "AI Haber", "SITE_URL": "https://ai.senel.tr" }
