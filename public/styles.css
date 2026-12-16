@@ -251,7 +251,7 @@ button.chip{font-family:inherit}
 
 /* breadcrumbs */
 .crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:26px auto 0;max-width:760px;font-size:13px;color:var(--faint)}
-.crumbs li+li::before{content:"›";margin-right:6px}
+.crumbs li+li::before{content:"\203A";margin-right:6px}
 .crumbs a{color:#b4bccd}.crumbs a:hover{color:var(--text)}
 .crumbs + .story{padding-top:10px}
 

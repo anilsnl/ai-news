@@ -210,7 +210,7 @@
 
 // Installable app (PWA): register the service worker.
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => {}); });
 }
 
 // "Install as an app". Chromium browsers (Android, desktop) give a one-tap install through beforeinstallprompt.

@@ -250,8 +250,8 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=4">
-<script src="/app.js?v=4" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=5">
+<script src="/app.js?v=5" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">

@@ -1,9 +1,9 @@
 // AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
-const PRECACHE = ['/offline', '/styles.css?v=4', '/app.js?v=4', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const PRECACHE = ['/offline', '/styles.css?v=5', '/app.js?v=5', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 const MAX_PAGES = 40;
 const MAX_IMAGES = 80;
 
@@ -18,6 +18,14 @@ self.addEventListener('activate', (e) => {
     await self.clients.claim();
   })());
 });
+
+// Never keep a static file the server sent with the wrong type (a stylesheet sent as a
+// download breaks every page until the cache is cleared).
+const TYPES = { css: 'text/css', js: 'javascript', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'json' };
+function goodType(path, res) {
+  const want = TYPES[path.split('.').pop()];
+  return !want || (res.headers.get('content-type') || '').includes(want);
+}
 
 async function trim(name, max) {
   const c = await caches.open(name);
@@ -63,7 +71,7 @@ self.addEventListener('fetch', (e) => {
   // Styles, scripts and other static files: cache first.
   if (PRECACHE.includes(url.pathname + url.search) || /\.(css|js|svg|png|webmanifest)$/.test(url.pathname)) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) caches.open(STATIC).then((c) => c.put(req, res.clone()));
+      if (res.ok && goodType(url.pathname, res)) caches.open(STATIC).then((c) => c.put(req, res.clone()));
       return res;
     })));
   }
