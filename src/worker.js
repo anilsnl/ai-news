@@ -269,7 +269,7 @@ ${rel}`;
     ],
   }];
   return html(layout({
-    lang, env, title: a.title, description: a.summary, path: url.pathname, canonical: `/${lang}/a/${a.slug}`, body, alts, jsonld,
+    lang, env, title: a.title, description: a.summary, path: url.pathname, canonical: `/${lang}/a/${a.slug}`, body, alts, jsonld, section: isDev ? 'dev' : 'news',
     og: { type: 'article', published: a.published_at, modified: a.updated_at, section, tags: withTags.tags.map((g) => tagName(g, lang)) },
   }), 200, TTL.article);
 }

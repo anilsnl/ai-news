@@ -201,7 +201,7 @@ function beacon(env) {
   return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${tok}"}'></script>`;
 }
 
-export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false }) {
+export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false, section: sectionHint = null }) {
   const t = T[lang];
   const site = t.siteName;
   const base = env.SITE_URL || '';
@@ -223,7 +223,8 @@ export function layout({ lang, title, description, path, body, env, canonical, a
     for (const k of ['dev', 'ratings', 'search', 'about']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
     return 'news';
   };
-  const section = secOf(path);
+  // A page can name its section when the path alone does not say it (a developer article lives under /a/).
+  const section = sectionHint || secOf(path);
   const isRoot = path === home || ['dev', 'ratings', 'search'].some((k) => path === `/${lang}/${SLUGS[k][lang]}`);
   const hrefOf = (k) => (k === 'news' ? home : `/${lang}/${SLUGS[k][lang]}`);
   // aria-current="page" only on the exact page; a section that is merely active gets the class.
