@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-news",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ai-news", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": { "SITE_NAME": "AI Haber", "SITE_URL": "https://ai.senel.tr" }
+}

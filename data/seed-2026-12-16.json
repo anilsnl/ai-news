@@ -1,0 +1,137 @@
+[
+ {
+  "id": "2026-12-02-joint-statement-post-quantum",
+  "story_id": "pqc-crypto-weaknesses",
+  "kind": "daily", "is_development": 0,
+  "organization": "Anthropic · OpenAI · Google ve diğerleri",
+  "published_at": "2026-12-02T12:00:00Z",
+  "primary_url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography",
+  "tags": ["safety", "policy"],
+  "sources": [
+    {"url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography", "title": "Joint statement on transition to post-quantum cryptography", "publisher": "Anthropic", "kind": "primary"}
+  ],
+  "tr": {
+   "title": "Dokuz teknoloji şirketinden kuantum sonrası şifrelemeye hızlı geçiş çağrısı",
+   "summary": "Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI ve Oracle ortak bir bildiriyle kurumları NIST'in kuantum sonrası şifreleme standartlarına bir an önce geçmeye çağırdı.",
+   "body": "Dokuz büyük teknoloji şirketi 2 Aralık 2026'da yayımladığı ortak bildiride ABD hükümetinin kuantum sonrası şifreleme (PQC) yönergesine açık destek verdi.\n\n## Bildiride neler var?\n\n- Kurumların NIST'in PQC standartlarındaki algoritmalara geçmesi isteniyor.\n- Geçişin mümkün olan en kısa sürede yapılması öneriliyor.\n- Şirketler, internet genelinde bu geçişi kolaylaştırmak için kurumlara ve hükümetlere destek olacaklarını söylüyor.\n\nBildiride belirli bir tarih ya da sayısal hedef yer almıyor; tek zamanlama vurgusu \"olabildiğince erken\" ifadesi. Birkaç gün sonra Anthropic ve OpenAI'nin yaptığı ikinci açıklama, bu çağrının arka planını netleştirdi.\n\n## Geliştiriciler için anlamı\n\nTLS, imza ve anahtar değişimi gibi katmanlarda klasik algoritmalara bağımlı sistemlerin envanterini çıkarmak ve PQC destekli kütüphanelere geçiş planı yapmak artık öncelikli bir iş olarak görülüyor."
+  },
+  "en": {
+   "title": "Nine tech companies call for a fast move to post-quantum cryptography",
+   "summary": "Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI and Oracle jointly urged organizations to adopt NIST's post-quantum cryptography standards as soon as possible.",
+   "body": "In a joint statement published on December 2, 2026, nine large technology companies backed US government guidance on post-quantum cryptography (PQC).\n\n## What the statement says\n\n- Organizations should adopt the algorithms in NIST's PQC standards.\n- The migration should happen as soon as possible.\n- The companies say they will help organizations and governments carry out the transition across the internet.\n\nThe statement gives no specific deadline or numeric target; its only timing guidance is \"as soon as possible\". A second statement from Anthropic and OpenAI a few days later explained the background.\n\n## What it means for developers\n\nTeams that rely on classical algorithms for TLS, signatures and key exchange should inventory those dependencies and plan a move to PQC-capable libraries."
+  }
+ },
+ {
+  "id": "2026-12-05-anthropic-openai-crypto-weaknesses",
+  "story_id": "pqc-crypto-weaknesses",
+  "kind": "breaking", "is_development": 1,
+  "organization": "Anthropic · OpenAI",
+  "published_at": "2026-12-05T12:00:00Z",
+  "primary_url": "https://www.anthropic.com/news/joint-statement-cryptography",
+  "tags": ["safety", "research"],
+  "sources": [
+    {"url": "https://www.anthropic.com/news/joint-statement-cryptography", "title": "Joint statement from Anthropic and OpenAI on recent advances in cryptography", "publisher": "Anthropic", "kind": "primary"},
+    {"url": "https://openai.com/index/joint-statement-recent-advances-cryptography/", "title": "Joint statement from OpenAI and Anthropic on recent advances in cryptography", "publisher": "OpenAI", "kind": "official"}
+  ],
+  "tr": {
+   "title": "Anthropic ve OpenAI: Yayınlanmamış modeller yaygın şifrelemede zayıflık buldu",
+   "summary": "İki şirketin araştırmacıları, henüz yayınlanmamış modelleri test ederken interneti koruyan bazı şifreleme yöntemlerinin matematiğinde birbirinden bağımsız olarak zayıflıklar buldu ve bunu ABD hükümetine bildirdi.",
+   "body": "Anthropic ve OpenAI 5 Aralık 2026'da ortak bir açıklama yaptı. Şirketlere göre araştırmacılar, yayın öncesi modelleri test ederken bazı yaygın şifreleme yöntemlerinin altındaki matematikte daha önce de var olan zayıflıklar tespit etti.\n\n## Öne çıkanlar\n\n- Bulgular NIST'in kuantum sonrası (PQC) standartlarını etkilemiyor ve şirketlere göre kamu için acil bir tehdit oluşturmuyor.\n- Zayıflıklar ABD hükümetine hemen bildirildi; NSA'nın 2 Aralık duyurusu da bu keşiflere atıfta bulundu.\n- İki şirket kendi sistemlerinin PQC'ye geçişini birkaç yıllık plandan **2027'nin ilk yarısına** çekti; kritik sistemler daha önce tamamlanacak.\n- Yöntemler ve keşif takvimi yayımlanmıyor, bulgulara erişim kısıtlandı ve en yetenekli modellerin güvenliği sıkılaştırıldı.\n- Ticari ve iç modellerde, yaygın şifrelemeye yeni saldırılar geliştirmeye yardım etmeyi engelleyen önlemler artırılıyor.\n\nŞirketler, modellerin şifreleme yeteneklerini yayından önce test etmenin savunma tarafına hazırlık süresi kazandırdığını savunuyor. Bu gelişme, 2 Aralık'taki kuantum sonrası şifreleme çağrısının neden bu kadar acil yapıldığını da açıklıyor."
+  },
+  "en": {
+   "title": "Anthropic and OpenAI: Unreleased models found weaknesses in widely used cryptography",
+   "summary": "Researchers at both companies, testing unreleased models, separately found weaknesses in the mathematics behind some cryptography that protects the internet, and reported them to the US government.",
+   "body": "Anthropic and OpenAI issued a joint statement on December 5, 2026. According to the companies, researchers testing pre-release models found long-standing weaknesses in the mathematics underlying some widely used cryptography.\n\n## Key points\n\n- The findings do not affect NIST's post-quantum (PQC) standards and, according to the companies, are not an immediate public threat.\n- Both companies reported the weaknesses to the US government promptly; the NSA's December 2 announcement referred to the discoveries.\n- The companies moved their own PQC migration from several years out to **the first half of 2027**, with critical systems finishing earlier.\n- Methods and discovery timelines are not being published, access to the findings is restricted, and security around the most capable models has been tightened.\n- Safeguards are being increased so commercial and internal models do not help develop new attacks on widely used cryptography.\n\nThe companies argue that testing models' cryptographic abilities before release gives defenders time to act. This development also explains the urgency behind the December 2 call to adopt post-quantum cryptography."
+  }
+ },
+ {
+  "id": "2026-12-10-alphafold-kinome",
+  "story_id": "alphafold-kinome",
+  "kind": "daily", "is_development": 0,
+  "organization": "Google DeepMind",
+  "published_at": "2026-12-10T12:00:00Z",
+  "primary_url": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/",
+  "tags": ["science", "research", "model"],
+  "sources": [
+    {"url": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/", "title": "AlphaFold Kinome: Mapping the internal wiring of the cell", "publisher": "Google DeepMind", "kind": "primary"},
+    {"url": "https://storage.googleapis.com/deepmind-media/DeepMind.com/Blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/Structure-based%20prediction%20of%20kinase%20signalling%20across%20evolution.pdf", "title": "Structure-based prediction of kinase signalling across evolution (preprint)", "publisher": "Google DeepMind", "kind": "paper"},
+    {"url": "https://alphafold.ebi.ac.uk/", "title": "AlphaFold Protein Structure Database", "publisher": "EMBL-EBI", "kind": "docs"}
+  ],
+  "tr": {
+   "title": "AlphaFold Kinome: Hücre içi sinyal ağını haritalayan yeni model",
+   "summary": "Google DeepMind, AlphaFold 3 üzerine kurulu AlphaFold Kinome ile hangi kinazın hangi proteine fosfat eklediğini tahmin ediyor; altı türü kapsayan 150 milyondan fazla tahmin ücretsiz olarak paylaşıldı.",
+   "body": "Google DeepMind 10 Aralık 2026'da AlphaFold Kinome modelini duyurdu. Model, hücredeki sinyal enzimleri olan kinazların hangi hedef proteinleri fosforile ettiğini tahmin ediyor. Bilinen fosforilasyon bölgelerinin %95'inden fazlasında sorumlu kinaz bilinmiyor.\n\n## Teknik yaklaşım\n\n- Kinaz, hedef proteinin tamamı ve kofaktörler 3B'de tek bir etkileşen yapı olarak modelleniyor; kısa peptit taramalarının kaçırdığı uzak bağlanma bölgeleri de hesaba katılıyor.\n- 372 aktif insan serin/treonin kinazına karşı yapılan testlerde doğru kinaz genellikle ilk 12 aday içinde çıkıyor; peptit taramalarında bu sayı 33.\n- Her tahmin için güven skoru veriliyor; çok düşük güvenli bölgeler için model tahmin yapmaktan kaçınıyor.\n- Yalnızca insan ve fare verisiyle eğitilmesine rağmen fisyon mayasında 109 kinaz arasında doğru kinazı medyan 4. sırada buldu.\n\n## Doğrulama ve erişim\n\nFrancis Crick Enstitüsü ile yapılan deneylerde öngörülen hedeflerin, ilgili kinaz kapatıldığında dakikalar içinde fosfat etiketini kaybettiği görüldü. Altı türe ait 150 milyonu aşkın tahmin, ticari olmayan araştırmalar için AlphaFold Veritabanı'nda ücretsiz olarak sunuluyor."
+  },
+  "en": {
+   "title": "AlphaFold Kinome maps the cell's internal signalling network",
+   "summary": "Google DeepMind's AlphaFold Kinome, built on AlphaFold 3, predicts which kinase adds a phosphate tag to which protein; more than 150 million predictions across six species are freely available.",
+   "body": "Google DeepMind announced AlphaFold Kinome on December 10, 2026. The model predicts which kinases, the cell's signalling enzymes, phosphorylate which target proteins. For more than 95% of known phosphosites, the responsible kinase is unknown.\n\n## Technical approach\n\n- The kinase, the full-length target protein and cofactors are modelled together in 3D, capturing distant docking interactions that short peptide screens miss.\n- Tested against all 372 active human serine/threonine kinases, the true kinase typically ranks in the top 12, versus the top 33 for peptide screens.\n- Each prediction comes with confidence scores, and the model abstains on very low-trust sites.\n- Trained only on human and mouse data, it still placed the true kinase at a median rank of 4 among 109 fission yeast kinases.\n\n## Validation and access\n\nIn experiments with the Francis Crick Institute, predicted targets lost their phosphate tags within minutes when the relevant kinase was switched off. More than 150 million predictions across six species are free for non-commercial research in the AlphaFold Database."
+  }
+ },
+ {
+  "id": "2026-12-15-gemini-4-science",
+  "story_id": "gemini-4-science",
+  "kind": "daily", "is_development": 0,
+  "organization": "Google DeepMind",
+  "published_at": "2026-12-15T10:00:00Z",
+  "primary_url": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/",
+  "tags": ["science", "agents", "research"],
+  "sources": [
+    {"url": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/", "title": "How Gemini 4 is helping scientists accelerate their research", "publisher": "Google", "kind": "primary"}
+  ],
+  "tr": {
+   "title": "Gemini 4 bilim insanlarının elinde: kuantumdan enzim tasarımına",
+   "summary": "Google DeepMind, Gemini ajanlarının Antigravity platformunda kuantum fiziği, protein yapısı tahmini, enzim mühendisliği ve simülasyon yazılımlarında nasıl kullanıldığını örneklerle paylaştı.",
+   "body": "Google DeepMind Bilim ekibi 15 Aralık 2026'da Gemini modellerinin araştırmacılar tarafından Google Antigravity ajan platformunda nasıl kullanıldığını anlatan vaka çalışmalarını yayımladı.\n\n## Öne çıkan sonuçlar\n\n- **Kuantum fiziği:** Stanford'dan Patrick Hayden, Gemini ile ısı kaynaklı gürültüye dayanıklı bir 3B kuantum model ailesi tanımladı; ispat Lean 4 ile biçimsel olarak doğrulandı. Çalışma henüz hakem değerlendirmesinden geçmemiş bir ön baskı.\n- **Protein yapısı:** CASP17'de Gemini ajanlarının AlphaFold için hazırladığı girdilerle 15 hedefte ortalama TM-skoru 0,66'dan 0,84'e çıktı.\n- **Enzim mühendisliği:** Üç reaksiyonda 800'den fazla enzim tasarlanıp laboratuvarda test edildi; Rubisco tasarımlarının yaklaşık üçte biri CO₂'yi doğal enzimden hızlı dönüştürdü (en fazla 1,37 kat).\n- **Simülasyon yazılımı:** En çok atıf alan 10 açık kaynak simülasyon motorunun 9'u hızlandırıldı, 63 pull request birleştirildi; çalışma süreleri ortalamada %54'e kadar kısaldı.\n\n## Erişim\n\nEkim ayında başlayan pilot programa yaklaşık 50 bin başvuru geldi; 100'den fazla ülkeden 10 binin üzerinde akademik ve kâr amacı gütmeyen araştırmacı programa alındı."
+  },
+  "en": {
+   "title": "Gemini 4 in scientists' hands: from quantum physics to enzyme design",
+   "summary": "Google DeepMind shared case studies of Gemini agents in its Antigravity platform helping with quantum physics, protein structure prediction, enzyme engineering and simulation software.",
+   "body": "On December 15, 2026, Google DeepMind's science team published case studies of researchers using Gemini models in Google Antigravity, its agent platform.\n\n## Highlights\n\n- **Quantum physics:** Stanford's Patrick Hayden worked with Gemini to identify a family of 3D quantum models resistant to heat-induced noise; the proof was formally verified in Lean 4. It is a preprint that has not yet been peer reviewed.\n- **Protein structure:** In CASP17, inputs prepared by Gemini agents raised AlphaFold 3's average TM-score across 15 targets from 0.66 to 0.84.\n- **Enzyme engineering:** More than 800 enzymes across three reactions were designed and tested in the lab; about a third of the Rubisco designs converted CO₂ faster than the natural enzyme, by up to 1.37x.\n- **Simulation software:** 9 of the 10 most-cited open-source simulation engines were sped up, with 63 merged pull requests and runs taking up to 54% less time on average.\n\n## Access\n\nA pilot launched in October drew about 50,000 applications and has onboarded more than 10,000 academic and nonprofit researchers from over 100 countries and regions."
+  }
+ },
+ {
+  "id": "2026-12-15-anthropic-independent-evaluators",
+  "story_id": "anthropic-independent-evaluators",
+  "kind": "daily", "is_development": 0,
+  "organization": "Anthropic",
+  "published_at": "2026-12-15T14:00:00Z",
+  "primary_url": "https://www.anthropic.com/news/policy-principles-embedded-evaluators",
+  "tags": ["policy", "safety"],
+  "sources": [
+    {"url": "https://www.anthropic.com/news/policy-principles-embedded-evaluators", "title": "Policy principles for embedding independent evaluators in frontier AI companies", "publisher": "Anthropic", "kind": "primary"}
+  ],
+  "tr": {
+   "title": "Anthropic, öncü yapay zeka şirketlerinin içeriden bağımsız denetimi için yedi ilke önerdi",
+   "summary": "Anthropic, bağımsız değerlendirme kuruluşlarının öncü yapay zeka geliştiricilerini şirket içinden denetlemesini zorunlu kılacak yasalar için yedi ilke yayımladı ve bu yasaların 2027'de çıkarılmasını istedi.",
+   "body": "Anthropic 15 Aralık 2026'da, bağımsız doğrulama kuruluşlarının (IVO) öncü yapay zeka şirketlerini içeriden değerlendirmesi için yasal çerçeve önerisini paylaştı. Şirket, METR'den bir ekibi kendi bünyesine yerleştirdiğini ve bu uygulamanın sektör genelinde zorunlu olması gerektiğini söylüyor.\n\n## Kapsam\n\nYasaların belirli gelir ya da harcama eşiklerini aşan geliştiricileri ve 10²⁵ FLOP üzerinde eğitilen modelleri kapsaması öneriliyor.\n\n## Yedi ilke kısaca\n\n1. Tanımlı felaket risklerine odaklanmak: kontrol kaybı, otomatik yapay zeka Ar-Ge'si, biyolojik silahlar, saldırgan siber operasyonlar ve model ağırlıklarının güvenliği.\n2. Şirketlerin kendi güvenlik politikalarına uyup uymadığını incelemek ve bağımsız risk değerlendirmesi yapmak.\n3. Tavsiyeler bağlayıcı olmasa da sorun çözülmezse hükümetlerin para cezası ya da kısıtlama yoluna gidebilmesi.\n4. Değerlendiricilere iç güvenlik ekiplerine yakın erişim: iç modeller, işlem gücü, belgeler ve çalışanlarla görüşme imkânı.\n5. Olumsuz bulgular dahil, şirket kontrolü olmadan yayımlanan raporlar.\n6. Ortak fon gibi yollarla bağımsızlığın korunması.\n7. Lisanslama, hibe ve eğitimle bu alanın büyütülmesi.\n\nAnthropic, hangi risk düzeyinin hangi hükümet müdahalesini gerektireceği gibi soruların hâlâ açık olduğunu da belirtiyor."
+  },
+  "en": {
+   "title": "Anthropic proposes seven principles for embedding independent evaluators in frontier AI labs",
+   "summary": "Anthropic published seven principles for laws that would require independent evaluation organizations to assess frontier AI developers from the inside, and urged lawmakers to pass them in 2027.",
+   "body": "On December 15, 2026, Anthropic shared a proposed legal framework for independent verification organizations (IVOs) to evaluate frontier AI companies from within. The company says it has embedded a team from METR and believes the practice should be required industry-wide.\n\n## Scope\n\nThe laws would cover developers above set AI revenue or spending thresholds, and models trained with more than 10²⁵ FLOPs.\n\n## The seven principles in brief\n\n1. Focus on defined catastrophic risks: loss of control, automated AI R&D, biological weapons, offensive cyber operations and model-weight security.\n2. Check whether developers follow their own safety policies and reach independent risk conclusions.\n3. Recommendations are not binding, but governments could seek fines or restrictions if problems are not fixed.\n4. Give evaluators access close to internal safety staff: internal models, compute, documents and the chance to talk to employees.\n5. Publish reports, including unfavourable findings, without developer editorial control.\n6. Protect independence, for example through a pooled fund.\n7. Grow the field through licensing, grants and training.\n\nAnthropic notes open questions remain, such as which risk levels should trigger which government actions."
+  }
+ },
+ {
+  "id": "2026-12-15-anthropic-deceptive-recruitment",
+  "story_id": "anthropic-deceptive-recruitment",
+  "kind": "daily", "is_development": 0,
+  "organization": "Anthropic",
+  "published_at": "2026-12-15T16:00:00Z",
+  "primary_url": "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia",
+  "tags": ["safety", "policy"],
+  "sources": [
+    {"url": "https://www.anthropic.com/news/disrupting-deceptive-recruitment-russia", "title": "Disrupting the use of Claude in a deceptive recruitment operation for Russia's war in Ukraine", "publisher": "Anthropic", "kind": "primary"}
+  ],
+  "tr": {
+   "title": "Anthropic, Claude'un aldatıcı bir savaş için asker toplama operasyonunda kullanılmasını engelledi",
+   "summary": "Anthropic, OpenAI ve Meta, düşük gelirli ülkelerdeki iş arayanları sivil iş vaadiyle Rusya'nın Ukrayna'daki savaşına yönlendiren bir ağı tespit edip durdurdu; Anthropic, Claude'un operasyonun arka ofisi olarak kullanıldığını açıkladı.",
+   "body": "Anthropic 15 Aralık 2026'da yayımladığı raporda, Moskova merkezli bir yazılım şirketi görünümündeki bir yapının yürüttüğü aldatıcı asker toplama operasyonunu anlattı. Anthropic, OpenAI ve Meta operasyonun farklı parçalarını ayrı ayrı tespit etti.\n\n## Operasyon nasıl işliyordu?\n\n- Zimbabve, Kongo DC, Ekvador gibi ülkelerdeki iş arayanlara şoförlük, teknisyenlik gibi sivil işler vaat edildi; kayıtlara göre asıl amaç cepheye göndermekti.\n- En az dokuz ülkede sosyal medya reklamları ve insan gibi davranan bir sohbet botu kullanıldı.\n- Adaylardan resmi mağaza dışından bir uygulama kurmaları istendi; Anthropic'in analizine göre uygulama konum takibi, arama ve mesaj okuma gibi gözetim özellikleri taşıyordu.\n\n## Claude nasıl kötüye kullanıldı?\n\nClaude; CRM ve uygulama geliştirme, çok dilli işe alım metinleri, raporlar ve seyahat planları gibi işlerde kullanıldı. Sahte banka belgesi üretme gibi bazı istekleri reddetti. Anthropic'e göre tek tek bakıldığında isteklerin çoğu sıradan görünüyordu; zararlı amaç ancak bütün tablo görülünce ortaya çıktı.\n\n## Alınan önlemler\n\nHesaplar kapatıldı, göstergeler diğer platformlar ve yetkililerle paylaşıldı, uygulamayı tespit etmek için bir YARA kuralı yayımlandı ve aldatıcı işe alım için ayrı bir tespit süreci kuruldu."
+  },
+  "en": {
+   "title": "Anthropic disrupts use of Claude in a deceptive military recruitment operation",
+   "summary": "Anthropic, OpenAI and Meta detected and disrupted a network that lured job seekers in low-income countries with civilian job offers into Russia's war in Ukraine; Anthropic says Claude was used as the operation's back office.",
+   "body": "In a report published on December 15, 2026, Anthropic described a deceptive recruitment operation run through what investigators concluded was a front company in Moscow. Anthropic, OpenAI and Meta each detected different parts of it.\n\n## How the operation worked\n\n- Job seekers in countries such as Zimbabwe, the DR Congo and Ecuador were offered civilian roles like driver or technician; records indicate they were meant to be sent to combat.\n- Social media ads in at least nine countries and a bot posing as a human recruiter were used.\n- Recruits were told to install an app from outside the official store; Anthropic's analysis found surveillance features such as location tracking and reading calls and messages.\n\n## How Claude was misused\n\nClaude was used for building a CRM and the app, writing multilingual recruitment scripts, reports and travel plans. It refused some requests, such as falsifying a bank statement. Anthropic says most individual requests looked routine, and the harmful purpose only became clear when viewed as a whole.\n\n## Response\n\nAccounts were banned, indicators were shared with other platforms and authorities, a YARA rule to detect the app was published, and a dedicated detection process for deceptive recruitment was created."
+  }
+ }
+]
