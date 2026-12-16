@@ -1,26 +1,111 @@
 # Editorial routine (daily digest + breaking news)
 
-The site never copies text or images. Every article is written fresh, in Turkish and English, from official sources.
+The site never copies text or images. Every article is written fresh, in **Turkish, English and German** (`tr`, `en`, `de`), from official sources.
+Most readers are software developers: favour developer stories (see "For developers" below).
+
+## How much to publish (no news dump)
+
+The routine runs every 12 hours (08:33 and 20:33 Istanbul). Per run:
+- At most **8 new articles**, and at most **2 from the same organisation**.
+- Aim for variety across the run: frontier labs, research and universities, **open-source AI**, developer tools, policy. Skip a story rather than publish a weak one.
+- Open-source releases (GitHub release feeds) only for a major or notable minor version with a real change (new model support, big speed-up, breaking change). Never for patch releases, release candidates or nightly builds.
+- `feed_items` is an inbox, not a to-do list: mark everything you don't write up as `ignored`.
 
 ## Allowed sources
 
 First-party only: company blogs and newsrooms (Anthropic, OpenAI, Google / Google DeepMind / Google Research, Meta AI, Microsoft Research, NVIDIA, Hugging Face, Mistral, AWS, Cloudflare...), university and lab sites (MIT, Stanford, Berkeley BAIR, CMU...), papers (arXiv, journal pages), official docs, changelogs and release notes, official government pages for policy news.
+Open-source AI (first-party only): official project blogs and release pages, e.g. Hugging Face, PyTorch, Qwen, LangChain, Ollama, vLLM, llama.cpp, Transformers, Meta Llama, Mistral, Ai2, DeepSeek GitHub organisations, and model cards on huggingface.co published by the model's own organisation.
 Not allowed as a source: news aggregators, social media posts, third-party blogs, press-release reposts.
 
 ## Steps for each run
 
 1. Candidates: read `feed_items` where `status = 'new'` (breaking inbox), then check official newsrooms without feeds (anthropic.com/news, ai.meta.com/blog, mistral.ai/news).
-2. Dedup check for each candidate:
-   - `SELECT id FROM articles WHERE primary_url = ?` -> exists: skip, mark feed item `used`.
-   - `SELECT a.id, a.story_id, i.title FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = 'en' WHERE a.published_at >= date('now','-30 day') ORDER BY a.published_at DESC` -> if it is the same event as an existing article from another official page, add that page as an extra `sources` row of the existing article instead of a new article.
+2. Dedup check for each candidate. The dedup state lives in D1, nowhere else.
+   - Fast path, no API token needed: `GET https://ai.senel.tr/api/recent?days=30` (max 90, at most 400 items, never cached) returns `id`, `story_id`, `primary_url`, `is_development`, `published_at`, `organization`, `langs` and `title_en` for recent articles. Compare candidates against it once per run.
+   - To look further back for a topic: `GET https://ai.senel.tr/api/search?q=<words>&lang=en` (full-text, BM25-ranked).
+   - Exact check before insert: `SELECT id FROM articles WHERE primary_url = ?` -> exists: skip, mark feed item `used`.
+   - Same event as an existing article but from another official page: add that page as an extra `sources` row of the existing article instead of a new article.
    - If it is a genuinely new development of an existing story (new release, new numbers, a decision, a correction), insert a new article with the same `story_id` and `is_development = 1`.
 3. Read the official page itself. Write:
    - `title` (<= 110 chars), `summary` (1-3 sentences), `body` (light markdown: paragraphs, `## ` headings, `- ` lists, `**bold**`, `` `code` ``). Own words, no copied sentences, quotes of at most a few words, numbers exactly as the source gives them, the source's claims attributed to it.
-   - Same content in `tr` and `en`.
+   - Same content in `tr`, `en` and `de` (three `article_i18n` rows). German: natural, formal-neutral ("Sie" is not needed in news text), own words, not a word-by-word translation.
    - 1-3 tags from the `tags` table; the first one drives the cover.
    - `kind = 'breaking'` only for major releases, security incidents or policy decisions announced in the last 24 hours.
-4. Insert (one transaction via the D1 query API, all values as bound parameters): `stories` (INSERT OR IGNORE), `articles`, `article_i18n` x2, `article_tags`, `sources` (primary first). Then mark the feed item `used` with `article_id`, or `ignored` if not relevant to AI.
-5. Read the article back from D1 and check both languages and all sources are there.
+4. Insert (one transaction via the D1 query API, all values as bound parameters): `stories` (INSERT OR IGNORE), `articles`, `article_i18n` x3 (tr, en, de), `article_tags`, `sources` (primary first). Then mark the feed item `used` with `article_id`, or `ignored` if not relevant to AI.
+5. Read the article back from D1 and check all three languages and all sources are there.
+   Search needs no extra step: triggers on `article_i18n` keep the `search_fts` index in sync (see "Search index").
 6. Notify: post the day's list (title + site link) in the main chat; for `breaking`, post right away.
 
 Slug/id format: `yyyy-mm-dd-short-english-words` (lowercase, a-z 0-9 and hyphens). `story_id`: short stable name, e.g. `openai-gpt-6`.
+
+## For developers
+
+The section `/tr/yazilimcilar`, `/en/developers`, `/de/entwickler` lists articles tagged **`developer`**.
+
+- Tag `developer` (as the 2nd or 3rd tag, keep the topic tag first) when a story matters to people who build software: agentic coding tools (Claude Code, Codex, Copilot, Cursor...), SDK and API changes (new endpoints, pricing, rate limits, deprecations), what a new model means for developers (context size, tool use, price per token, availability in the API), and open-source developer tooling (frameworks, inference servers, eval tools).
+- Within the per-run cap, prefer developer stories over general business news.
+- Every `developer` article ends with a short section in each language: `## Yazılımcılar için ne anlama geliyor` / `## What this means for developers` / `## Was das für Entwickler bedeutet`: 2-4 sentences or bullets on what changes in practice (what to try, migrate, watch out for). Facts only from the official source; mark your own advice as advice.
+
+## Featured (home page slider)
+
+The slider shows articles with `featured_until` in the future, ordered by `featured_rank` (higher first), then newest first.
+While featured, an article is left out of the date-ordered list below the slider; when `featured_until` passes it returns to the list at its date.
+
+- Feature only critical stories: a major model release, a security incident, a policy decision, a result many readers will care about. Usually 0-2 per run; at most **5 featured at the same time**.
+- Set it in the same transaction as the insert:
+  `UPDATE articles SET featured_until = strftime('%Y-%m-%dT%H:%M:%SZ','now','+48 hours'), featured_rank = ? WHERE id = ?`
+- Duration: `+48 hours` by default, `+72 hours` for `kind = 'breaking'`.
+- `featured_rank`: 100 = breaking, 50 = major, 10 = notable.
+- If 5 are already featured, end the lowest-ranked one first: `UPDATE articles SET featured_until = NULL WHERE id = ?`.
+
+## Sources: language
+
+`sources.lang` is the language of the source's title (`'en'` default; set `'tr'`, `'de'`... when the page is in another language). It lets screen readers and read-aloud pronounce the title correctly.
+
+## Images and figures
+
+Default is **no image**: every article already gets a generated cover. Add a figure only if it helps understanding (a chart, a diagram, a results table) **and** reuse is clearly allowed:
+
+- Allowed: an explicit open licence on the image or its page (e.g. CC BY 4.0 / CC BY-SA on an arXiv paper, a university news page or a government page; public domain), an official press or media kit, or terms that explicitly allow reuse with credit.
+- Not allowed: anything without such a grant. Most company blogs (including Anthropic, OpenAI and Google blog images) do not grant reuse in their terms unless a press kit says so: **link to the page instead**. CC BY-NC / ND images only if shown unchanged on this non-commercial site, and note the licence exactly. If unsure, don't embed.
+- Never: logos used as decoration, photos of people, screenshots of paywalled content, images with no visible source.
+
+Storing (no hotlinking): download the original once, resize so the longest side is at most 1600 px, save as PNG (charts) or WebP/JPEG (photos), **at most 1 MB**. Then, in one transaction:
+1. `INSERT INTO media (id, content_type, data_b64, width, height) VALUES (?, ?, ?, ?, ?)` with id `<article-id>-fig<N>` and the bytes as base64.
+2. `INSERT INTO article_images (article_id, position, media_id, alt_tr, alt_en, alt_de, caption_tr, caption_en, caption_de, credit, license, license_url, source_url) VALUES (...)`.
+3. Put the figure in all three bodies (`tr`, `en`, `de`) as a line of its own: `[[fig:N]]`.
+
+The site serves it from `/media/<id>` and shows under it the caption, the credit, the licence (linked to `license_url`) and a link to `source_url`.
+
+Alt text and captions (accessibility, required in all three languages):
+- `alt_tr` / `alt_en` / `alt_de`: what the image shows and its main takeaway, in 1-2 sentences, written for someone who cannot see it. For a chart: what is compared, the axes and the key numbers ("Bar chart: model X solves 62% of tasks, model Y 48%"). No "image of", no file names, no copied caption text.
+- `caption_tr` / `caption_en` / `caption_de`: one short sentence in your own words on why the figure matters.
+- `credit`: authors / organisation and the figure number, e.g. `Figure 3, Lee et al. (2026), arXiv:2612.01234`.
+- Read-aloud reads each figure as "Görsel: <alt>. <caption>" (TR) / "Image: <alt>. <caption>" (EN) / "Bild: <alt>. <caption>" (DE), so both must read well aloud: no symbols, no markdown, numbers written as digits.
+
+## Ratings page
+
+`/tr/siralama`, `/en/ratings` and `/de/rangliste` are filled automatically by the Worker every 12 hours from the LMArena leaderboard dataset on Hugging Face (CC BY 4.0). The routine does not write to `ratings`. Other leaderboards (Artificial Analysis, SWE-bench, Epoch AI, OpenRouter, LiveBench) are only linked; do not copy their data.
+
+## Accessibility checklist for every article
+
+- All three languages present; titles and summaries read well aloud.
+- Headings in the body start at `## ` (the page title is the only H1).
+- Link text says where it goes (no "here", "click").
+- Every figure has `alt_tr`, `alt_en`, `alt_de`, `caption_tr`, `caption_en`, `caption_de`, `credit`, `license`, `license_url`, `source_url`.
+
+## Tags
+
+Use only slugs from the `tags` table. Each tag has `name_tr`, `name_en`, `name_de`. A new tag needs all three names (`INSERT INTO tags (slug, name_tr, name_en, name_de) VALUES (...)`).
+
+## Search index
+
+`search_fts` (SQLite FTS5, `unicode61 remove_diacritics 2`, with ı/İ -> i and ß -> ss folded) is filled **only by triggers** on `article_i18n` (insert, update, delete). Never write to `search_fts` directly; just write `article_i18n`. To rebuild after a manual fix, run the backfill at the end of `migrations/0004_search.sql`.
+
+## SEO notes
+
+Titles <= 110 characters and summaries of 1-3 sentences become the page title and meta description in each language, so make them specific and self-contained. The Worker builds canonical URLs, hreflang, Open Graph, JSON-LD `NewsArticle` (with sources as `citation`) and per-language sitemaps from the row data; nothing to add by hand.
+
+## Caching (what to expect after an insert)
+
+Pages are cached per Cloudflare data centre: home, tag and section lists for up to 5 minutes, articles for 30 minutes, search for 1 minute. A new article appears in lists within about 5 minutes; no purge is needed.

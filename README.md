@@ -1,6 +1,8 @@
 # AI Haber · ai.senel.tr
 
-Official-source AI news in Turkish and English, on Cloudflare's free tier only.
+Official-source AI news in Turkish, English and German, on Cloudflare's free tier only.
+
+Agents and new contributors: start with [CLAUDE.md](CLAUDE.md) (architecture, schema, deploy, limits) and [docs/STATE.md](docs/STATE.md).
 
 ## Architecture
 
@@ -8,16 +10,17 @@ Official-source AI news in Turkish and English, on Cloudflare's free tier only.
 |---|---|---|
 | `src/worker.js` | One Worker: server-rendered dark site, RSS, JSON API, SVG covers | 100k requests/day, 10 ms CPU |
 | `public/` | CSS, read-aloud JS (Web Speech API), favicon | static assets are free |
-| D1 `ai-news` | stories, articles, TR/EN text, tags, sources, feed inbox | 5M rows read / 100k written per day, 5 GB |
+| D1 `ai-news` | stories, articles, TR/EN/DE text, tags, sources, feed inbox, FTS5 search | 5M rows read / 100k written per day, 500 MB per database |
 | Cron `*/15 * * * *` | polls official RSS/Atom feeds (4 per run) into `feed_items` | 5 cron triggers per account |
 | Claude routine | reads official sources, writes TR+EN in its own words, inserts rows, notifies | no Cloudflare cost |
 
-No R2, no Workers AI, no paid plan, no payment method.
+No R2, no Workers AI, no Vectorize, no paid plan, no payment method.
 
 ## Routes
 
-- `/tr/`, `/en/` home; `/{lang}/tag/{slug}`; `/{lang}/a/{slug}` article
-- `/tr/hakkinda`, `/en/about`; `/{lang}/rss.xml`; `/api/articles?lang=tr&limit=20&tag=safety`
+- `/tr/`, `/en/`, `/de/` home; `/{lang}/tag/{slug}`; `/{lang}/a/{slug}` article
+- about, ratings, developers, search under localized slugs (see CLAUDE.md); `/{lang}/rss.xml`; sitemaps
+- `/api/articles?lang=tr&limit=20&tag=safety`, `/api/search?q=&lang=`, `/api/recent?days=30`
 - `/cover/{id}.svg` generated cover (deterministic per article and primary tag)
 
 ## Dedup rules
@@ -32,5 +35,6 @@ No R2, no Workers AI, no paid plan, no payment method.
 npx wrangler d1 migrations apply ai-news --local
 python3 scripts/json_to_sql.py data/seed-2026-12-16.json > /tmp/seed.sql
 npx wrangler d1 execute ai-news --local --file /tmp/seed.sql
+npx wrangler d1 execute ai-news --local --file data/backfill-de.sql
 npx wrangler dev --local
 ```

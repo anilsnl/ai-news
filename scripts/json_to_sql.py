@@ -17,7 +17,9 @@ def main(path):
         out.append(f"INSERT OR IGNORE INTO stories (id) VALUES ({q(a['story_id'])});")
         out.append("INSERT OR IGNORE INTO articles (id, slug, story_id, kind, is_development, primary_url, organization, published_at) VALUES ("
                    + ", ".join(q(x) for x in [a['id'], a['id'], a['story_id'], a['kind'], a['is_development'], a['primary_url'], a['organization'], a['published_at']]) + ");")
-        for lang in ('tr', 'en'):
+        for lang in ('tr', 'en', 'de'):
+            if lang not in a:
+                continue
             t = a[lang]
             out.append("INSERT OR REPLACE INTO article_i18n (article_id, lang, title, summary, body) VALUES ("
                        + ", ".join(q(x) for x in [a['id'], lang, t['title'], t['summary'], t['body']]) + ");")

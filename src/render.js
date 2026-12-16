@@ -1,4 +1,7 @@
-import { T } from './i18n.js';
+import { T, LANGS, LANG_META, SLUGS, tagName } from './i18n.js';
+
+// Per-language field of a row, e.g. pick(img, 'alt', 'de') reads alt_de and falls back to alt_en.
+const pick = (row, field, lang) => row[`${field}_${lang}`] || row[`${field}_en`] || row[`${field}_tr`] || '';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -10,7 +13,22 @@ function inline(s) {
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" rel="noopener nofollow" target="_blank">$1</a>');
 }
-export function md(text) {
+// A figure is placed in an article body as a line of its own: [[fig:1]] (see docs/EDITORIAL.md).
+const FIG_LINE = /^\s*\[\[fig:(\d+)\]\]\s*$/;
+
+export function figure(img, lang) {
+  const t = T[lang];
+  const alt = pick(img, 'alt', lang);
+  const cap = pick(img, 'caption', lang);
+  return `<figure class="fig">
+  <img src="/media/${esc(img.media_id)}" alt="${esc(alt)}" width="${Number(img.width) || 1200}" height="${Number(img.height) || 675}" loading="lazy" decoding="async">
+  <figcaption><span class="fig-cap">${esc(cap)}</span>
+    <span class="fig-credit">${esc(t.imageCredit)}: <span lang="en">${esc(img.credit)}</span> · <a href="${esc(img.license_url)}" rel="noopener license" target="_blank">${esc(img.license)}</a> · <a href="${esc(img.source_url)}" rel="noopener" target="_blank">${esc(t.imageSource)}</a></span>
+  </figcaption>
+</figure>`;
+}
+
+export function md(text, figs = null, lang = 'tr') {
   const out = [];
   let list = null;
   const flush = () => { if (list) { out.push(`<${list.t}>${list.items.map((i) => `<li>${inline(i)}</li>`).join('')}</${list.t}>`); list = null; } };
@@ -24,8 +42,14 @@ export function md(text) {
         list.items.push((ul || ol)[1]);
       } else {
         flush();
+        const fm = line.match(FIG_LINE);
+        if (fm) {
+          const img = figs && figs.get(Number(fm[1]));
+          if (img) out.push(figure(img, lang));
+          continue;
+        }
         const h = line.match(/^(#{2,3})\s+(.*)$/);
-        if (h) out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`);
+        if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
         else if (line.trim()) out.push(`<p>${inline(line)}</p>`);
       }
     }
@@ -34,7 +58,23 @@ export function md(text) {
   return out.join('\n');
 }
 
+// Text for read-aloud: figures are read as "Image: <alt>. <caption>." in the page language.
+export function speakable(text, figs, lang) {
+  const t = T[lang];
+  const withFigs = String(text || '').split('\n').map((line) => {
+    const fm = line.match(FIG_LINE);
+    if (!fm) return line;
+    const img = figs && figs.get(Number(fm[1]));
+    if (!img) return '';
+    const alt = pick(img, 'alt', lang);
+    const cap = pick(img, 'caption', lang);
+    return `${t.imageSpoken}: ${alt}. ${cap}`;
+  }).join('\n');
+  return plain(withFigs);
+}
+
 export const plain = (s) => String(s || '')
+  .replace(/\[\[fig:\d+\]\]/g, '')
   .replace(/\(https?:[^)]+\)/g, '')
   .replace(/^\s*(?:[-*]|\d+\.)\s+/gm, '')
   .replace(/[`*#>\[\]]/g, '')
@@ -46,21 +86,108 @@ export const plain = (s) => String(s || '')
 export function fmtDate(iso, lang) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
+  return d.toLocaleDateString((LANG_META[lang] || LANG_META.en).locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
 }
 
 const speaker = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>`;
 
 export function ttsButton(lang, text, label, extraClass = '') {
   const t = T[lang];
-  return `<button class="tts ${extraClass}" type="button" data-tts="${esc(text)}" data-lang="${lang === 'tr' ? 'tr-TR' : 'en-US'}" data-label="${esc(label)}" data-stop="${esc(t.stop)}" aria-label="${esc(label)}" hidden>${speaker}<span>${esc(label)}</span></button>`;
+  return `<button class="tts ${extraClass}" type="button" data-tts="${esc(text)}" data-lang="${(LANG_META[lang] || LANG_META.en).voice}" data-label="${esc(label)}" data-stop="${esc(t.stop)}" aria-label="${esc(label)}" hidden>${speaker}<span>${esc(label)}</span></button>`;
 }
 
-export function layout({ lang, title, description, path, body, env, canonical, altPath }) {
+// Small original flag drawings for the language switcher (always shown next to the language name).
+const FLAGS = {
+  tr: '<svg class="flag" viewBox="0 0 30 20" width="20" height="14" aria-hidden="true" focusable="false"><rect width="30" height="20" fill="#e30a17"/><circle cx="11.2" cy="10" r="5" fill="#fff"/><circle cx="12.5" cy="10" r="4" fill="#e30a17"/><polygon fill="#fff" points="14.60,10.00 16.33,9.44 16.33,7.62 17.40,9.09 19.12,8.53 18.05,10.00 19.12,11.47 17.40,10.91 16.33,12.38 16.33,10.56"/></svg>',
+  gb: '<svg class="flag" viewBox="0 0 60 40" width="20" height="14" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#012169"/><path d="M0,0 60,40M60,0 0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 60,40M60,0 0,40" stroke="#c8102e" stroke-width="3"/><path d="M30,0v40M0,20h60" stroke="#fff" stroke-width="12"/><path d="M30,0v40M0,20h60" stroke="#c8102e" stroke-width="7"/></svg>',
+  de: '<svg class="flag" viewBox="0 0 5 3" width="20" height="14" aria-hidden="true" focusable="false"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>',
+};
+export const flag = (lang) => FLAGS[(LANG_META[lang] || {}).flag] || '';
+
+const icon = {
+  pause: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect fill="currentColor" x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"/></svg>',
+  share: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+  link: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+};
+
+/**
+ * Share block: the native share sheet and copy-link buttons appear only when the browser supports them (app.js);
+ * the plain share links work everywhere. No third-party scripts, no tracking parameters.
+ */
+export function shareBlock(lang, url, title) {
   const t = T[lang];
-  const other = lang === 'tr' ? 'en' : 'tr';
+  const u = encodeURIComponent(url);
+  const tt = encodeURIComponent(title);
+  const targets = [
+    ['X', `https://x.com/intent/post?text=${tt}&url=${u}`],
+    ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+    ['WhatsApp', `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`],
+    ['Telegram', `https://t.me/share/url?url=${u}&text=${tt}`],
+  ];
+  const links = targets.map(([name, href]) => `<a class="chip share-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer"><span class="sr-only">${esc(t.shareOn)} </span>${esc(name)}<span class="sr-only"> (${esc(t.newTab)})</span></a>`).join('');
+  const mail = `<a class="chip share-link" href="mailto:?subject=${tt}&amp;body=${encodeURIComponent(`${title}\n\n${url}`)}">${esc(t.email)}</a>`;
+  return `<section class="share" aria-labelledby="share-h">
+  <h2 id="share-h">${esc(t.share)}</h2>
+  <div class="share-row">
+    <button type="button" class="chip share-native" data-url="${esc(url)}" data-title="${esc(title)}" hidden>${icon.share}<span>${esc(t.shareNative)}</span></button>
+    <button type="button" class="chip share-copy" data-url="${esc(url)}" data-done="${esc(t.copied)}" hidden>${icon.link}<span>${esc(t.copyLink)}</span></button>
+    ${links}${mail}
+  </div>
+  <p class="share-status sr-only" role="status" aria-live="polite"></p>
+</section>`;
+}
+
+/** Search form, used on the search page. */
+export function searchForm(lang, q = '', tags = [], tag = '') {
+  const t = T[lang];
+  const opts = tags.map((g) => `<option value="${esc(g.slug)}"${g.slug === tag ? ' selected' : ''}>${esc(tagName(g, lang))}</option>`).join('');
+  return `<form class="search-form glass" role="search" method="get" action="/${lang}/${SLUGS.search[lang]}">
+  <label class="sf-q" for="sq"><span>${esc(t.searchLabel)}</span>
+    <input id="sq" type="search" name="q" value="${esc(q)}" maxlength="120" autocomplete="off" enterkeyhint="search" aria-describedby="sq-hint"${q ? '' : ' autofocus'}></label>
+  <label class="sf-tag" for="stag"><span>${esc(t.tagFilter)}</span>
+    <select id="stag" name="tag"><option value="">${esc(t.anyTag)}</option>${opts}</select></label>
+  <button type="submit" class="btn">${icon.search}<span>${esc(t.searchButton)}</span></button>
+  <p id="sq-hint" class="sf-hint">${esc(t.searchHint)}</p>
+</form>`;
+}
+
+// JSON-LD is a data block, not a script, so the strict CSP does not apply to it. Escape "<" so text can never close the tag.
+const ldJson = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
+
+/**
+ * Page shell.
+ * alts: { tr: '/tr/…', en: '/en/…', de: '/de/…' } for the same page in each language that exists (drives hreflang and the switcher).
+ * og: { type: 'article'|'website', image, published, modified, section, tags }
+ * jsonld: object or array of schema.org objects. noindex: true for 404s.
+ */
+// Cloudflare Web Analytics (cookieless, no personal data). The token is public by design; set it as the
+// plain-text var CF_BEACON_TOKEN. Without it no beacon is rendered (local dev, tests).
+function beacon(env) {
+  const tok = env && env.CF_BEACON_TOKEN;
+  if (!tok || !/^[a-f0-9]{32}$/.test(tok)) return '';
+  return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${tok}"}'></script>`;
+}
+
+export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false }) {
+  const t = T[lang];
   const site = env.SITE_NAME || 'AI Haber';
   const base = env.SITE_URL || '';
+  const meta = LANG_META[lang];
+  const fullTitle = title ? `${title} · ${site}` : `${site} · ${t.tagline}`;
+  const desc = description || t.tagline;
+  const canon = base + (canonical || path);
+  const image = og.image || `${base}/og.png`;
+  const hreflang = Object.entries(alts).map(([l, p]) => `<link rel="alternate" hreflang="${l}" href="${esc(base + p)}">`).join('\n')
+    + (alts.en || alts.tr ? `\n<link rel="alternate" hreflang="x-default" href="${esc(base + (alts.en || alts.tr))}">` : '');
+  const ogLocales = Object.keys(alts).filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${LANG_META[l].og}">`).join('');
+  const switcher = `<details class="langsw">
+        <summary><span class="sr-only">${esc(t.language)}: </span>${flag(lang)}<span class="langsw-name">${esc(meta.name)}</span><span class="langsw-short" aria-hidden="true">${meta.short}</span></summary>
+        <ul class="glass">${LANGS.map((l) => `<li><a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${flag(l)}<span>${esc(LANG_META[l].name)}</span></a></li>`).join('')}</ul>
+      </details>`;
+  const navLink = (key, label) => `<a href="/${lang}/${SLUGS[key][lang]}"${path.startsWith(`/${lang}/${SLUGS[key][lang]}`) ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -68,44 +195,80 @@ export function layout({ lang, title, description, path, body, env, canonical, a
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0c11">
-<title>${esc(title ? `${title} · ${site}` : `${site} · ${t.tagline}`)}</title>
-<meta name="description" content="${esc(description || t.tagline)}">
-<link rel="canonical" href="${esc(base + (canonical || path))}">
-${altPath ? `<link rel="alternate" hreflang="${other}" href="${esc(base + altPath)}">` : ''}
+<title>${esc(fullTitle)}</title>
+<meta name="description" content="${esc(desc)}">
+${noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
+<link rel="canonical" href="${esc(canon)}">
+${hreflang}
 <link rel="alternate" type="application/rss+xml" title="${esc(site)} (${lang})" href="/${lang}/rss.xml">
+<meta property="og:site_name" content="${esc(site)}">
+<meta property="og:locale" content="${meta.og}">${ogLocales}
+<meta property="og:type" content="${og.type || 'website'}">
 <meta property="og:title" content="${esc(title || site)}">
-<meta property="og:description" content="${esc(description || t.tagline)}">
-<meta property="og:type" content="website">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(canon)}">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(site)}">
+${og.published ? `<meta property="article:published_time" content="${esc(og.published)}">` : ''}
+${og.modified ? `<meta property="article:modified_time" content="${esc(og.modified)}">` : ''}
+${og.section ? `<meta property="article:section" content="${esc(og.section)}">` : ''}
+${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`).join('')}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title || site)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(image)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css?v=1">
-<script src="/app.js?v=1" defer></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="${esc(site)}">
+<link rel="stylesheet" href="/styles.css?v=3">
+<script src="/app.js?v=3" defer></script>${beacon(env)}
+${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body>
+<a class="skip" href="#main">${esc(t.skip)}</a>
+<div class="bg" aria-hidden="true"></div>
 <header class="top">
-  <div class="wrap top-in">
-    <a class="brand" href="/${lang}/"><span class="logo" aria-hidden="true"></span><span>${esc(site)}</span></a>
-    <nav class="nav">
-      <a href="/${lang}/${t.aboutSlug}">${esc(t.about)}</a>
-      <a class="lang" href="${esc(altPath || `/${other}/`)}" hreflang="${other}">${esc(t.switchLang)}</a>
+  <div class="wrap top-in glass">
+    <a class="brand" href="/${lang}/"><span class="logo" aria-hidden="true"></span><span class="brand-name">${esc(site)}</span></a>
+    <nav class="nav" aria-label="${esc(t.menu)}">
+      ${navLink('dev', t.dev)}
+      ${navLink('ratings', t.ratings)}
+      ${navLink('about', t.about)}
     </nav>
+    <div class="top-tools">
+      <a class="nav-search" href="/${lang}/${SLUGS.search[lang]}"${path.startsWith(`/${lang}/${SLUGS.search[lang]}`) ? ' aria-current="page"' : ''}>${icon.search}<span class="nav-search-t">${esc(t.search)}</span></a>
+      ${switcher}
+    </div>
   </div>
 </header>
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 ${body}
 </main>
 <footer class="foot">
   <div class="wrap foot-in">
     <span>${esc(site)} · ${esc(t.tagline)}</span>
-    <span><a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/${lang}/${t.aboutSlug}">${esc(t.about)}</a></span>
+    <span><a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/${lang}/${SLUGS.about[lang]}">${esc(t.about)}</a> · <a href="/sitemap.xml">Sitemap</a></span>
   </div>
 </footer>
+<div class="player glass" role="region" aria-label="${esc(t.player)}" hidden>
+  <span class="player-status" aria-live="polite"></span>
+  <button type="button" class="pl-btn pl-toggle" data-pause="${esc(t.readPause)}" data-resume="${esc(t.readResume)}" data-reading-text="${esc(t.reading)}" data-paused-text="${esc(t.paused)}" aria-label="${esc(t.readPause)}">${icon.pause.replace('<svg', '<svg class="i-pause"')}${icon.play.replace('<svg', '<svg class="i-play"')}</button>
+  <button type="button" class="pl-btn pl-stop" aria-label="${esc(t.readStop)}" title="${esc(t.readStop)}">${icon.stop}</button>
+  <label class="pl-speed"><span>${esc(t.speed)}</span><select>${[0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r.toLocaleString(meta.locale)}×</option>`).join('')}</select></label>
+</div>
 </body>
 </html>`;
 }
 
-export function card(a, lang, featured = false) {
+export function card(a, lang, featured = false, h = 'h2') {
   const t = T[lang];
-  const tagChips = (a.tags || []).slice(0, 3).map((g) => `<a class="chip" href="/${lang}/tag/${esc(g.slug)}">${esc(lang === 'tr' ? g.name_tr : g.name_en)}</a>`).join('');
+  const tagChips = (a.tags || []).slice(0, 3).map((g) => `<a class="chip" href="/${lang}/tag/${esc(g.slug)}">${esc(tagName(g, lang))}</a>`).join('');
   return `<article class="card${featured ? ' featured' : ''}">
   <a class="cover" href="/${lang}/a/${esc(a.slug)}" tabindex="-1" aria-hidden="true"><img src="/cover/${esc(a.id)}.svg" alt="" loading="${featured ? 'eager' : 'lazy'}" width="1200" height="630"></a>
   <div class="card-body">
@@ -114,7 +277,7 @@ export function card(a, lang, featured = false) {
       ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
       <span class="org">${esc(a.organization)}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
     </div>
-    <h2><a href="/${lang}/a/${esc(a.slug)}">${esc(a.title)}</a></h2>
+    <${h} class="card-title"><a href="/${lang}/a/${esc(a.slug)}">${esc(a.title)}</a></${h}>
     <p class="summary">${esc(a.summary)}</p>
     <div class="card-foot">
       <div class="chips">${tagChips}</div>
@@ -122,4 +285,36 @@ export function card(a, lang, featured = false) {
     </div>
   </div>
 </article>`;
+}
+
+const chev = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+
+// Featured stories carousel. Works without JavaScript (swipe / scroll-snap); app.js adds arrows, dots and autoplay.
+export function slider(rows, lang) {
+  const t = T[lang];
+  const n = rows.length;
+  const slides = rows.map((a, i) => `<div class="slide" id="slide-${i + 1}" role="group" aria-roledescription="${esc(t.slide)}" aria-label="${i + 1} / ${n}">
+    <a class="slide-cover" href="/${lang}/a/${esc(a.slug)}" tabindex="-1" aria-hidden="true"><img src="/cover/${esc(a.id)}.svg" alt="" width="1200" height="630" loading="${i === 0 ? 'eager' : 'lazy'}"></a>
+    <div class="slide-body">
+      <div class="meta">
+        ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
+        ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
+        <span class="org">${esc(a.organization)}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
+      </div>
+      <h2><a href="/${lang}/a/${esc(a.slug)}">${esc(a.title)}</a></h2>
+      <p class="summary">${esc(a.summary)}</p>
+      <div class="slide-foot">${ttsButton(lang, `${plain(a.title)}. ${plain(a.summary)}`, t.listen)}</div>
+    </div>
+  </div>`).join('');
+  const dots = n > 1 ? rows.map((a, i) => `<button type="button" class="dot-btn" data-i="${i}" aria-label="${esc(`${t.slide} ${i + 1}`)}"${i === 0 ? ' aria-current="true"' : ''}></button>`).join('') : '';
+  const ctl = n > 1 ? `<div class="slider-ctl" hidden>
+    <button type="button" class="sl-btn sl-pause" aria-pressed="false" data-pause="${esc(t.pause)}" data-play="${esc(t.play)}" aria-label="${esc(t.pause)}"><svg class="i-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><svg class="i-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button>
+    <button type="button" class="sl-btn sl-prev" aria-label="${esc(t.prev)}">${chev('M15 5l-7 7 7 7')}</button>
+    <div class="dots">${dots}</div>
+    <button type="button" class="sl-btn sl-next" aria-label="${esc(t.next)}">${chev('M9 5l7 7-7 7')}</button>
+  </div>` : '';
+  return `<section class="slider" aria-roledescription="carousel" aria-label="${esc(t.featured)}">
+  <div class="slides" tabindex="0">${slides}</div>
+  ${ctl}
+</section>`;
 }

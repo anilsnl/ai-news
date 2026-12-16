@@ -1,0 +1,70 @@
+// AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
+const VERSION = 'v4';
+const STATIC = `static-${VERSION}`;
+const PAGES = `pages-${VERSION}`;
+const IMAGES = `images-${VERSION}`;
+const PRECACHE = ['/offline', '/styles.css?v=3', '/app.js?v=3', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const MAX_PAGES = 40;
+const MAX_IMAGES = 80;
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keep = new Set([STATIC, PAGES, IMAGES]);
+    for (const k of await caches.keys()) if (!keep.has(k)) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+async function trim(name, max) {
+  const c = await caches.open(name);
+  const keys = await c.keys();
+  for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/cdn-cgi/')) return;
+
+  // Pages: network first, then the copy saved on a previous visit, then the offline page.
+  if (req.mode === 'navigate') {
+    e.respondWith((async () => {
+      try {
+        const res = await fetch(req);
+        if (res.ok) {
+          const c = await caches.open(PAGES);
+          await c.put(req, res.clone());
+          e.waitUntil(trim(PAGES, MAX_PAGES));
+        }
+        return res;
+      } catch {
+        return (await caches.match(req, { ignoreSearch: true })) || (await caches.match('/offline'));
+      }
+    })());
+    return;
+  }
+
+  // Covers and figures: serve from cache, refresh in the background.
+  if (url.pathname.startsWith('/cover/') || url.pathname.startsWith('/media/') || url.pathname.startsWith('/icons/')) {
+    e.respondWith((async () => {
+      const c = await caches.open(IMAGES);
+      const hit = await c.match(req);
+      const net = fetch(req).then((res) => { if (res.ok) { c.put(req, res.clone()); trim(IMAGES, MAX_IMAGES); } return res; }).catch(() => null);
+      return hit || (await net) || new Response('', { status: 504 });
+    })());
+    return;
+  }
+
+  // Styles, scripts and other static files: cache first.
+  if (PRECACHE.includes(url.pathname + url.search) || /\.(css|js|svg|png|webmanifest)$/.test(url.pathname)) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) caches.open(STATIC).then((c) => c.put(req, res.clone()));
+      return res;
+    })));
+  }
+});

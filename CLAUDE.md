@@ -1,0 +1,92 @@
+# CLAUDE.md · ai-news (ai.senel.tr)
+
+Read this first when you pick up work on this repo after a context loss. Current state and history: `docs/STATE.md`. Writing rules for the news routine: `docs/EDITORIAL.md`.
+
+## Hard rules
+
+- **Free tier only.** No paid plan, no payment method, no R2, no Workers AI, no Vectorize. Anything that would need a card is out of scope.
+- **No copied text or images.** Articles are written in our own words from first-party sources; figures only when the licence allows reuse (see EDITORIAL.md).
+- **No secrets in the repo.** IDs and the public Web Analytics token below are not secrets. API tokens never go in files.
+- **Accessibility:** WCAG 2.1 AA. axe must report 0 violations on every page type before a deploy; keep text contrast >= 4.5:1 on the glass surfaces.
+- **No trackers.** Only Cloudflare Web Analytics (cookieless). Share buttons are plain links; no third-party scripts.
+
+## Architecture
+
+One Cloudflare Worker (`src/worker.js`) renders every page on the server, plus static assets from `public/` (served before the Worker, they do not count as Worker requests), plus one D1 database.
+
+| Path | Role |
+|---|---|
+| `src/worker.js` | routing, pages, sitemaps, RSS, JSON API, caching, cron entry |
+| `src/render.js` | HTML layout (SEO head, header, player bar), cards, slider, markdown, share block, search form |
+| `src/i18n.js` | `LANGS` (tr, en, de), UI strings `T`, `ABOUT`, localized slugs `SLUGS` |
+| `src/search.js` | FTS5 query builder, highlighting |
+| `src/feeds.js` | official RSS/Atom feeds polled by the cron into `feed_items` |
+| `src/ratings.js` | LMArena leaderboard (HF dataset, CC BY 4.0) into `ratings`, ratings page |
+| `public/app.js` | read-aloud player (Web Speech API), slider, language menu, share, service worker registration |
+| `public/sw.js` | PWA service worker (offline page, visited pages, images). Bump `VERSION` and the `?v=` of CSS/JS together |
+| `migrations/` | D1 schema, applied in order |
+| `docs/EDITORIAL.md` | rules the daily Claude routine follows when writing articles |
+
+### Bindings and IDs (not secrets)
+
+- Account `79e99b4e97555f88f9e93c353e1d0ff9`, zone `senel.tr` `d3e84800be386b7486b9ddd1598f1cb1`, custom domain `ai.senel.tr`, `workers_dev: false`.
+- Worker `ai-news`; D1 binding `DB` -> database `ai-news` `b3185182-2b91-4e23-be59-7456c47f1e1d`; assets binding `ASSETS`.
+- Vars: `SITE_NAME` "AI Haber", `SITE_URL` "https://ai.senel.tr", `CF_BEACON_TOKEN` (Web Analytics site `ai.senel.tr`, tag `28c3281c183045bda067ec8eb232d172`; the token is public by design).
+- Cron `*/15 * * * *`: one job per run (feeds, or the ratings refresh when 12 h old) to stay inside 10 ms CPU.
+
+### Schema (D1)
+
+`stories` · `articles` (slug, story_id, kind, is_development, primary_url UNIQUE, published_at, featured_until, featured_rank) · `article_i18n` (article_id, lang, title, summary, body; PK article_id+lang) · `tags` (slug, name_tr, name_en, name_de) · `article_tags` · `sources` (url, title, publisher, kind, lang) · `media` + `article_images` (figures with alt/caption per language, credit, licence) · `ratings` · `feed_items` + `feed_state` (breaking-news inbox) · `search_fts` (FTS5, filled by triggers on `article_i18n`).
+
+### Routes
+
+- `/` -> 302 to `/tr/`, `/en/` or `/de/` by Accept-Language.
+- `/{lang}/` home (featured slider + latest), `/{lang}/tag/{slug}`, `/{lang}/a/{slug}` article.
+- Localized slugs (`SLUGS` in i18n.js): about `hakkinda|about|ueber`, ratings `siralama|ratings|rangliste`, developers `yazilimcilar|developers|entwickler` (tag `developer`), search `ara|search|suche`. Another language's slug 301s to this language's.
+- `/{lang}/rss.xml`, `/sitemap.xml` (index) + `/sitemap-{lang}.xml`, `/robots.txt`, `/manifest.webmanifest`, `/offline`.
+- `/cover/{id}.svg` generated covers, `/media/{id}` licensed figures.
+- API: `/api/articles?lang=&tag=&limit=`, `/api/search?q=&lang=&tag=`, `/api/recent?days=30` (dedup feed for the routine, no-store).
+
+### Adding a language
+
+Add it to `LANGS`/`LANG_META`, add blocks to `T`, `ABOUT` and `SLUGS`, add `tags.name_<lang>` and `article_images.alt_<lang>/caption_<lang>` in a migration, and tell the routine in EDITORIAL.md. hreflang, sitemaps and the switcher follow `LANGS` automatically.
+
+## Search
+
+SQLite FTS5 in D1 (`migrations/0004_search.sql`): `unicode61 remove_diacritics 2` plus ı/İ->i and ß->ss folding, so "guvenlik" finds "güvenlik" and "prufer" finds "Prüfer". Each word is a prefix term, ANDed, falling back to OR when nothing matches; ranked with BM25 (title 8, summary 3, body 1). Triggers on `article_i18n` keep the index in sync; never write `search_fts` directly. "Related" on article pages is by shared tags, excluding the same story.
+
+Semantic search was **not** built: Workers AI gives 10,000 Neurons/day free (requests fail above it on the free plan) and Vectorize free is 30M queried + 5M stored vector dimensions per month/account. With bge-m3 (1024 dims) that is about 4,880 stored vectors and about 29k queries a month. Public search traffic is unbounded, so it would fail at random under load and storage fills in under a year.
+
+## Caching and limits
+
+`fetch()` caches every 200 GET in `caches.default` (per Cloudflare data centre) using `s-maxage`; browsers get `max-age` of at most 60 s. TTLs (`TTL` in worker.js): lists 300 s, articles 1800 s, search 60 s (empty search page 3600 s), about 86400 s, ratings 1800 s, sitemaps 3600 s, RSS 600 s. `/api/recent` is `no-store`. A routine insert shows up in lists within about 5 minutes; nothing needs purging. All list queries use `idx_articles_pub` and `LIMIT`.
+
+Free limits in the order they would bite:
+1. **Workers: 100,000 requests/day** (resets 00:00 UTC). Static assets do not count; cache hits still do. About 3M page views/month. Over the limit, requests get an error page until the reset; nothing is charged.
+2. **D1: 5M rows read/day, 100k rows written/day.** Caching keeps reads low; one uncached home render reads a few hundred rows at most.
+3. **D1 storage 500 MB per database.** About 10 KB per article in three languages, so roughly 50,000 articles. Figures (`media`, base64 up to 1 MB) use it fastest.
+4. 10 ms CPU per request: keep pages small; the cron does one job per run.
+
+How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (requests, errors, CPU); Storage & Databases -> D1 -> `ai-news` -> Metrics (rows read/written, size); Analytics & Logs -> Web Analytics -> `ai.senel.tr` (visits, page views, Core Web Vitals). The Worker has observability logs on.
+
+## Deploy
+
+`wrangler deploy` from a machine with a Cloudflare login works as usual (`npx wrangler d1 migrations apply ai-news --remote`, then `npx wrangler deploy`).
+
+From a Claude session without wrangler auth (how it has been done so far), through the Cloudflare API:
+1. `wrangler deploy --dry-run --outdir dist --minify` to bundle; drop the `//# sourceMappingURL` line.
+2. Apply new migrations with `POST /accounts/{acct}/d1/database/{db}/query` `{sql}`.
+3. Assets: `POST /accounts/{acct}/workers/scripts/ai-news/assets-upload-session` with `{manifest: {"/path": {hash, size}}}`; upload each bucket to `POST /accounts/{acct}/workers/assets/upload?base64=true` with `Authorization: Bearer <upload jwt>` and FormData `hash -> File([base64])`; the last response gives the completion jwt.
+4. `PUT /accounts/{acct}/workers/scripts/ai-news` multipart: `metadata` = `{main_module: "worker.js", bindings: [d1 DB, assets ASSETS, plain_text vars], assets: {jwt}, observability: {enabled: true}}` and the `worker.js` part. Cron and custom domain stay as they are.
+5. Check the live site in a browser (home, article, search, /de/, sitemap, /api/recent).
+
+## Local dev and checks
+
+```bash
+npx wrangler d1 migrations apply ai-news --local
+python3 scripts/json_to_sql.py data/seed-2026-12-16.json > /tmp/seed.sql && npx wrangler d1 execute ai-news --local --file /tmp/seed.sql
+npx wrangler d1 execute ai-news --local --file data/backfill-de.sql
+npx wrangler dev --local
+```
+
+Local wrangler dev also caches responses; add a dummy query string when retesting a page. Run axe (axe-core + jsdom) on every page type and check contrast before deploying.

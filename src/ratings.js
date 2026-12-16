@@ -1,0 +1,104 @@
+import { LANG_META } from './i18n.js';
+import { esc, fmtDate } from './render.js';
+import { BOARDS } from './feeds.js';
+
+const BOARD_NAMES = {
+  'lmarena-text':   { tr: 'Metin ve sohbet', en: 'Text and chat', de: 'Text und Chat' },
+  'lmarena-webdev': { tr: 'Web geliştirme', en: 'Web development', de: 'Webentwicklung' },
+  'lmarena-vision': { tr: 'Görsel anlama', en: 'Vision', de: 'Bildverständnis' },
+  'lmarena-t2i':    { tr: 'Metinden görsel üretimi', en: 'Text to image', de: 'Text zu Bild' },
+};
+
+const ORG = { openai: 'OpenAI', google: 'Google', anthropic: 'Anthropic', meta: 'Meta', xai: 'xAI', deepseek: 'DeepSeek', alibaba: 'Alibaba',
+  mistral: 'Mistral', zhipu: 'Zhipu AI', moonshot: 'Moonshot AI', amazon: 'Amazon', microsoft: 'Microsoft', nvidia: 'NVIDIA', tencent: 'Tencent',
+  bytedance: 'ByteDance', minimax: 'MiniMax', cohere: 'Cohere', ibm: 'IBM', baidu: 'Baidu', 'black forest labs': 'Black Forest Labs' };
+const orgName = (o) => ORG[String(o || '').toLowerCase()] || o || '';
+
+const L = {
+  tr: {
+    title: 'Yapay zeka sıralamaları',
+    intro: 'Bu sayfa, açık lisansla yayımlanan model sıralamalarını gösterir. Puanlar LMArena\'dan gelir: insanlar aynı soruya verilen iki yanıtı, hangi modelden geldiğini bilmeden karşılaştırıp oylar. Puan ne kadar yüksekse model o kadar çok tercih edilmiştir. Güven aralıkları çakışan modeller pratikte başa baş sayılır.',
+    rank: 'Sıra', model: 'Model', org: 'Kuruluş', score: 'Puan', ci: 'güven aralığı', votes: 'Oy', license: 'Lisans', open: 'Açık',
+    proprietary: 'Kapalı', published: 'Sıralamanın yayın tarihi', empty: 'Sıralama verisi henüz alınmadı. Veri günde iki kez yenilenir.',
+    boards: 'Sıralamalar', data: 'Veri', dataText: 'LMArena liderlik veri seti (Hugging Face)', changes: 'Sıralar, puanlar ve oy sayıları değiştirilmeden gösterilir; puanlar yuvarlanmıştır. Model ve kuruluş adları veri setindeki gibidir.',
+    others: 'Diğer sıralamalar', othersNote: 'Aşağıdaki sıralamaların verisi bu sitede kopyalanmaz; güncel sonuçlar için kendi sayfalarına bakın.',
+    tableNote: 'Tablo yatay kaydırılabilir',
+  },
+  en: {
+    title: 'AI ratings',
+    intro: 'This page shows model leaderboards that are published under an open licence. Scores come from LMArena: people compare two answers to the same prompt without knowing which model wrote them, and vote. A higher score means the model was preferred more often. Models whose confidence intervals overlap are effectively tied.',
+    rank: 'Rank', model: 'Model', org: 'Organisation', score: 'Score', ci: 'confidence interval', votes: 'Votes', license: 'Licence', open: 'Open',
+    proprietary: 'Proprietary', published: 'Leaderboard published', empty: 'No leaderboard data yet. Data is refreshed twice a day.',
+    boards: 'Leaderboards', data: 'Data', dataText: 'LMArena leaderboard dataset (Hugging Face)', changes: 'Ranks, scores and vote counts are shown unchanged; scores are rounded. Model and organisation names are as in the dataset.',
+    others: 'Other leaderboards', othersNote: 'Data from the leaderboards below is not copied to this site; see their own pages for current results.',
+    tableNote: 'Table scrolls sideways',
+  },
+  de: {
+    title: 'KI-Ranglisten',
+    intro: 'Diese Seite zeigt Modell-Ranglisten, die unter einer offenen Lizenz veröffentlicht werden. Die Werte stammen von LMArena: Menschen vergleichen zwei Antworten auf dieselbe Frage, ohne zu wissen, welches Modell sie geschrieben hat, und stimmen ab. Ein höherer Wert bedeutet, dass das Modell häufiger bevorzugt wurde. Modelle mit überlappenden Konfidenzintervallen liegen praktisch gleichauf.',
+    rank: 'Rang', model: 'Modell', org: 'Organisation', score: 'Wert', ci: 'Konfidenzintervall', votes: 'Stimmen', license: 'Lizenz', open: 'Offen',
+    proprietary: 'Proprietär', published: 'Rangliste veröffentlicht', empty: 'Noch keine Ranglistendaten. Die Daten werden zweimal täglich aktualisiert.',
+    boards: 'Ranglisten', data: 'Daten', dataText: 'LMArena-Ranglisten-Datensatz (Hugging Face)', changes: 'Ränge, Werte und Stimmenzahlen werden unverändert gezeigt; die Werte sind gerundet. Modell- und Organisationsnamen wie im Datensatz.',
+    others: 'Weitere Ranglisten', othersNote: 'Die Daten der folgenden Ranglisten werden nicht auf diese Website kopiert; aktuelle Ergebnisse finden Sie auf deren eigenen Seiten.',
+    tableNote: 'Tabelle lässt sich seitlich scrollen',
+  },
+};
+
+const OTHERS = [
+  { name: 'Artificial Analysis', url: 'https://artificialanalysis.ai/', tr: 'Kalite, hız ve fiyat karşılaştırması', en: 'Quality, speed and price comparison', de: 'Vergleich von Qualität, Tempo und Preis' },
+  { name: 'SWE-bench', url: 'https://www.swebench.com/', tr: 'Gerçek GitHub hatalarını çözme başarısı', en: 'Success at fixing real GitHub issues', de: 'Erfolg beim Beheben echter GitHub-Issues' },
+  { name: 'Epoch AI Benchmarking Hub', url: 'https://epoch.ai/', tr: 'Birçok testten derlenen bağımsız ölçümler', en: 'Independent results across many benchmarks', de: 'Unabhängige Ergebnisse aus vielen Benchmarks' },
+  { name: 'OpenRouter Rankings', url: 'https://openrouter.ai/rankings', tr: 'Geliştiricilerin en çok kullandığı modeller', en: 'Models developers use most', de: 'Modelle, die Entwickler am meisten nutzen' },
+  { name: 'LiveBench', url: 'https://livebench.ai/', tr: 'Sürekli yenilenen, ezberlenemeyen sorular', en: 'Regularly refreshed, contamination-limited questions', de: 'Regelmäßig erneuerte Fragen, die sich kaum auswendig lernen lassen' },
+];
+
+export async function ratingsPage(env, lang) {
+  const l = L[lang] || L.en;
+  const { results } = await env.DB.prepare('SELECT * FROM ratings ORDER BY board, rank').all();
+  const by = new Map();
+  for (const r of results) (by.get(r.board) || by.set(r.board, []).get(r.board)).push(r);
+  const fmt = new Intl.NumberFormat(LANG_META[lang].locale);
+  const boards = BOARDS.filter((b) => by.has(b.id));
+  const nav = boards.length > 1 ? `<nav class="tagbar" aria-label="${esc(l.boards)}">${boards.map((b) => `<a class="chip" href="#${b.id}">${esc((BOARD_NAMES[b.id][lang] || BOARD_NAMES[b.id].en))}</a>`).join('')}</nav>` : '';
+  const sections = boards.map((b) => {
+    const rows = by.get(b.id);
+    const name = (BOARD_NAMES[b.id][lang] || BOARD_NAMES[b.id].en);
+    const pub = rows[0]?.published;
+    const tr = rows.map((r) => {
+      const open = r.license && !/proprietary/i.test(r.license);
+      const ci = r.score_upper != null && r.score_lower != null ? Math.round((r.score_upper - r.score_lower) / 2) : null;
+      return `<tr><td class="num">${r.rank}</td><th scope="row" lang="en">${esc(r.model)}</th><td>${esc(orgName(r.organization))}</td>
+        <td class="num">${r.score != null ? fmt.format(Math.round(r.score)) : ''}${ci != null ? ` <span class="ci">±${ci}</span>` : ''}</td>
+        <td class="num">${r.votes != null ? fmt.format(r.votes) : ''}</td>
+        <td>${open ? `<span class="lic open">${esc(l.open)}</span> <span class="lic-name" lang="en">${esc(r.license)}</span>` : `<span class="lic">${esc(l.proprietary)}</span>`}</td></tr>`;
+    }).join('');
+    return `<section class="board" id="${b.id}" aria-labelledby="${b.id}-h">
+  <h2 id="${b.id}-h">${esc(name)}</h2>
+  <div class="table-wrap" role="region" aria-label="${esc(`${name}. ${l.tableNote}`)}" tabindex="0">
+  <table>
+    <caption>${esc(l.published)}: <time datetime="${esc(pub)}">${esc(fmtDate(pub, lang))}</time></caption>
+    <thead><tr><th scope="col">${esc(l.rank)}</th><th scope="col">${esc(l.model)}</th><th scope="col">${esc(l.org)}</th><th scope="col">${esc(l.score)} <span class="ci">(± ${esc(l.ci)})</span></th><th scope="col">${esc(l.votes)}</th><th scope="col">${esc(l.license)}</th></tr></thead>
+    <tbody>${tr}</tbody>
+  </table>
+  </div>
+</section>`;
+  }).join('');
+  const last = results.reduce((m, r) => (r.fetched_at > m ? r.fetched_at : m), '');
+  const body = `<article class="story wide">
+  <h1>${esc(l.title)}</h1>
+  <p class="lead">${esc(l.intro)}</p>
+  ${nav}
+  ${sections || `<p class="empty">${esc(l.empty)}</p>`}
+  <section class="sources">
+    <h2>${esc(l.data)}</h2>
+    <p><a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset" rel="noopener" target="_blank">${esc(l.dataText)}</a> · <a href="https://lmarena.ai/" rel="noopener" target="_blank">LMArena (lmarena.ai)</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener license" target="_blank">CC BY 4.0</a>${last ? ` · <time datetime="${esc(last)}">${esc(fmtDate(last, lang))}</time>` : ''}</p>
+    <p class="note">${esc(l.changes)}</p>
+  </section>
+  <section class="sources">
+    <h2>${esc(l.others)}</h2>
+    <ul class="others">${OTHERS.map((o) => `<li><a href="${esc(o.url)}" rel="noopener" target="_blank">${esc(o.name)}</a><span class="pub">${esc(o[lang] || o.en)}</span></li>`).join('')}</ul>
+    <p class="note">${esc(l.othersNote)}</p>
+  </section>
+</article>`;
+  return { title: l.title, body };
+}

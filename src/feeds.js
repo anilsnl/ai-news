@@ -12,7 +12,30 @@ export const FEEDS = [
   { id: 'mit',           org: 'MIT News',           url: 'https://news.mit.edu/topic/mitartificial-intelligence2-rss.xml' },
   { id: 'bair',          org: 'Berkeley AI Research', url: 'https://bair.berkeley.edu/blog/feed.xml' },
   { id: 'cloudflare-ai', org: 'Cloudflare',         url: 'https://blog.cloudflare.com/tag/ai/rss/' },
+  { id: 'apple-ml',      org: 'Apple Machine Learning Research', url: 'https://machinelearning.apple.com/rss.xml' },
+  { id: 'nvidia-dev',    org: 'NVIDIA Developer',   url: 'https://developer.nvidia.com/blog/feed' },
+  { id: 'google-dev',    org: 'Google for Developers', url: 'https://developers.googleblog.com/feeds/posts/default' },
+  { id: 'meta-eng',      org: 'Meta Engineering',   url: 'https://engineering.fb.com/feed/' },
+  { id: 'github-ai',     org: 'GitHub',             url: 'https://github.blog/ai-and-ml/feed/' },
+  // Open-source AI: official project blogs and release pages (pre-releases are skipped below).
+  { id: 'pytorch',       org: 'PyTorch',            url: 'https://pytorch.org/feed.xml', oss: true },
+  { id: 'qwen',          org: 'Qwen',               url: 'https://qwenlm.github.io/blog/index.xml', oss: true },
+  { id: 'langchain',     org: 'LangChain',          url: 'https://blog.langchain.dev/rss/', oss: true },
+  { id: 'gh-ollama',     org: 'Ollama',             url: 'https://github.com/ollama/ollama/releases.atom', oss: true, release: true },
+  { id: 'gh-vllm',       org: 'vLLM',               url: 'https://github.com/vllm-project/vllm/releases.atom', oss: true, release: true },
+  { id: 'gh-transformers', org: 'Hugging Face Transformers', url: 'https://github.com/huggingface/transformers/releases.atom', oss: true, release: true },
+  { id: 'gh-pytorch',    org: 'PyTorch',            url: 'https://github.com/pytorch/pytorch/releases.atom', oss: true, release: true },
+  { id: 'gh-llamacpp',   org: 'llama.cpp',          url: 'https://github.com/ggml-org/llama.cpp/releases.atom', oss: true, release: true, majorOnly: true },
 ];
+
+// Release feeds: skip pre-releases; for very busy projects keep only x.y.0 style releases.
+const PRERELEASE = /\b(rc\d*|alpha|beta|preview|nightly|dev\d*|pre)\b|-rc|\.dev/i;
+function keepRelease(f, title) {
+  if (!f.release) return true;
+  if (PRERELEASE.test(title)) return false;
+  if (f.majorOnly) return /\bv?\d+\.\d+(\.0)?\b/.test(title) && !/\bb\d{3,}\b/.test(title);
+  return true;
+}
 
 const MAX_AGE_DAYS = 3;
 const FEEDS_PER_RUN = 4; // keeps each cron run well inside the free plan's CPU limit
@@ -62,7 +85,7 @@ export async function runFeeds(env) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const items = parseFeed(await res.text()).filter((it) => {
         const t = Date.parse(it.date);
-        return Number.isNaN(t) || t >= cutoff;
+        return (Number.isNaN(t) || t >= cutoff) && keepRelease(f, it.title);
       });
       if (items.length) {
         const stmt = env.DB.prepare('INSERT OR IGNORE INTO feed_items (feed, url, title, published_at) VALUES (?1, ?2, ?3, ?4)');
@@ -78,4 +101,52 @@ export async function runFeeds(env) {
     await env.DB.prepare('INSERT INTO feed_state (feed, last_run, last_status, last_count) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(feed) DO UPDATE SET last_run = ?2, last_status = ?3, last_count = ?4')
       .bind(f.id, now, status, count).run();
   }));
+}
+
+// ---- AI ratings (openly licensed leaderboard data) ----
+// LMArena publishes its leaderboard as a Hugging Face dataset under CC BY 4.0:
+// https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset . We read only that dataset (never the website,
+// whose terms forbid scraping), through Hugging Face's public datasets-server JSON API.
+export const BOARDS = [
+  { id: 'lmarena-text',   config: 'text_style_control' },
+  { id: 'lmarena-webdev', config: 'webdev' },
+  { id: 'lmarena-vision', config: 'vision_style_control' },
+  { id: 'lmarena-t2i',    config: 'text_to_image' },
+];
+const RATINGS_TOP = 25;
+const RATINGS_EVERY_H = 12;
+
+export async function ratingsDue(env) {
+  const r = await env.DB.prepare('SELECT MAX(fetched_at) last FROM ratings').first();
+  return !r?.last || Date.now() - Date.parse(r.last) > RATINGS_EVERY_H * 3600e3;
+}
+
+export async function runRatings(env) {
+  const now = new Date().toISOString();
+  const where = encodeURIComponent(`"category"='overall'`);
+  for (const b of BOARDS) {
+    try {
+      const url = `https://datasets-server.huggingface.co/filter?dataset=lmarena-ai/leaderboard-dataset&config=${b.config}&split=latest&where=${where}&offset=0&length=60`;
+      const res = await fetch(url, { headers: { 'user-agent': 'ai-news-bot/1.0 (+https://ai.senel.tr/tr/hakkinda)', accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const rows = (data.rows || []).map((r) => r.row).filter((r) => r && r.model_name && Number.isFinite(r.rank));
+      if (!rows.length) throw new Error('no rows');
+      // Keep only the newest publish date, then the top N by rank.
+      const newest = rows.reduce((m, r) => (r.leaderboard_publish_date > m ? r.leaderboard_publish_date : m), '');
+      const top = rows.filter((r) => r.leaderboard_publish_date === newest).sort((x, y) => x.rank - y.rank).slice(0, RATINGS_TOP);
+      const ins = env.DB.prepare(`INSERT INTO ratings (board, rank, model, organization, license, score, score_lower, score_upper, votes, published, fetched_at)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`);
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM ratings WHERE board = ?1').bind(b.id),
+        ...top.map((r) => ins.bind(b.id, r.rank, String(r.model_name).slice(0, 120), r.organization || null, r.license || null,
+          r.rating ?? null, r.rating_lower ?? null, r.rating_upper ?? null, Math.round(r.vote_count || 0), newest, now)),
+      ]);
+      await env.DB.prepare('INSERT INTO feed_state (feed, last_run, last_status, last_count) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(feed) DO UPDATE SET last_run = ?2, last_status = ?3, last_count = ?4')
+        .bind('ratings:' + b.id, now, 'ok', top.length).run();
+    } catch (e) {
+      await env.DB.prepare('INSERT INTO feed_state (feed, last_run, last_status, last_count) VALUES (?1, ?2, ?3, 0) ON CONFLICT(feed) DO UPDATE SET last_run = ?2, last_status = ?3, last_count = 0')
+        .bind('ratings:' + b.id, now, String(e.message || e).slice(0, 120)).run();
+    }
+  }
 }
