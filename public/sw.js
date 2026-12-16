@@ -1,9 +1,9 @@
 // AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
-const PRECACHE = ['/offline', '/styles.css?v=10', '/app.js?v=10', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const PRECACHE = ['/offline', '/styles.css?v=11', '/app.js?v=11', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 const MAX_PAGES = 40;
 const MAX_IMAGES = 80;
 

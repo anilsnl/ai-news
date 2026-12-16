@@ -383,48 +383,68 @@ if ('serviceWorker' in navigator) {
   });
 })();
 
-// Page transitions: a thin bar at the top when a navigation takes longer than 150 ms (fast loads show nothing).
-// Covers links (the tab bar in the installed app too), the search form and the app's back button.
+// Page transitions: the screen blurs and a spinner shows while the next page loads, so a tap never feels frozen.
+// iOS Safari (and the installed app) keeps the old page on screen without painting anything new once a
+// navigation starts, so for plain links we show the veil first, wait two frames for it to paint, then navigate.
+// Covers links (the tab bar too), the search form and the app's back button.
 (() => {
-  const bar = document.querySelector('.nav-progress');
+  const veil = document.querySelector('.nav-veil');
   const status = document.querySelector('.nav-status');
-  if (!bar) return;
-  let timer = 0;
-  const start = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      bar.hidden = false;
-      const main = document.getElementById('main'); main && main.setAttribute('aria-busy', 'true');
-      if (status) status.textContent = status.dataset.text || '';
-    }, 150);
+  if (!veil) return;
+  let safety = 0;
+  const show = () => {
+    clearTimeout(safety);
+    veil.hidden = false;
+    // Force a style flush so the fade-in runs, then turn it on.
+    void veil.offsetWidth;
+    veil.classList.add('on');
+    document.documentElement.classList.add('is-leaving');
+    const main = document.getElementById('main'); main && main.setAttribute('aria-busy', 'true');
+    if (status) status.textContent = status.dataset.text || '';
+    // A navigation that never finishes (offline, a stalled request): give the page back after 15 s.
+    safety = setTimeout(hide, 15000);
   };
-  const stop = () => {
-    clearTimeout(timer); bar.hidden = true;
+  const hide = () => {
+    clearTimeout(safety);
+    veil.classList.remove('on');
+    veil.hidden = true;
+    document.documentElement.classList.remove('is-leaving');
     const main = document.getElementById('main'); main && main.removeAttribute('aria-busy');
     if (status) status.textContent = '';
   };
+  const afterPaint = (fn) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(fn, 0)));
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest('a[href]');
     if (a) {
       if (a.target && a.target !== '_self') return;
-      if (a.hasAttribute('download')) return;
+      if (a.hasAttribute('download') || a.hasAttribute('data-no-veil')) return;
       const u = new URL(a.href, location.href);
       if (u.origin !== location.origin) return;
       if (u.pathname === location.pathname && u.search === location.search) return; // same page or a #anchor
-      start();
+      e.preventDefault();
+      show();
+      afterPaint(() => location.assign(u.href));
       return;
     }
-    if (e.target.closest && e.target.closest('.back-btn')) start();
+    if (e.target.closest && e.target.closest('.back-btn')) show();
   });
   document.addEventListener('submit', (e) => {
     const f = e.target;
     if (e.defaultPrevented || !f || (f.method || '').toLowerCase() === 'dialog') return;
-    start();
+    if ((f.method || 'get').toLowerCase() === 'get' && f.action) {
+      e.preventDefault();
+      show();
+      const u = new URL(f.action, location.href);
+      u.search = new URLSearchParams(new FormData(f)).toString();
+      afterPaint(() => location.assign(u.href));
+      return;
+    }
+    show();
   });
-  // Coming back from the back/forward cache, or a navigation that never left the page: hide the bar.
-  window.addEventListener('pageshow', stop);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => { if (!bar.hidden) stop(); }, 8000); });
+  // Coming back from the back/forward cache (also the iOS swipe back): the old page must not stay blurred.
+  window.addEventListener('pageshow', hide);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !veil.hidden) setTimeout(() => { if (!veil.hidden) hide(); }, 8000); });
 })();
 
 // Weekly notice on the home page: shown unless the reader closed this week's notice.

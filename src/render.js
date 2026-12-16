@@ -270,13 +270,13 @@ ${SPLASH_LINKS}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=10">
-<script src="/app.js?v=10" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=11">
+<script src="/app.js?v=11" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
 <a class="skip" href="#main">${esc(t.skip)}</a>
-<div class="nav-progress" aria-hidden="true" hidden><span></span></div>
+<div class="nav-veil" aria-hidden="true" hidden><div class="nav-veil-box glass"><span class="nav-spin"></span><span class="nav-veil-text">${esc(t.loadingPage)}</span></div></div>
 <p class="sr-only nav-status" role="status" aria-live="polite" data-text="${esc(t.loadingPage)}"></p>
 <div class="bg" aria-hidden="true"></div>
 <header class="top">
