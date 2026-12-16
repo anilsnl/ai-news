@@ -8,6 +8,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "ai-news", "database_id": "b3185182-2b91-4e23-be59-7456c47f1e1d", "migrations_dir": "migrations" }
   ],
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": { "SITE_NAME": "AI Haber", "SITE_URL": "https://ai.senel.tr", "CF_BEACON_TOKEN": "360921bfc1534003ba675ee896c904fa" }
 }

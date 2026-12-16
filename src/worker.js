@@ -1,5 +1,5 @@
 import { LANGS, LANG_META, T, ABOUT, SLUGS, slugKey, tagName } from './i18n.js';
-import { layout, card, slider, md, speakable, esc, plain, fmtDate, ttsButton, shareBlock, searchForm } from './render.js';
+import { layout, card, slider, md, speakable, esc, plain, fmtDate, ttsButton, shareBlock, searchForm, orgText } from './render.js';
 import { ratingsPage } from './ratings.js';
 import { coverSvg } from './cover.js';
 import { search, highlight } from './search.js';
@@ -168,7 +168,7 @@ async function articlePage(env, lang, slug, url) {
   <div class="meta">
     ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
     ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
-    <span class="org">${esc(a.organization)}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}" title="${esc(t.published)}">${esc(fmtDate(a.published_at, lang))}</time>
+    <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}" title="${esc(t.published)}">${esc(fmtDate(a.published_at, lang))}</time>
   </div>
   <h1>${esc(a.title)}</h1>
   <figure class="hero-cover"><img src="/cover/${esc(a.id)}.svg" alt="" width="1200" height="630"><figcaption>${esc(t.coverNote)}</figcaption></figure>
@@ -231,7 +231,7 @@ async function searchPage(env, lang, url) {
       out = `<p class="empty" role="status">${esc(fill(t.noResults, { q }))}</p>`;
     } else {
       const items = res.rows.map((r) => `<li class="hit"><a href="/${lang}/a/${esc(r.slug)}"><h3>${highlight(r.title, res.terms)}</h3></a>
-        <p class="hit-meta"><span class="org">${esc(r.organization)}</span> · <time datetime="${esc(r.published_at)}">${esc(fmtDate(r.published_at, lang))}</time></p>
+        <p class="hit-meta"><span class="org">${esc(orgText(r.organization, lang))}</span> · <time datetime="${esc(r.published_at)}">${esc(fmtDate(r.published_at, lang))}</time></p>
         <p>${highlight(r.summary, res.terms)}</p></li>`).join('');
       const qs = (p) => `?q=${encodeURIComponent(q)}${tag ? `&amp;tag=${tag}` : ''}${p > 1 ? `&amp;page=${p}` : ''}`;
       const pager = (page > 1 || res.hasMore) ? `<nav class="pager">${page > 1 ? `<a href="${qs(page - 1)}" rel="prev">← ${esc(t.newer)}</a>` : '<span></span>'}${res.hasMore ? `<a href="${qs(page + 1)}" rel="next">${esc(t.older)} →</a>` : ''}</nav>` : '';
@@ -384,7 +384,11 @@ export default {
   async fetch(request, env, ctx) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
     const cache = caches.default;
-    const key = new Request(new URL(request.url).toString(), { method: 'GET' });
+    // The deploy's version id is part of the key, so a new deploy never serves pages cached
+    // with the previous layout (that once hid the tab bar on the rankings page for 30 minutes).
+    const keyUrl = new URL(request.url);
+    keyUrl.searchParams.set('__v', env.CF_VERSION_METADATA?.id || 'dev');
+    const key = new Request(keyUrl.toString(), { method: 'GET' });
     const hit = await cache.match(key);
     if (hit) return hit;
     let res;

@@ -102,6 +102,10 @@ const FLAGS = {
   gb: '<svg class="flag" viewBox="0 0 60 40" width="20" height="14" aria-hidden="true" focusable="false"><rect width="60" height="40" fill="#012169"/><path d="M0,0 60,40M60,0 0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 60,40M60,0 0,40" stroke="#c8102e" stroke-width="3"/><path d="M30,0v40M0,20h60" stroke="#fff" stroke-width="12"/><path d="M30,0v40M0,20h60" stroke="#c8102e" stroke-width="7"/></svg>',
   de: '<svg class="flag" viewBox="0 0 5 3" width="20" height="14" aria-hidden="true" focusable="false"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#dd0000"/><rect y="2" width="5" height="1" fill="#ffce00"/></svg>',
 };
+// The organization line is written once for all languages; keep a trailing "and others" in the reader's language.
+const OTHERS_WORD = { tr: 've diğerleri', en: 'and others', de: 'und weitere' };
+export const orgText = (o, lang) => String(o || '').replace(/\s*(ve diğerleri|and others|und weitere)\s*$/i, () => ` ${OTHERS_WORD[lang] || OTHERS_WORD.en}`);
+
 export const flag = (lang) => FLAGS[(LANG_META[lang] || {}).flag] || '';
 
 const icon = {
@@ -197,7 +201,7 @@ export function layout({ lang, title, description, path, body, env, canonical, a
   const ogLocales = Object.keys(alts).filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${LANG_META[l].og}">`).join('');
   const switcher = `<details class="langsw">
         <summary><span class="sr-only">${esc(t.language)}: </span>${flag(lang)}<span class="langsw-name">${esc(meta.name)}</span><span class="langsw-short" aria-hidden="true">${meta.short}</span></summary>
-        <ul class="glass">${LANGS.map((l) => `<li><a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${flag(l)}<span>${esc(LANG_META[l].name)}</span></a></li>`).join('')}</ul>
+        <ul class="glass">${LANGS.map((l) => `<li><a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${flag(l)}<span>${esc(LANG_META[l].name)}</span>${l === lang ? '<svg class="langsw-check" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</a></li>`).join('')}</ul>
       </details>`;
   // Which top-level section this page belongs to. Articles and tag pages belong to the news section.
   const home = `/${lang}/`;
@@ -250,8 +254,8 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=5">
-<script src="/app.js?v=5" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=6">
+<script src="/app.js?v=6" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -259,16 +263,16 @@ ${jsonld ? ldJson(jsonld) : ''}
 <div class="bg" aria-hidden="true"></div>
 <header class="top">
   <div class="wrap top-in glass">
-    <button type="button" class="back-btn" hidden aria-label="${esc(t.back)}">${icon.back}<span>${esc(t.back)}</span></button>
+    <button type="button" class="back-btn" hidden aria-label="${esc(t.backBtn)}">${icon.back}<span>${esc(t.backBtn)}</span></button>
     <a class="brand" href="${home}">${LOGO}<span class="brand-name">${esc(site)}</span></a>
     <nav class="nav" aria-label="${esc(t.menu)}">
       ${navLink('news', t.news)}
-      ${navLink('dev', t.dev)}
-      ${navLink('ratings', t.ratings)}
+      ${navLink('dev', t.devShort)}
+      ${navLink('ratings', t.ratingsShort)}
     </nav>
     <div class="top-tools">
       <a class="nav-search" href="${hrefOf('search')}"${cur('search')}>${icon.search}<span class="nav-search-t">${esc(t.search)}</span></a>
-      <button type="button" class="install-btn" hidden aria-label="${esc(t.install)}" title="${esc(t.install)}">${icon.install}<span class="install-t">${esc(t.installShort)}</span></button>
+      <button type="button" class="install-btn" hidden aria-label="${esc(t.installShort)}" title="${esc(t.install)}">${icon.install}<span class="install-t">${esc(t.installShort)}</span></button>
       ${switcher}
     </div>
   </div>
@@ -296,6 +300,7 @@ ${body}
 </div>
 <dialog class="sheet glass" id="install-sheet" aria-labelledby="install-h">
   <div class="sheet-head"><img src="/icons/icon-192.png" alt="" width="48" height="48"><h2 id="install-h" data-ios="${esc(t.installIosTitle)}" data-other="${esc(t.installOtherTitle)}">${esc(t.installOtherTitle)}</h2></div>
+  <div class="share-step" hidden><button type="button" class="btn share-open">${icon.share}<span>${esc(t.installShareBtn)}</span></button><p class="sheet-note">${esc(t.installShareNote)}</p></div>
   <ol class="steps steps-ios" hidden>
     <li><span class="step-ic">${icon.share}</span><span>${esc(t.installIos1)}</span></li>
     <li><span class="step-ic">${icon.plusbox}</span><span>${esc(t.installIos2)}</span></li>
@@ -308,9 +313,9 @@ ${body}
   <form method="dialog"><button class="btn sheet-close">${esc(t.close)}</button></form>
 </dialog>
 <div class="player glass" role="region" aria-label="${esc(t.player)}" hidden>
-  <span class="player-status" aria-live="polite"></span>
+  <span class="player-text"><span class="player-title"></span><span class="player-status" aria-live="polite"></span></span>
   <button type="button" class="pl-btn pl-toggle" data-pause="${esc(t.readPause)}" data-resume="${esc(t.readResume)}" data-reading-text="${esc(t.reading)}" data-paused-text="${esc(t.paused)}" aria-label="${esc(t.readPause)}">${icon.pause.replace('<svg', '<svg class="i-pause"')}${icon.play.replace('<svg', '<svg class="i-play"')}</button>
-  <label class="pl-speed"><span>${esc(t.speed)}</span><select>${[0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r.toLocaleString(meta.locale)}×</option>`).join('')}</select></label>
+  <label class="pl-speed"><span class="sr-only">${esc(t.speed)}</span><select>${[0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r.toLocaleString(meta.locale)}×</option>`).join('')}</select></label>
   <button type="button" class="pl-btn pl-stop pl-close" aria-label="${esc(t.closePlayer)}" title="${esc(t.closePlayer)}">${icon.close}</button>
 </div>
 </body>
@@ -326,7 +331,7 @@ export function card(a, lang, featured = false, h = 'h2') {
     <div class="meta">
       ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
       ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
-      <span class="org">${esc(a.organization)}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
+      <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
     </div>
     <${h} class="card-title"><a href="/${lang}/a/${esc(a.slug)}">${esc(a.title)}</a></${h}>
     <p class="summary">${esc(a.summary)}</p>
@@ -350,7 +355,7 @@ export function slider(rows, lang) {
       <div class="meta">
         ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
         ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
-        <span class="org">${esc(a.organization)}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
+        <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
       </div>
       <h2><a href="/${lang}/a/${esc(a.slug)}">${esc(a.title)}</a></h2>
       <p class="summary">${esc(a.summary)}</p>

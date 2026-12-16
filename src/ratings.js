@@ -17,30 +17,30 @@ const orgName = (o) => ORG[String(o || '').toLowerCase()] || o || '';
 const L = {
   tr: {
     title: 'Yapay zeka sıralamaları',
-    intro: 'Bu sayfa, açık lisansla yayımlanan model sıralamalarını gösterir. Puanlar LMArena\'dan gelir: insanlar aynı soruya verilen iki yanıtı, hangi modelden geldiğini bilmeden karşılaştırıp oylar. Puan ne kadar yüksekse model o kadar çok tercih edilmiştir. Güven aralıkları çakışan modeller pratikte başa baş sayılır.',
+    intro: 'Bu sayfa, verisi açık lisansla yayımlanan model sıralamalarını gösterir. Puanlar LMArena\'dan gelir: insanlar aynı soruya verilen iki yanıtı, hangi modelden geldiğini bilmeden karşılaştırıp oylar. Puan ne kadar yüksekse model o kadar çok tercih edilmiştir. Güven aralıkları çakışan modeller pratikte başa baş sayılır.',
     rank: 'Sıra', model: 'Model', org: 'Kuruluş', score: 'Puan', ci: 'güven aralığı', votes: 'Oy', license: 'Lisans', open: 'Açık',
     proprietary: 'Kapalı', published: 'Sıralamanın yayın tarihi', empty: 'Sıralama verisi henüz alınmadı. Veri günde iki kez yenilenir.',
     boards: 'Sıralamalar', data: 'Veri', dataText: 'LMArena liderlik veri seti (Hugging Face)', changes: 'Sıralar, puanlar ve oy sayıları değiştirilmeden gösterilir; puanlar yuvarlanmıştır. Model ve kuruluş adları veri setindeki gibidir.',
     others: 'Diğer sıralamalar', othersNote: 'Aşağıdaki sıralamaların verisi bu sitede kopyalanmaz; güncel sonuçlar için kendi sayfalarına bakın.',
-    tableNote: 'Tablo yatay kaydırılabilir',
+    tableNote: 'Tablo yatay kaydırılabilir', showAll: 'Tümünü göster', showLess: 'İlk 10’u göster',
   },
   en: {
     title: 'AI ratings',
-    intro: 'This page shows model leaderboards that are published under an open licence. Scores come from LMArena: people compare two answers to the same prompt without knowing which model wrote them, and vote. A higher score means the model was preferred more often. Models whose confidence intervals overlap are effectively tied.',
+    intro: 'This page shows model leaderboards whose data is published under an open licence. Scores come from LMArena: people compare two answers to the same prompt without knowing which model wrote them, and vote. A higher score means the model was preferred more often. Models whose confidence intervals overlap are effectively tied.',
     rank: 'Rank', model: 'Model', org: 'Organisation', score: 'Score', ci: 'confidence interval', votes: 'Votes', license: 'Licence', open: 'Open',
     proprietary: 'Proprietary', published: 'Leaderboard published', empty: 'No leaderboard data yet. Data is refreshed twice a day.',
     boards: 'Leaderboards', data: 'Data', dataText: 'LMArena leaderboard dataset (Hugging Face)', changes: 'Ranks, scores and vote counts are shown unchanged; scores are rounded. Model and organisation names are as in the dataset.',
     others: 'Other leaderboards', othersNote: 'Data from the leaderboards below is not copied to this site; see their own pages for current results.',
-    tableNote: 'Table scrolls sideways',
+    tableNote: 'Table scrolls sideways', showAll: 'Show all', showLess: 'Show top 10',
   },
   de: {
     title: 'KI-Ranglisten',
-    intro: 'Diese Seite zeigt Modell-Ranglisten, die unter einer offenen Lizenz veröffentlicht werden. Die Werte stammen von LMArena: Menschen vergleichen zwei Antworten auf dieselbe Frage, ohne zu wissen, welches Modell sie geschrieben hat, und stimmen ab. Ein höherer Wert bedeutet, dass das Modell häufiger bevorzugt wurde. Modelle mit überlappenden Konfidenzintervallen liegen praktisch gleichauf.',
+    intro: 'Diese Seite zeigt Modell-Ranglisten, deren Daten unter einer offenen Lizenz veröffentlicht werden. Die Werte stammen von LMArena: Menschen vergleichen zwei Antworten auf dieselbe Frage, ohne zu wissen, welches Modell sie geschrieben hat, und stimmen ab. Ein höherer Wert bedeutet, dass das Modell häufiger bevorzugt wurde. Modelle mit überlappenden Konfidenzintervallen liegen praktisch gleichauf.',
     rank: 'Rang', model: 'Modell', org: 'Organisation', score: 'Wert', ci: 'Konfidenzintervall', votes: 'Stimmen', license: 'Lizenz', open: 'Offen',
     proprietary: 'Proprietär', published: 'Rangliste veröffentlicht', empty: 'Noch keine Ranglistendaten. Die Daten werden zweimal täglich aktualisiert.',
     boards: 'Ranglisten', data: 'Daten', dataText: 'LMArena-Ranglisten-Datensatz (Hugging Face)', changes: 'Ränge, Werte und Stimmenzahlen werden unverändert gezeigt; die Werte sind gerundet. Modell- und Organisationsnamen wie im Datensatz.',
     others: 'Weitere Ranglisten', othersNote: 'Die Daten der folgenden Ranglisten werden nicht auf diese Website kopiert; aktuelle Ergebnisse finden Sie auf deren eigenen Seiten.',
-    tableNote: 'Tabelle lässt sich seitlich scrollen',
+    tableNote: 'Tabelle lässt sich seitlich scrollen', showAll: 'Alle zeigen', showLess: 'Top 10 zeigen',
   },
 };
 
@@ -67,20 +67,21 @@ export async function ratingsPage(env, lang) {
     const tr = rows.map((r) => {
       const open = r.license && !/proprietary/i.test(r.license);
       const ci = r.score_upper != null && r.score_lower != null ? Math.round((r.score_upper - r.score_lower) / 2) : null;
-      return `<tr><td class="num">${r.rank}</td><th scope="row" lang="en">${esc(r.model)}</th><td>${esc(orgName(r.organization))}</td>
+      return `<tr${r.rank > 10 ? ' class="more"' : ''}><td class="num">${r.rank}</td><th scope="row" lang="en">${esc(r.model)}</th><td>${esc(orgName(r.organization))}</td>
         <td class="num">${r.score != null ? fmt.format(Math.round(r.score)) : ''}${ci != null ? ` <span class="ci">±${ci}</span>` : ''}</td>
-        <td class="num">${r.votes != null ? fmt.format(r.votes) : ''}</td>
-        <td>${open ? `<span class="lic open">${esc(l.open)}</span> <span class="lic-name" lang="en">${esc(r.license)}</span>` : `<span class="lic">${esc(l.proprietary)}</span>`}</td></tr>`;
+        <td class="num col-x">${r.votes != null ? fmt.format(r.votes) : ''}</td>
+        <td class="col-x">${open ? `<span class="lic open">${esc(l.open)}</span> <span class="lic-name" lang="en">${esc(r.license)}</span>` : `<span class="lic">${esc(l.proprietary)}</span>`}</td></tr>`;
     }).join('');
     return `<section class="board" id="${b.id}" aria-labelledby="${b.id}-h">
   <h2 id="${b.id}-h">${esc(name)}</h2>
   <div class="table-wrap" role="region" aria-label="${esc(`${name}. ${l.tableNote}`)}" tabindex="0">
   <table>
     <caption>${esc(l.published)}: <time datetime="${esc(pub)}">${esc(fmtDate(pub, lang))}</time></caption>
-    <thead><tr><th scope="col">${esc(l.rank)}</th><th scope="col">${esc(l.model)}</th><th scope="col">${esc(l.org)}</th><th scope="col">${esc(l.score)} <span class="ci">(± ${esc(l.ci)})</span></th><th scope="col">${esc(l.votes)}</th><th scope="col">${esc(l.license)}</th></tr></thead>
+    <thead><tr><th scope="col">${esc(l.rank)}</th><th scope="col">${esc(l.model)}</th><th scope="col">${esc(l.org)}</th><th scope="col">${esc(l.score)} <span class="ci">(± ${esc(l.ci)})</span></th><th scope="col" class="col-x">${esc(l.votes)}</th><th scope="col" class="col-x">${esc(l.license)}</th></tr></thead>
     <tbody>${tr}</tbody>
   </table>
   </div>
+  ${rows.length > 10 ? `<button type="button" class="board-more" hidden aria-expanded="false" data-all="${esc(`${l.showAll} (${rows.length})`)}" data-less="${esc(l.showLess)}">${esc(`${l.showAll} (${rows.length})`)}</button>` : ''}
 </section>`;
   }).join('');
   const last = results.reduce((m, r) => (r.fetched_at > m ? r.fetched_at : m), '');

@@ -11,6 +11,7 @@
   const stopBtn = bar && bar.querySelector('.pl-stop');
   const speedSel = bar && bar.querySelector('.pl-speed select');
   const status = bar && bar.querySelector('.player-status');
+  const titleEl = bar && bar.querySelector('.player-title');
   const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
   let rate = Number(localStorage.getItem('tts-rate')) || 1;
   if (!RATES.includes(rate)) rate = 1;
@@ -111,6 +112,7 @@
     lang = btn.dataset.lang;
     voice = pickVoice(lang);
     list = chunks(btn.dataset.tts || '');
+    if (titleEl) titleEl.textContent = (list[0] || '').replace(/[.!?…]+$/, '');
     active = btn;
     paused = false;
     setBtn(btn, true);
@@ -228,19 +230,36 @@ if ('serviceWorker' in navigator) {
   const sheet = document.getElementById('install-sheet');
   const KEY = 'install-dismissed';
   let deferred = null;
+  // Count visits once per browser session; the install banner waits for a second visit.
+  let visits = 1;
+  try {
+    visits = Number(localStorage.getItem('visits') || 0);
+    if (!sessionStorage.getItem('visit-counted')) { visits += 1; localStorage.setItem('visits', String(visits)); sessionStorage.setItem('visit-counted', '1'); }
+  } catch (_) { /* private mode */ }
   const dismissedRecently = () => { try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < 30 * 864e5; } catch (_) { return false; } };
   const showEntry = () => {
     if (btn) btn.hidden = false;
     if (foot) foot.hidden = false;
-    if (banner && !dismissedRecently() && window.matchMedia('(max-width: 760px)').matches) { banner.hidden = false; document.body.classList.add('has-banner'); }
+    if (!banner || dismissedRecently() || !window.matchMedia('(max-width: 760px)').matches) return;
+    const show = () => { if (!banner.hidden || document.body.classList.contains('has-player')) return; banner.hidden = false; document.body.classList.add('has-banner'); };
+    if (visits >= 2) { show(); return; }
+    const onScroll = () => { if (window.scrollY > 900) { window.removeEventListener('scroll', onScroll); show(); } };
+    window.addEventListener('scroll', onScroll, { passive: true });
   };
   const hideAll = () => {
     [btn, foot, banner].forEach((el) => { if (el) el.hidden = true; });
     document.body.classList.remove('has-banner');
   };
+  const canShare = ios && typeof navigator.share === 'function';
+  const homeUrl = location.origin + (document.body.dataset.home || '/');
+  // iOS: open the system share menu straight away (Add to Home Screen may or may not be listed there,
+  // so the written steps stay next to it). Must run inside the tap.
+  const openShare = () => { if (canShare) navigator.share({ title: document.title, url: homeUrl }).catch(() => {}); };
   const openGuide = (opener) => {
     if (!sheet) return;
     const h = sheet.querySelector('h2');
+    const step = sheet.querySelector('.share-step');
+    if (step) step.hidden = !canShare;
     sheet.querySelector('.steps-ios').hidden = !ios;
     sheet.querySelector('.steps-other').hidden = ios;
     h.textContent = ios ? h.dataset.ios : h.dataset.other;
@@ -250,11 +269,15 @@ if ('serviceWorker' in navigator) {
   const install = async (opener) => {
     if (deferred) {
       const d = deferred; deferred = null;
-      d.prompt();
-      try { const r = await d.userChoice; if (r && r.outcome === 'accepted') hideAll(); } catch (_) { /* ignore */ }
-      return;
+      try {
+        await d.prompt();
+        const r = await d.userChoice;
+        if (r && r.outcome === 'accepted') hideAll();
+        return;
+      } catch (_) { /* the browser would not show its own prompt: fall back to the written steps */ }
     }
     openGuide(opener);
+    if (ios) openShare();
   };
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; showEntry(); });
   window.addEventListener('appinstalled', () => { deferred = null; hideAll(); });
@@ -272,6 +295,8 @@ if ('serviceWorker' in navigator) {
     const main = document.getElementById('main'); main && main.focus({ preventScroll: true });
   });
   sheet && sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+  const shareBtn = sheet && sheet.querySelector('.share-open');
+  shareBtn && shareBtn.addEventListener('click', openShare);
 })();
 
 // Back button for the installed app, which has no browser back button. Shown on pages below a main tab.
@@ -290,6 +315,8 @@ if ('serviceWorker' in navigator) {
 (() => {
   const sw = document.querySelector('.langsw');
   if (!sw) return;
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) sw.querySelectorAll('ul a').forEach((a) => { const u = new URL(a.href); u.searchParams.set('q', q); a.href = u.pathname + u.search; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sw.open) { sw.open = false; sw.querySelector('summary').focus(); } });
   document.addEventListener('click', (e) => { if (sw.open && !sw.contains(e.target)) sw.open = false; });
 })();
@@ -312,4 +339,24 @@ if ('serviceWorker' in navigator) {
       try { await navigator.clipboard.writeText(copy.dataset.url); say(copy.dataset.done); } catch (_) { /* clipboard refused */ }
     });
   }
+})();
+
+// Ratings: show the top 10 of each board first; one button shows the rest. Without JS all rows show.
+(() => {
+  document.querySelectorAll('.board-more').forEach((btn) => {
+    const board = btn.closest('.board');
+    if (!board) return;
+    const set = (open) => {
+      board.classList.toggle('collapsed', !open);
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? btn.dataset.less : btn.dataset.all;
+    };
+    btn.hidden = false;
+    set(false);
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      set(open);
+      if (!open) board.scrollIntoView({ block: 'start', behavior: 'auto' });
+    });
+  });
 })();
