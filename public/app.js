@@ -561,7 +561,9 @@ if ('serviceWorker' in navigator) {
   function watch(img) {
     var box = img.parentNode;
     var ok = function () { if (img.naturalWidth >= 16) box.classList.add('ok'); };
-    if (img.complete) ok(); else img.addEventListener('load', ok, { once: true });
+    // A lazy image that has not started yet can already report complete, so always listen as well.
+    img.addEventListener('load', ok, { once: true });
+    if (img.complete) ok();
   }
   document.querySelectorAll('.org-icon img').forEach(watch);
 })();
