@@ -138,6 +138,21 @@ function websiteLd(env, lang) {
 }
 
 // Home page, tag pages and the "For developers" section share one listing view.
+// Home page: a sideways strip of round company badges between the slider and the latest stories.
+// A coloured ring marks companies with a story in the last 48 hours; the last circle opens the companies page.
+const STRIP_MAX = 16;
+function orgStrip(orgs, lang) {
+  if (!orgs?.length) return '';
+  const t = T[lang];
+  const fresh = Date.now() - 48 * 3600 * 1000;
+  const items = orgs.slice(0, STRIP_MAX).map((g) => {
+    const isNew = Date.parse(g.last) >= fresh;
+    return `<li><a class="ostory${isNew ? ' new' : ''}" href="/${lang}/tag/${g.slug}"><span class="story-ring">${orgBadge(g, 56)}</span><span class="story-name">${esc(tagName(g, lang))}</span>${isNew ? `<span class="sr-only">, ${esc(t.orgNew)}</span>` : ''}</a></li>`;
+  }).join('');
+  const more = `<li><a class="ostory story-all" href="${sectionPath('orgs', lang)}"><span class="story-ring"><span class="story-more">${BUILDING}</span></span><span class="story-name">${esc(t.all)}</span></a></li>`;
+  return `<nav class="stories" aria-label="${esc(t.orgsTitle)}"><ul>${items}${more}</ul></nav>`;
+}
+
 async function listingPage(env, lang, url, { tagSlug = null, section = null } = {}) {
   const t = T[lang];
   const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
@@ -154,11 +169,12 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   if (page > MAX_OFFSET_PAGE) return Response.redirect(`${url.origin}${base}`, 301);
   // Home page: featured stories go in the slider and stay out of the date-ordered list. Other listings show everything.
   const isHome = !filterTag;
-  const [featured, list, { results: tags }, digest] = await Promise.all([
+  const [featured, list, { results: tags }, digest, orgs] = await Promise.all([
     isHome && !deep ? featuredArticles(env, lang) : Promise.resolve([]),
     listArticles(env, lang, { tag: filterTag, page, before, after, excludeFeatured: isHome }),
     popularTags(env),
     isHome && !deep ? latestDigest(env, lang).catch(() => null) : Promise.resolve(null),
+    isHome && !deep ? orgTags(env).then((r) => r.results).catch(() => []) : Promise.resolve([]),
   ]);
   const { rows, hasMore, hasNewer } = list;
   // Paging back up with ?after= to the newest rows: that is the first page, so go there (it has the slider).
@@ -179,7 +195,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const heroTitle = featured.length ? t.featured : heading;
   const isOrg = tag?.kind === 'org';
   const intro = section === 'dev' ? t.devIntro : isOrg ? fill(t.orgIntro, { name: heading }) : t.tagline;
-  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${cards}${pager}`;
+  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${orgStrip(orgs, lang)}${cards}${pager}`;
   const title = section || tag ? heading : '';
   return html(layout({
     lang, env, title, description: section ? t.devIntro : isOrg ? fill(t.orgIntro, { name: heading }) : undefined, path: url.pathname, canonical: base, body, alts,
