@@ -122,7 +122,6 @@ Run them with the Cloudflare connector: `POST /accounts/{acct}/d1/database/{db}/
 ## Open items (2026-12-17)
 
 - `FCM_SA` not set yet: notifications are built but silent.
-- The weekly routine's prompt says to mark the digest featured; docs/WEEKLY.md says not to, and the docs win. If the routine is recreated, use the stored prompt with that line removed, and say so to the owner when asking for approval.
 - No alert before a free-tier limit is reached; watching is manual (CLAUDE.md "Caching and limits").
 - `feed_items` is never pruned (a few hundred rows a week; fine for years at 500 MB).
-- The daily routine's prompt was aligned on 2026-12-17 (reads HANDOFF/ROUTINES too, featuring per EDITORIAL.md); it still says 7 stories per run vs 8 in EDITORIAL.md, and EDITORIAL.md wins. The weekly prompt is not aligned yet (waits for the owner).
+- The daily routine's prompt was aligned on 2026-12-17 (reads HANDOFF/ROUTINES too, featuring per EDITORIAL.md); it still says 7 stories per run vs 8 in EDITORIAL.md, and EDITORIAL.md wins. The weekly prompt was aligned the same day (reads HANDOFF/ROUTINES/WEEKLY, featuring per the docs).
