@@ -74,7 +74,7 @@ Slug/id format: `yyyy-mm-dd-short-english-words` (lowercase, a-z 0-9 and hyphens
 
 ## Article structure: one story, two readers
 
-Owner's rule (Dec 16): stories are not kept short. The same article serves a reader with no technical background and an engineer. The details are often what makes a story interesting (example he gave: a UK government AI security evaluation that compared one model with another and found it performed almost on par; the setup and the numbers are the story).
+Owner's rule (Dec 16): stories are not kept short. The same article serves a reader with no technical background and an engineer. The details are often what makes a story interesting (the owner's example: a UK government AI security evaluation that compared one model with another and found it performed almost on par; the setup and the numbers are the story).
 
 Order of the body, in every language:
 
@@ -134,7 +134,7 @@ The "Son dakika / Breaking / Eilmeldung" badge shows on cards only for 72 hours 
 
 The companies page (`/tr/firmalar`, `/en/companies`, `/de/firmen`, last chip of the tag bar) lists every org tag with at least one story; tapping one opens its normal tag page. There is no separate company table: companies are rows in `tags` with `kind = 'org'` (migrations/0008_org_tags.sql).
 
-- Columns: `slug` (e.g. `openai`), `name_tr/en/de`, `hue` (badge colour), `mark` (1-4 letters drawn in the badge), `logo` (NULL; only set it to `/logos/<slug>.svg` when the owner has supplied an official file he may use, never a copy made by the routine), `match` (JSON array of names as written in `articles.organization`, e.g. `["Amazon","AWS"]`).
+- Columns: `slug` (e.g. `openai`), `name_tr/en/de`, `hue` (badge colour), `mark` (1-4 letters drawn in the badge), `logo` (NULL; only set it to `/logos/<slug>.svg` when the owner has supplied an official file that may be used, never a copy made by the routine), `match` (JSON array of names as written in `articles.organization`, e.g. `["Amazon","AWS"]`).
 - Write `articles.organization` with the exact names in `match` (e.g. "Google DeepMind", not "DeepMind (Google)"), separated by " · ".
 - The site's cron also links stories from the last 3 days to org tags by `match`, so a missed row fixes itself; adding the rows in the insert is still the routine's job.
 - New company or lab with its first story: create the tag in the same transaction, then tag the story:
