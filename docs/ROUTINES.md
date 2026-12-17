@@ -31,12 +31,12 @@ Both were created on 2026-12-16 at the owner's request. Their output lands on th
 
 ### Running a routine by hand (for example tomorrow's 08:33 run, now)
 
-Any Claude session with the Cloudflare connector can do exactly what the routine does: read the docs listed above and follow "Steps for each run" in EDITORIAL.md (daily) or WEEKLY.md (Sunday). There is nothing else hidden in the routine. Or fire the routine itself (Claude Code `fire_trigger` with the ID above), which needs the owner's account.
+First make sure it really did not run, so two runs do not race: `list_triggers` shows the routine's `last_run`, and `SELECT max(created_at) FROM articles` shows the newest insert. Then: any Claude session with the Cloudflare connector can do exactly what the routine does: read the docs listed above and follow "Steps for each run" in EDITORIAL.md (daily) or WEEKLY.md (Sunday). There is nothing else hidden in the routine. Or fire the routine itself (Claude Code `fire_trigger` with the ID above), which needs the owner's account.
 
 ### If a routine is missing or broken
 
 1. `list_triggers` (Claude Code remote tools, owner's account): both IDs above should be enabled with `last_run.status` SUCCEEDED.
-2. If one is gone, recreate it with `create_trigger`: same name, same cron expression, a fresh session per run, posting to the owner's AI project chat, and the prompt below word for word. Only the owner can approve creating or changing a routine; a handover session should ask first.
+2. If one is gone, recreate it with `create_trigger`: same name, same cron expression, a fresh session per run, posting to the chat of the owner's Claude project "Claude" (the routine's `post_message` goes to the chat it was created from), and the prompt below. The stored copies replace the owner's name with "the owner": put his first name back. Drop the weekly prompt's "mark it featured" line (see below) and tell the owner when asking for approval. Only the owner can approve creating or changing a routine; a handover session should ask first.
 3. Check health from D1: `SELECT max(created_at) FROM articles` (newest insert should be within about 12 hours unless the news was quiet), `SELECT count(*) FROM feed_items WHERE status='new'` (a growing pile means the daily run is not working through the inbox), `SELECT id, status, published_at FROM weekly_digests ORDER BY id DESC LIMIT 2` (one per Sunday).
 
 ### Known differences between the prompts and the repo (repo wins)

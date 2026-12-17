@@ -2,6 +2,59 @@
 
 Newest first. Update this file at the end of every work session so the next one can pick up without the chat history.
 
+## Current values (update with every deploy)
+
+- Assets: styles.css v31, app.js v28, prefs.js v2, push.js v1, offline.html v31, service worker VERSION v35.
+- Live D1: migrations 0001-0011 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 27 glossary terms, 16 model releases, 2 weekly digests (Dec 17).
+- `FCM_SA` not set; notifications silent.
+
+## 2026-12-18 00:10 (Istanbul) · handoff docs
+
+- Added docs/HANDOFF.md (map, accesses, who writes what, health checks), docs/ROUTINES.md (cron steps, routine IDs, full prompts, recreate steps), docs/DEPLOY.md (routes A/B, checks, rollback, migrations, secrets), scripts/build_deploy.sh, scripts/cf_deploy.js, scripts/axe_check.mjs, package.json.
+- A repo-only handoff test by a separate agent found 22 gaps; fixed in the docs: draft-first inserts (status draft, publish last), foreign-key order, hard editorial cases (Google vs Google DeepMind, primary page, updated pages, variants, previews, hiding a story), weekly bounds in Istanbul time, coverage findings go in the run's post, limit estimates per page view, consent country list, beacon token vs site tag, Time Travel via API.
+- This file reordered: newest first again (Dec 17 entries had been appended at the bottom and inside the first-release section).
+- Code not changed. Open: `src/push.js` ORDER BY featured_rank ASC must be DESC (next code deploy).
+
+## 2026-12-17 23:10 (Istanbul) · Analytics with consent, notifications ready
+- Google Analytics G-RJM7HB46X4: cookie banner (Accept / Decline, equal), nothing loads before Accept, Settings toggle, privacy page `/tr/gizlilik`. Cookieless counter unchanged.
+- Web push via FCM prepared (docs/PUSH.md): settings toggle in the installed app, tokens + language in D1 (migration 0011), sw.js shows notifications. Sending waits for the `FCM_SA` secret, which Anıl adds himself. Rules: featured stories, max 2 a day, plus the weekly digest.
+- Epoch AI turned off in the cron: epoch.ai answers range requests with HTTP 200 (whole file).
+- Assets: styles.css v28, app.js v27, push.js v1, sw v32.
+- 2026-12-17 23:20 (thread): Analytics by country: cookie banner only in consent countries (EU/EEA, UK, CH, TR per KVKK cookie guide), on by default elsewhere via /api/geo; privacy page updated. One-time notification question in the installed app after the banner. styles v27, app v26, sw v31.
+- 2026-12-17 23:30 (thread): fixed unstyled site after the 23:14 deploy (assets uploaded without content type); re-uploaded with types and bumped styles v28, app v27, sw v32 so phones fetch fresh files.
+- 2026-12-17 23:59 (thread): "Daha fazla" tab (bottom bar on phones, header menu on wider screens) and reader-editable tab order (Settings > Sekmeleri düzenle). Model timeline renamed "Model çıkışları" / "Model releases" / "Modellstarts", new slugs model-cikislari|model-releases|modellstarts, old slugs 301. Fixed the duplicate `timeline` i18n key (article "developments" heading showed the page name). Settings rebuilt iOS-style with sub-pages. Search icon now in the phone header. styles v30, app v28, prefs v2, sw v34, offline v29.
+
+## 2026-12-17 23:00 (Istanbul) · glossary, model timeline, read marks
+- Glossary: 27 terms written by us in tr/en/de (migration 0010). Story bodies link the first mention of each term (max 12 per story) at render time; a tap shows a bubble, `/{lang}/terimler|glossary|glossar` lists all. Routine adds new terms (EDITORIAL.md "Glossary").
+- Model timeline: `/{lang}/model-takvimi|model-timeline|modell-zeitleiste`, 16 launches Dec 1-16 with official source dates (from our articles), kind filter chips, best ratings rank; ratings page links matching models to their timeline entry. Routine adds launches (EDITORIAL.md "Model timeline").
+- Read marks: opened stories saved in localStorage `read-v1` (this device only), cards/slides dimmed with an "Okundu" label.
+- Footer: weekly · model timeline · glossary · about · RSS · sitemap.
+- Web push (Firebase) postponed by Anıl; not started.
+
+## 2026-12-17 (during the day: strips, icons, settings, iOS launch, ratings)
+
+- 2026-12-17: desktop scrolling for horizontal strips (company stories + tag bar): app.js wraps `.stories`/`.tagbar` in `.hs-wrap` and adds arrow buttons (`.hs-btn`, hidden at the ends), vertical wheel → sideways, mouse drag. Only when `(hover: hover) and (pointer: fine)`; touch screens untouched. Assets now styles v=21, app v=19, sw v22. Rule: every CSS/JS change, hotfixes included, bumps ?v= and the sw VERSION (the sw serves CSS cache-first).
+
+- 2026-12-17: company icons. tags.site (migrations/0009_org_sites.sql) holds each company's own host; GET /logo/<slug> (src/logo.js) fetches the icon that site declares (raster only, unchanged, cached a week at the edge) and pages show it over the lettered badge once it loads. Apple stays lettered. Versions now styles v=22, app v=21, sw v24.
+- 2026-12-17 (evening): header language menu replaced by a settings sheet (gear): language, text size (html[data-ts] → --fs multiplies every font size), pinch-zoom switch (default off only in the installed app; touch-action manipulation everywhere stops double-tap zoom). public/prefs.js applies saved settings before first paint. Read-aloud player got previous/next section (sections = "## " parts, else paragraphs; data-tts uses blank lines between sections) and 10 s back/forward (estimated as words: 2.6 words/s × speed, word events where the engine sends them). Favorites: star on story pages and cards, list only in localStorage (favs-v1), /tr/favoriler page + 5th tab. Versions: styles v=23, app v=22, prefs v=1, sw v25.
+- 2026-12-17 (late): iOS launch images redrawn (scripts/splash.py, Pillow + Inter): large icon over a soft glow plus the "AI Haber" wordmark, because the old one (small icon on #0a0c11) looked like a blank black screen. New files live in public/splash/v2/ so iOS fetches them again; the old public/splash/*.png and scripts/splash.mjs are gone. iOS reads launch images only when the app is added to the home screen, so changes need a remove and re-add.
+- 2026-12-17 (later): the v2 PNGs still did not show on Anıl's iPhone 15 Pro Max (pure #000 launch, not even the page colour). Changes to remove every difference from the widely used generator output: launch images are now baseline RGB JPEGs in public/splash/v3/ (no palette PNG), media queries without the `screen and` prefix, the startup links come after the apple-mobile-web-app-* metas, and the Turkish manifest's start_url is /tr/?source=pwa (no 302 from / on cold start). sw v27.
+- 2026-12-17 (evening): iOS cold start still pure black after v3 splash. Added an inline boot screen (#boot, logo + name, shown only in display-mode standalone, hidden by styles.css once it loads); its CSS hash is in the CSP style-src. Service worker v28: a page load that takes over 2.5 s shows the saved copy. Diagnostic pages /ios-test-a (one startup-image link, no media query, no manifest) and /ios-test-b (one link with the 430x932@3 query). styles.css v24.
+- 2026-12-17 (18:35): Test A (one startup link, no media) worked on Anıl's iPhone 15 Pro Max. Main site now ends its startup links with the same unconditional link (/splash/v3/1290x2796.jpg). If Test B (sized query) fails, drop the sized links.
+- 2026-12-17 (18:40): Test B (sized media query) showed no launch image; Test A (no query) did. Main site now has only the unconditional link; the sized links, their images and the test pages are gone. scripts/splash.py now renders only 1290x2796.jpg.
+
+**2026-12-17 19:40 — more rating boards**
+- Ratings page: added six more boards from the same LMArena Hugging Face dataset (CC BY 4.0): search_style_control, document_style_control, image_edit, text_to_video, image_to_video (ids lmarena-search, -docs, -edit, -t2v, -i2v). A board shows only once it has rows; failures land in feed_state as ratings:<id>.
+- ratingsDue now also runs when a board has no feed_state row yet, so a new board is fetched at the next cron tick instead of waiting 12 h.
+- Not added: Artificial Analysis (site terms allow personal non-commercial use only and forbid republishing/scraping; its API needs an account and separate terms), Aider leaderboard (stale, no licence). Epoch AI data is CC BY 4.0 but ships as a zip; parsing it within the free-plan CPU limit is untested, so it is a suggestion, not live.
+
+**2026-12-17 22:45 — ratings: open-models switch, categories, Epoch step 1**
+- Ratings page: "Yalnızca açık modeller" switch (localStorage ratings-open) hides proprietary rows; a board with no open model in its top 25 says so.
+- Text board: per-category top 10s (coding, maths, languages…) from the same LMArena dataset and publish date, stored as board "lmarena-text~<category>"; a select picks one list (all show without JS). Unknown category ids show their dataset name in English; add names to CAT_NAMES in src/ratings.js.
+- Epoch AI (CC BY 4.0) step 1: src/epoch.js lists the zip's entries with HTTP range requests (no full download) into feed_state rows "epoch-file:<name>", at most once a day. Nothing is shown on the site yet; step 2 reads only the needed entries. Only Epoch's own runs may be shown (external runs keep their own licences).
+- OpenRouter: not used. Its terms (§7.5, §12) forbid scraping/copying and grant no licence to its data.
+- Assets: styles.css v25, app.js v24, sw v29.
+
 ## 2026-12-17 (featured up to 10, companies and labs)
 
 - Up to 10 stories can be featured at once (`FEATURED_MAX = 10` in src/worker.js); EDITORIAL.md says to end the lowest-ranked one first when 10 are featured. Slider dots shrink when there are more than 6.
@@ -100,40 +153,3 @@ Open:
 ## 2026-12-16 (first release)
 
 Site live at ai.senel.tr on Workers + D1 free tier, TR/EN, 6 seed articles, cron polling official feeds, daily routine writing articles.
-- 2026-12-17: desktop scrolling for horizontal strips (company stories + tag bar): app.js wraps `.stories`/`.tagbar` in `.hs-wrap` and adds arrow buttons (`.hs-btn`, hidden at the ends), vertical wheel → sideways, mouse drag. Only when `(hover: hover) and (pointer: fine)`; touch screens untouched. Assets now styles v=21, app v=19, sw v22. Rule: every CSS/JS change, hotfixes included, bumps ?v= and the sw VERSION (the sw serves CSS cache-first).
-
-- 2026-12-17: company icons. tags.site (migrations/0009_org_sites.sql) holds each company's own host; GET /logo/<slug> (src/logo.js) fetches the icon that site declares (raster only, unchanged, cached a week at the edge) and pages show it over the lettered badge once it loads. Apple stays lettered. Versions now styles v=22, app v=21, sw v24.
-- 2026-12-17 (evening): header language menu replaced by a settings sheet (gear): language, text size (html[data-ts] → --fs multiplies every font size), pinch-zoom switch (default off only in the installed app; touch-action manipulation everywhere stops double-tap zoom). public/prefs.js applies saved settings before first paint. Read-aloud player got previous/next section (sections = "## " parts, else paragraphs; data-tts uses blank lines between sections) and 10 s back/forward (estimated as words: 2.6 words/s × speed, word events where the engine sends them). Favorites: star on story pages and cards, list only in localStorage (favs-v1), /tr/favoriler page + 5th tab. Versions: styles v=23, app v=22, prefs v=1, sw v25.
-- 2026-12-17 (late): iOS launch images redrawn (scripts/splash.py, Pillow + Inter): large icon over a soft glow plus the "AI Haber" wordmark, because the old one (small icon on #0a0c11) looked like a blank black screen. New files live in public/splash/v2/ so iOS fetches them again; the old public/splash/*.png and scripts/splash.mjs are gone. iOS reads launch images only when the app is added to the home screen, so changes need a remove and re-add.
-- 2026-12-17 (later): the v2 PNGs still did not show on Anıl's iPhone 15 Pro Max (pure #000 launch, not even the page colour). Changes to remove every difference from the widely used generator output: launch images are now baseline RGB JPEGs in public/splash/v3/ (no palette PNG), media queries without the `screen and` prefix, the startup links come after the apple-mobile-web-app-* metas, and the Turkish manifest's start_url is /tr/?source=pwa (no 302 from / on cold start). sw v27.
-- 2026-12-17 (evening): iOS cold start still pure black after v3 splash. Added an inline boot screen (#boot, logo + name, shown only in display-mode standalone, hidden by styles.css once it loads); its CSS hash is in the CSP style-src. Service worker v28: a page load that takes over 2.5 s shows the saved copy. Diagnostic pages /ios-test-a (one startup-image link, no media query, no manifest) and /ios-test-b (one link with the 430x932@3 query). styles.css v24.
-- 2026-12-17 (18:35): Test A (one startup link, no media) worked on Anıl's iPhone 15 Pro Max. Main site now ends its startup links with the same unconditional link (/splash/v3/1290x2796.jpg). If Test B (sized query) fails, drop the sized links.
-- 2026-12-17 (18:40): Test B (sized media query) showed no launch image; Test A (no query) did. Main site now has only the unconditional link; the sized links, their images and the test pages are gone. scripts/splash.py now renders only 1290x2796.jpg.
-
-### 2026-12-17 19:40 — more rating boards
-- Ratings page: added six more boards from the same LMArena Hugging Face dataset (CC BY 4.0): search_style_control, document_style_control, image_edit, text_to_video, image_to_video (ids lmarena-search, -docs, -edit, -t2v, -i2v). A board shows only once it has rows; failures land in feed_state as ratings:<id>.
-- ratingsDue now also runs when a board has no feed_state row yet, so a new board is fetched at the next cron tick instead of waiting 12 h.
-- Not added: Artificial Analysis (site terms allow personal non-commercial use only and forbid republishing/scraping; its API needs an account and separate terms), Aider leaderboard (stale, no licence). Epoch AI data is CC BY 4.0 but ships as a zip; parsing it within the free-plan CPU limit is untested, so it is a suggestion, not live.
-
-### 2026-12-17 22:45 — ratings: open-models switch, categories, Epoch step 1
-- Ratings page: "Yalnızca açık modeller" switch (localStorage ratings-open) hides proprietary rows; a board with no open model in its top 25 says so.
-- Text board: per-category top 10s (coding, maths, languages…) from the same LMArena dataset and publish date, stored as board "lmarena-text~<category>"; a select picks one list (all show without JS). Unknown category ids show their dataset name in English; add names to CAT_NAMES in src/ratings.js.
-- Epoch AI (CC BY 4.0) step 1: src/epoch.js lists the zip's entries with HTTP range requests (no full download) into feed_state rows "epoch-file:<name>", at most once a day. Nothing is shown on the site yet; step 2 reads only the needed entries. Only Epoch's own runs may be shown (external runs keep their own licences).
-- OpenRouter: not used. Its terms (§7.5, §12) forbid scraping/copying and grant no licence to its data.
-- Assets: styles.css v25, app.js v24, sw v29.
-
-## 2026-12-17 23:00 (Istanbul) · glossary, model timeline, read marks
-- Glossary: 27 terms written by us in tr/en/de (migration 0010). Story bodies link the first mention of each term (max 12 per story) at render time; a tap shows a bubble, `/{lang}/terimler|glossary|glossar` lists all. Routine adds new terms (EDITORIAL.md "Glossary").
-- Model timeline: `/{lang}/model-takvimi|model-timeline|modell-zeitleiste`, 16 launches Dec 1-16 with official source dates (from our articles), kind filter chips, best ratings rank; ratings page links matching models to their timeline entry. Routine adds launches (EDITORIAL.md "Model timeline").
-- Read marks: opened stories saved in localStorage `read-v1` (this device only), cards/slides dimmed with an "Okundu" label.
-- Footer: weekly · model timeline · glossary · about · RSS · sitemap.
-- Web push (Firebase) postponed by Anıl; not started.
-
-## 2026-12-17 23:10 (Istanbul) · Analytics with consent, notifications ready
-- Google Analytics G-RJM7HB46X4: cookie banner (Accept / Decline, equal), nothing loads before Accept, Settings toggle, privacy page `/tr/gizlilik`. Cookieless counter unchanged.
-- Web push via FCM prepared (docs/PUSH.md): settings toggle in the installed app, tokens + language in D1 (migration 0011), sw.js shows notifications. Sending waits for the `FCM_SA` secret, which Anıl adds himself. Rules: featured stories, max 2 a day, plus the weekly digest.
-- Epoch AI turned off in the cron: epoch.ai answers range requests with HTTP 200 (whole file).
-- Assets: styles.css v28, app.js v27, push.js v1, sw v32.
-- 2026-12-17 23:20 (thread): Analytics by country: cookie banner only in consent countries (EU/EEA, UK, CH, TR per KVKK cookie guide), on by default elsewhere via /api/geo; privacy page updated. One-time notification question in the installed app after the banner. styles v27, app v26, sw v31.
-- 2026-12-17 23:30 (thread): fixed unstyled site after the 23:14 deploy (assets uploaded without content type); re-uploaded with types and bumped styles v28, app v27, sw v32 so phones fetch fresh files.
-- 2026-12-17 23:59 (thread): "Daha fazla" tab (bottom bar on phones, header menu on wider screens) and reader-editable tab order (Settings > Sekmeleri düzenle). Model timeline renamed "Model çıkışları" / "Model releases" / "Modellstarts", new slugs model-cikislari|model-releases|modellstarts, old slugs 301. Fixed the duplicate `timeline` i18n key (article "developments" heading showed the page name). Settings rebuilt iOS-style with sub-pages. Search icon now in the phone header. styles v30, app v28, prefs v2, sw v34, offline v29.

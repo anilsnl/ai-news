@@ -35,10 +35,25 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
    - 1-3 topic tags (`tags.kind = 'topic'`) at positions 0-2; the first one drives the cover.
    - Company/lab tags: also add one `article_tags` row per organization in `articles.organization` that has an org tag (`tags.kind = 'org'`), at `position` 10, 11, ... They never count toward the 1-3 topic tags and never sit at position 0. See "Company and lab tags" below.
    - `kind = 'breaking'` only for major releases, security incidents or policy decisions announced in the last 24 hours.
-4. Insert (one transaction via the D1 query API, all values as bound parameters): `stories` (INSERT OR IGNORE), `articles`, `article_i18n` x3 (tr, en, de), `article_tags`, `sources` (primary first). Then mark the feed item `used` with `article_id`, or `ignored` if not relevant to AI.
-5. Read the article back from D1 and check all three languages and all sources are there.
+4. Insert, draft first. The D1 query API (`POST /accounts/{account}/d1/database/{db}/query`, body `{"sql": "...", "params": [...]}`) runs one statement per call, so there is no transaction across calls. Every page, list, feed, search result and push filters on `articles.status = 'published'`, so a draft is invisible. All values as bound parameters. Order (foreign keys need it):
+   1. New org `tags` row, if the organization has none yet ("Company and lab tags").
+   2. `stories` (INSERT OR IGNORE).
+   3. `articles` with `status = 'draft'`.
+   4. `article_i18n` x3 (tr, en, de), `article_tags`, `sources` (primary first), the featured UPDATE, then `glossary` / `model_releases` rows and `media` before `article_images` when needed.
+   5. Mark the feed item `used` with `article_id`, or `ignored` if not relevant to AI.
+5. Read the article back from D1 and check all three languages, tags and sources are there. Then publish: `UPDATE articles SET status = 'published' WHERE id = ?`. If a write failed, fix it and retry before publishing; a draft you cannot finish stays a draft (routines never delete rows) and the run's post names it.
    Search needs no extra step: triggers on `article_i18n` keep the `search_fts` index in sync (see "Search index").
-6. Notify: post the day's list (title + site link) in the main chat; for `breaking`, post right away.
+6. Notify: post the day's list (title + site link) in the owner's project chat (docs/ROUTINES.md says where). Breaking news reaches the site at the next run (08:33 or 20:33 Istanbul); the Worker's feed reader only collects candidates in between, it does not write articles. In that run, list `breaking` stories first in the post.
+
+### Hard cases (defaults set 2026-12-17; the owner may change them)
+
+- **Google or Google DeepMind:** write the organization the official page names as its author. Posts on deepmind.google, or blog.google posts signed by Google DeepMind, are "Google DeepMind"; Gemini app, Search, Cloud and other product posts are "Google". When the page does not say, use "Google". Both have org tags.
+- **Several official pages for one launch:** `primary_url` is the maker's main announcement (blog or newsroom post). Docs, changelogs, model cards and developer-blog posts are extra `sources` rows. If only a docs page or changelog exists, it is the primary. If the main announcement appears after you already wrote the story from a docs page, add the announcement as an extra source; do not change `primary_url`.
+- **The same page is updated with new facts:** `primary_url` is unique, so no second article can use it. Small corrections: update the existing `article_i18n` rows in all three languages. A real development (new numbers, wider availability): write a development article (`is_development = 1`, same `story_id`) from another official page about the update if there is one, otherwise with `primary_url` = the page URL plus `#update-YYYY-MM-DD`.
+- **Model variants:** a new model name (e.g. a new "Flash" or "Mini" of a family) is a new story with its own `story_id`. A new version of the same model (new date stamp, new checkpoint, wider release) is a development of that model's story. Variants announced together are one article.
+- **Developments and push:** a development can be featured like any story when it matters on its own (e.g. general availability of a big model); it then counts toward the 2 notifications a day.
+- **Checking an existing article:** search before writing (`/api/search`, or `SELECT id FROM articles WHERE story_id = ?`). Never overwrite an article's `published_at` except to correct it to the source date.
+- **Hiding a story:** `UPDATE articles SET status = 'hidden' WHERE id = ?` takes it off every page, feed and the sitemap without deleting it. Do it only when the owner asks, or when a story breaks the source or copyright rules here; say so in the run's post. `status = 'published'` brings it back.
 
 ### Newsrooms without feeds (check every run)
 
@@ -53,7 +68,7 @@ These publish important news but have no working feed, so the routine opens them
 
 ### Coverage check (Sunday, with the weekly digest)
 
-Once a week, before writing the digest, open the news index of each big lab (OpenAI, Google / DeepMind, Anthropic, Meta, Microsoft, Apple, Amazon, NVIDIA, Mistral, DeepSeek, xAI) and list their major posts of the last 7 days. Anything major that is not in D1 gets written up with its real source date (see "Older news"). Note in `docs/STATE.md` what was missing and why, and fix the cause (a feed, a filter, a rule) if there is one.
+Once a week, before writing the digest, open the news index of each big lab (OpenAI, Google / DeepMind, Anthropic, Meta, Microsoft, Apple, Amazon, NVIDIA, Mistral, DeepSeek, xAI) and list their major posts of the last 7 days. Anything major that is not in D1 gets written up with its real source date (see "Older news"). Routines do not change repo files, so the run's post says what was missing and why, and suggests the fix (a feed, a filter, a rule); a later work session makes the fix and records it in `docs/STATE.md`.
 
 Slug/id format: `yyyy-mm-dd-short-english-words` (lowercase, a-z 0-9 and hyphens). `story_id`: short stable name, e.g. `openai-gpt-6`.
 
@@ -177,6 +192,9 @@ INSERT OR REPLACE INTO glossary_i18n (term_id, lang, name, match, short) VALUES
 - `match`: `|`-separated aliases as they appear in text. A trailing `*` allows word endings (Turkish suffixes: `token|tokenl*`). An all-caps alias (`RAG`, `MoE`) matches case-sensitively; others ignore case. Keep aliases specific so ordinary words do not light up.
 - `id`: lowercase ASCII with hyphens; it is the anchor on `/{lang}/terimler|glossary|glossar`.
 - Do not add brand or product names, people or companies; only concepts.
+- Check first that the term is not there under another name: `SELECT term_id, name FROM glossary_i18n WHERE lang = 'en' AND (match LIKE ? OR name LIKE ?)` with `%<word>%`.
+- Turkish name: the term Turkish tech press uses; if there is none, keep the English term as `name` and explain it in Turkish in `short`. German the same way.
+- A new term links in stories within about 40 minutes (glossary.js keeps the term list for 10 minutes per Worker instance, article pages are cached 30 minutes).
 
 ## Model timeline
 
@@ -191,7 +209,8 @@ INSERT OR REPLACE INTO model_release_i18n (release_id, lang, note) VALUES ('<id>
 - `released`: the date the maker announced or released it, from the official source (same rule as `published_at`), not the date we wrote about it.
 - `kind`: `text`, `image`, `video`, `audio`, `science` or `special`. `open_weights` = 1 only when the weights are downloadable.
 - `ratings_match`: names as they appear on the ratings page; the ratings page then links the model to its timeline entry and the timeline shows its best rank. Leave NULL when unsure.
-- The note is one short sentence in your own words. Previews, research results and features of an existing model are not launches.
+- The note is one short sentence in your own words. Research results and features of an existing model are not launches. A preview with limited access (waitlist, selected testers) is not a launch; a model anyone can use in the maker's public API or app is, even when the maker calls it "preview" (decided 2026-12-17).
+- A model that takes text, images and audio but mainly answers in text is `text`; `kind` follows the main output.
 
 ## Accessibility checklist for every article
 

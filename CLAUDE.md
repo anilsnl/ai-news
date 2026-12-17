@@ -32,7 +32,7 @@ One Cloudflare Worker (`src/worker.js`) renders every page on the server, plus s
 
 - Account `79e99b4e97555f88f9e93c353e1d0ff9`, zone `senel.tr` `d3e84800be386b7486b9ddd1598f1cb1`, custom domain `ai.senel.tr`, `workers_dev: false`.
 - Worker `ai-news`; D1 binding `DB` -> database `ai-news` `b3185182-2b91-4e23-be59-7456c47f1e1d`; assets binding `ASSETS`.
-- Vars: `SITE_NAME` "AI Haber", `SITE_URL` "https://ai.senel.tr", `CF_BEACON_TOKEN` (Web Analytics site `ai.senel.tr`, tag `28c3281c183045bda067ec8eb232d172`; the token is public by design).
+- Vars: `SITE_NAME` "AI Haber", `SITE_URL` "https://ai.senel.tr", `CF_BEACON_TOKEN` = `360921bfc1534003ba675ee896c904fa` (the beacon token, public by design). The Web Analytics site `ai.senel.tr` also has a separate site tag `28c3281c183045bda067ec8eb232d172`, used only by the analytics API; it is not the token.
 - Cron `*/15 * * * *`: one job per run (feeds, or the ratings refresh when 12 h old) to stay inside 10 ms CPU.
 
 ### Schema (D1)
@@ -44,7 +44,7 @@ One Cloudflare Worker (`src/worker.js`) renders every page on the server, plus s
 - `/` -> 302 to `/tr/`, `/en/` or `/de/` by Accept-Language.
 - `/{lang}/` home (featured slider, up to 10, + latest), `/{lang}/tag/{slug}` (topic or company), `/{lang}/a/{slug}` article, `/{lang}/firmalar|companies|firmen` companies and labs page (last chip of the tag bar).
 - Localized slugs (`SLUGS` in i18n.js): about `hakkinda|about|ueber`, ratings `siralama|ratings|rangliste`, developers `yazilimcilar|developers|entwickler` (tag `developer`), search `ara|search|suche`, glossary `terimler|glossary|glossar` (`src/glossary.js`), model releases `model-cikislari|model-releases|modellstarts` (`src/releases.js`, SLUGS key `timeline`, label key `releases`; old slugs in `OLD_SLUGS` 301). Another language's slug 301s to this language's. Note: `t.timeline` is the article's "developments in this story" heading, not the releases page.
-- Privacy page `gizlilik|privacy|datenschutz` (PRIVACY in i18n.js): keep it true when anything stored or sent changes. Google Analytics (G-RJM7HB46X4): in consent countries (CONSENT_CC in worker.js: EU/EEA, UK, CH, TR per KVKK cookie guide; unknown country counts as consent) it loads only after the cookie banner's Accept; elsewhere it is on by default (`consent-ga`=`auto`, decided via `/api/geo`, which reads request.cf.country and stores nothing; pages are edge-cached so this can't be in HTML). Toggle in Settings everywhere; the cookieless counter always runs. Installed app: one-time notification question `.push-ask` (localStorage `push-asked`), shown only after the consent event `consent-done`, never on top of the cookie banner.
+- Privacy page `gizlilik|privacy|datenschutz` (PRIVACY in i18n.js): keep it true when anything stored or sent changes. Google Analytics (G-RJM7HB46X4): in consent countries (CONSENT_CC in worker.js: the 27 EU countries AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE, plus IS LI NO, GB, CH, TR per the KVKK cookie guide; unknown `XX` and Tor `T1` count as consent countries. EU territories with their own codes (e.g. RE, GP, AX) and JE, GG, IM are not in the list yet; adding them is a one-line change, the owner decides) it loads only after the cookie banner's Accept; elsewhere it is on by default (`consent-ga`=`auto`, decided via `/api/geo`, which reads request.cf.country and stores nothing; pages are edge-cached so this can't be in HTML). Toggle in Settings everywhere; the cookieless counter always runs. Installed app: one-time notification question `.push-ask` (localStorage `push-asked`), shown only after the consent event `consent-done`, never on top of the cookie banner.
 - Notifications: see docs/PUSH.md (FCM, `/api/push`, `push_subs`, cron `runPush`, secret `FCM_SA`).
 - Read marks: app.js keeps the slugs of opened stories in localStorage `read-v1` (max 400, never sent anywhere) and dims those cards. Term bubbles and the timeline filter are also app.js.
 - Weekly digest: `/{lang}/haftanin-ozeti|week-in-review|wochenrueckblick/` archive (12 per page) and `/{lang}/.../YYYY-wNN` digest (`src/weekly.js`). Latest digest: a slim notice above the home tag bar for 7 days after publishing, rendered `hidden` and shown by app.js unless the reader closed that week's notice (localStorage `wk-note-closed` = digest id; CSP allows no inline script); always the first chip of the tag bar; footer link.
@@ -73,12 +73,12 @@ Scale (built for 10,000+ articles): nothing ever loads all articles.
 - Search pages stop at page 20, `/api/recent` at 400 rows, the weekly archive at page 50.
 
 Free limits in the order they would bite:
-1. **Workers: 100,000 requests/day** (resets 00:00 UTC). Static assets do not count; cache hits still do. About 3M page views/month. Over the limit, requests get an error page until the reset; nothing is charged.
-2. **D1: 5M rows read/day, 100k rows written/day.** Caching keeps reads low; one uncached home render reads a few hundred rows at most.
+1. **Workers: 100,000 requests/day** (resets 00:00 UTC). Static assets in `public/` do not count; cache hits still do. One page view costs more than one request: the page itself, `POST /api/hit` (counter), `/api/geo` on the first visit, one `/cover/<id>.svg` per card or slide shown, and up to 16 `/logo/<slug>` on the home page. Plan for about 5-20 Worker requests per page view, so roughly 5,000-20,000 page views a day before the limit. Over the limit, requests get an error page until the reset; nothing is charged.
+2. **D1: 5M rows read/day, 100k rows written/day.** Caching keeps reads low; one uncached home render reads a few hundred rows at most. Writes: the visitor counter writes 2-3 rows (plus index rows) per page view, so writes reach the limit at about 30,000-50,000 page views a day, close behind requests.
 3. **D1 storage 500 MB per database.** About 10 KB per article in three languages, so roughly 50,000 articles. Figures (`media`, base64 up to 1 MB) use it fastest.
 4. 10 ms CPU per request: keep pages small; the cron does one job per run.
 
-How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (requests, errors, CPU); Storage & Databases -> D1 -> `ai-news` -> Metrics (rows read/written, size); Analytics & Logs -> Web Analytics -> `ai.senel.tr` (visits, page views, Core Web Vitals). Daily unique devices: https://ai.senel.tr/stats (owner page, unlisted). `?sayma` on any page excludes that browser from the counter. The Worker has observability logs on.
+How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (requests, errors, CPU); Storage & Databases -> D1 -> `ai-news` -> Metrics (rows read/written, size); Analytics & Logs -> Web Analytics -> `ai.senel.tr` (visits, page views, Core Web Vitals). Daily unique devices: https://ai.senel.tr/stats (owner page, unlisted). `?sayma` on any page excludes that browser from the counter. The Worker has observability logs on. There is no automatic alert before a limit is hit; check the dashboard when traffic grows. If requests get close, move covers to static files first (they are the biggest share).
 
 ## UI rules (Dec 16)
 
@@ -113,4 +113,4 @@ npx wrangler d1 execute ai-news --local --file data/backfill-de.sql
 npx wrangler dev --local
 ```
 
-Local wrangler dev also caches responses; add a dummy query string when retesting a page. Run axe (axe-core + jsdom) on every page type and check contrast before deploying.
+Local wrangler dev also caches responses; add a dummy query string when retesting a page. Run axe on every page type and check contrast before deploying: `npm install`, then with `wrangler dev` running, `node scripts/axe_check.mjs` (pages and port in the script). `package.json` pins wrangler, jsdom and axe-core.

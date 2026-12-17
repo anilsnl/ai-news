@@ -45,7 +45,7 @@ FROM articles a JOIN article_i18n en ON en.article_id = a.id AND en.lang = 'en'
 WHERE a.status = 'published' AND a.published_at >= ? AND a.published_at < ?
 ORDER BY a.published_at DESC
 ```
-params: `["<week_start>T00:00:00Z", "<day after week_end>T00:00:00Z"]`.
+params: `["<day before week_start>T21:00:00Z", "<week_end>T21:00:00Z"]`. `published_at` is stored in UTC, and Istanbul is UTC+3 all year, so these bounds are Monday 00:00 to Sunday 24:00 Istanbul time. Example for week 50: `["2026-12-06T21:00:00Z", "2026-12-13T21:00:00Z"]`.
 
 If you need the detail of an article, read its `article_i18n` rows (`summary`, `body`) for all three languages. The digest summarizes our own articles; do not add facts that are not in them.
 
@@ -124,3 +124,7 @@ Post one short message in the main chat: the Turkish title, the number of items 
 ## Schema
 
 `migrations/0005_weekly.sql`: `weekly_digests` (id, week_start, week_end, published_at, status draft/published/hidden), `weekly_digest_i18n` (digest_id, lang, title, intro), `weekly_digest_items` (digest_id, article_id, position, theme), `weekly_digest_item_i18n` (digest_id, article_id, lang, blurb).
+
+## Fixing a published digest
+
+To correct text or items, update the rows in place (`weekly_digest_i18n`, `weekly_digest_items`) and leave `published_at` as it is. Re-running the insert step with a new `published_at` restarts the 7-day home notice and can send the digest notification again.

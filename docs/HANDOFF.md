@@ -2,6 +2,23 @@
 
 Written so that any AI agent (or person) with this repo and a Cloudflare login can run the whole system: the site, the database, the scheduled jobs and the editorial work. Nothing that matters lives only in a chat.
 
+## What you need to take over
+
+The repo holds every rule and procedure, but these accesses live with the owner:
+
+| Access | Used for | Without it |
+|---|---|---|
+| The owner's Claude account, project "Claude" | the two routines run there and post their digest in that project's chat (routines use `post_message`, which posts to the chat they were created in) | run the editorial steps by hand and report to the owner another way |
+| Cloudflare account `79e99b4e97555f88f9e93c353e1d0ff9` (connector OAuth or `wrangler login`) | D1 queries, deploys, rollbacks, schedules | read-only work from the repo and the public site only |
+| GitHub `anilsnl/ai-news` with push rights | `main` and the `deploy-tmp` branch used by route B | route A deploys from a local checkout still work |
+| Firebase project `ainews-e2450` (owner only) | the `FCM_SA` service account key | notifications stay silent |
+
+Nobody else holds these accounts. Ask the owner in the project chat.
+
+## Which commit is live
+
+Every deploy adds a docs/STATE.md entry with the `main` commit it was built from and the asset versions. To compare with what runs: `GET /accounts/{acct}/workers/scripts/ai-news/versions` lists versions with their creation time, and the newest one should match the newest STATE entry's time. When they disagree, assume the live code is the older one and redeploy from `main`.
+
 ## Read in this order
 
 1. This file (map, who writes what, health checks).
@@ -60,7 +77,7 @@ Column-by-column definitions with comments: the files in `migrations/` (each tab
 | First-party sources only; own words; no copied text; images only with an explicit reuse licence | EDITORIAL.md "Allowed sources", "Images and figures"; CLAUDE.md hard rules |
 | `published_at` = the source's time, never the run time | EDITORIAL.md "Publication date" |
 | Featured (slider): up to 10 at once, as many per run as truly qualify (often 0-2), 48 h / 72 h for breaking, counted from the source date | EDITORIAL.md "Featured" |
-| Notifications: automatic from featured stories (max 2 a Istanbul day, newest featured first after the fix noted below) and the weekly digest; one per language topic | docs/PUSH.md; code `src/push.js` |
+| Notifications: automatic from featured stories (max 2 per Istanbul day; meant to pick the highest `featured_rank` first, but see the bug under Open items) and the weekly digest; one per language topic | docs/PUSH.md; code `src/push.js` |
 | New technical term in a story that the glossary lacks → add it in the same run, tr/en/de, own words | EDITORIAL.md "Glossary" |
 | New model or available version announced → add to `model_releases` in the same run | EDITORIAL.md "Model timeline" |
 | New company or lab with its first story → create its org tag | EDITORIAL.md "Company and lab tags" |
@@ -101,5 +118,8 @@ Run them with the Cloudflare connector: `POST /accounts/{acct}/d1/database/{db}/
 ## Open items (2026-12-17)
 
 - `FCM_SA` not set yet: notifications are built but silent.
-- `src/push.js` picks the featured story to notify with `ORDER BY featured_rank ASC`, so a "notable" (10) story would go out before a "breaking" (100) one. Should be `DESC`; fix with the next code deploy.
+- Not fixed yet: `src/push.js` picks the featured story to notify with `ORDER BY featured_rank ASC`, so a "notable" (10) story would go out before a "breaking" (100) one. Should be `DESC`; fix with the next code deploy and record it in STATE.md.
+- The weekly routine's prompt says to mark the digest featured; docs/WEEKLY.md says not to, and the docs win. If the routine is recreated, use the stored prompt with that line removed, and say so to the owner when asking for approval.
+- No alert before a free-tier limit is reached; watching is manual (CLAUDE.md "Caching and limits").
+- `feed_items` is never pruned (a few hundred rows a week; fine for years at 500 MB).
 - The daily routine's prompt still says "7 per run, 0-2 featured"; EDITORIAL.md wins (docs/ROUTINES.md). The owner may want the prompt aligned.

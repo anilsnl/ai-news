@@ -7,7 +7,7 @@ Two routes. Both end with the same checks.
 - Code and docs committed and pushed to `main` (the repo is the record; a deploy from uncommitted files is lost on the next one).
 - Changed any file in `public/`? Bump its `?v=` everywhere it is referenced (`src/render.js`, `public/sw.js`, `public/offline.html`) and bump `VERSION` in `public/sw.js`. The service worker serves CSS/JS cache-first, so without the bump phones keep the old file. Current values are in the newest entry of docs/STATE.md.
 - New table or column? Write `migrations/00NN_name.sql` (idempotent where SQLite allows: `IF NOT EXISTS`) and apply it before the code that needs it (see "Migrations").
-- axe: 0 violations on every page type (CLAUDE.md, "Local dev and checks").
+- axe: 0 violations on every page type: `npm install` once, then `npx wrangler dev --local` in one terminal and `node scripts/axe_check.mjs` in another (contrast is checked by hand on the glass surfaces).
 
 ## Route A: wrangler with a Cloudflare login (owner's machine)
 
@@ -18,6 +18,8 @@ npx wrangler deploy
 Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-0011 were applied through the D1 query API, so D1 has no `d1_migrations` table, and wrangler would try to run all of them again (0002's `ALTER TABLE` fails on the existing column). Apply a new migration file with `npx wrangler d1 execute ai-news --remote --file migrations/00NN_x.sql` instead, and record it in the table below.
 
 ## Route B: Claude session without wrangler auth (how every deploy so far was done)
+
+`scripts/cf_deploy.js` repeats by hand what `wrangler.jsonc` declares (bindings, vars, compatibility date, `keep_bindings`). Whenever `wrangler.jsonc` changes, change `cf_deploy.js` in the same commit.
 
 The Cloudflare connector's sandbox can only reach api.cloudflare.com, and tool calls cap how much text passes through a session. So the payload travels through GitHub (the repo is public) and Browser Rendering:
 
@@ -32,13 +34,13 @@ Browser Rendering's free tier rate-limits: wait at least 13 seconds between call
 1. **File types.** Open `https://ai.senel.tr/styles.css?v=<N>` and `/app.js?v=<N>` in a browser: they must show as text, not download. A wrong type made the site render unstyled and hung the home-screen app on Dec 16 and Dec 17. `public/sw.js` also refuses to cache a CSS/JS response with the wrong type (`goodType`).
 2. **Pages.** Home, an article, search, `/de/`, `/tr/model-cikislari`, `/sitemap.xml`, `/api/recent`. A phone-width (390 px) and a desktop-width (1440 px) look at the home page.
 3. **Cron.** `GET /accounts/{acct}/workers/scripts/ai-news/schedules` returns one schedule; within 15 minutes `feed_state.last_run` moves.
-4. Add an entry to docs/STATE.md (what changed, asset versions).
+4. Add an entry to docs/STATE.md at the top: what changed, the `main` commit sha, the Worker version id (from the versions API or the deploy output) and the asset versions. This is how a later session maps the live version to a commit.
 
 ## Rolling back
 
 - **Worker code and assets:** Cloudflare keeps the last 100 versions (and everything from the last 30 days). Dashboard: Workers & Pages → `ai-news` → Deployments → ⋯ → Rollback. Or `npx wrangler rollback <version-id>`. API: `GET /accounts/{acct}/workers/scripts/ai-news/versions`, then `POST /accounts/{acct}/workers/scripts/ai-news/deployments` with `{"strategy":"percentage","versions":[{"version_id":"<id>","percentage":100}]}`. Bindings and secrets are not changed by a rollback. The HTML cache key carries the version id, so pages refresh at once; phones may still hold newer CSS/JS until the next version bump.
 - **Repo:** `git revert <commit>` on `main`, then deploy again, so the repo matches what runs.
-- **D1 data:** Time Travel restores the database to any minute of the last 7 days on the free plan, at no cost: `npx wrangler d1 time-travel restore ai-news --timestamp=<RFC3339>` (or the dashboard). It overwrites the whole database in place, including everything the routines wrote since, and prints a bookmark to undo the restore. Prefer fixing single rows with SQL; a restore is the last resort. Ask the owner first.
+- **D1 data:** Time Travel restores the database to any minute of the last 7 days on the free plan, at no cost: `npx wrangler d1 time-travel restore ai-news --timestamp=<RFC3339>` (or the dashboard). It overwrites the whole database in place, including everything the routines wrote since, and prints a bookmark to undo the restore. Prefer fixing single rows with SQL; a restore is the last resort. Ask the owner first. Without wrangler (route B) use the API through the Cloudflare connector: `GET /accounts/{acct}/d1/database/{db}/time_travel/bookmark?timestamp=<RFC3339>` shows the bookmark for a time, and `POST /accounts/{acct}/d1/database/{db}/time_travel/restore?timestamp=<RFC3339>` (or `?bookmark=`) restores; save the current bookmark first so the restore can be undone. Check both endpoints in the API reference before the first use.
 - A bad migration: write a new migration that undoes it; never edit an applied migration file.
 
 ## Migrations: applied to the live database
@@ -58,6 +60,14 @@ Browser Rendering's free tier rate-limits: wait at least 13 seconds between call
 | 0011_push.sql | push_subs, push_log | yes |
 
 Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists. Add a row here whenever you apply a new file.
+
+
+Writing a new migration:
+- Number it after the last one in the table below and apply it to the live database **before** deploying code that needs it.
+- SQLite has no `ADD COLUMN IF NOT EXISTS`: check with `PRAGMA table_info(articles)` before running an `ALTER TABLE ... ADD COLUMN`, and give a `NOT NULL` column a `DEFAULT`.
+- Avoid the routine windows (08:30-09:30 and 20:30-21:30 Istanbul, Sundays 17:45-18:45).
+- Note the Time Travel bookmark for "now" before running it.
+- If the change touches columns the routines write, update EDITORIAL.md / WEEKLY.md and `scripts/json_to_sql.py` in the same commit.
 
 ## Secrets and keys (names only)
 
