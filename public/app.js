@@ -472,6 +472,34 @@ if ('serviceWorker' in navigator) {
   });
 })();
 
+// Ratings: "open models only" switch (remembered on this device) and the category picker under a board.
+(() => {
+  const btn = document.querySelector('.open-only');
+  if (btn) {
+    const root = btn.closest('.story') || document.body;
+    const set = (on) => {
+      root.classList.toggle('open-only-on', on);
+      btn.setAttribute('aria-pressed', String(on));
+      try { localStorage.setItem('ratings-open', on ? '1' : '0'); } catch (_) { /* private mode */ }
+    };
+    let on = false;
+    try { on = localStorage.getItem('ratings-open') === '1'; } catch (_) { /* private mode */ }
+    btn.hidden = false;
+    set(on);
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-pressed') !== 'true'));
+  }
+  document.querySelectorAll('.cats').forEach((box) => {
+    const pick = box.querySelector('.cat-pick');
+    const sel = pick && pick.querySelector('select');
+    if (!sel) return;
+    const show = (v) => box.querySelectorAll('.cat').forEach((c) => { c.toggleAttribute('data-hide', c.dataset.cat !== v); });
+    box.classList.add('js');
+    pick.hidden = false;
+    show(sel.value);
+    sel.addEventListener('change', () => show(sel.value));
+  });
+})();
+
 // Page transitions: the screen blurs and a spinner shows while the next page loads, so a tap never feels frozen.
 // iOS Safari (and the installed app) keeps the old page on screen without painting anything new once a
 // navigation starts, so for plain links we show the veil first, wait two frames for it to paint, then navigate.

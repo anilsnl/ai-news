@@ -1,6 +1,6 @@
 import { LANG_META } from './i18n.js';
 import { esc, fmtDate } from './render.js';
-import { BOARDS } from './feeds.js';
+import { BOARDS, CAT_SEP } from './feeds.js';
 
 const BOARD_NAMES = {
   'lmarena-text':   { tr: 'Metin ve sohbet', en: 'Text and chat', de: 'Text und Chat' },
@@ -12,6 +12,38 @@ const BOARD_NAMES = {
   'lmarena-edit':   { tr: 'Görsel düzenleme', en: 'Image editing', de: 'Bildbearbeitung' },
   'lmarena-t2v':    { tr: 'Metinden video', en: 'Text to video', de: 'Text zu Video' },
   'lmarena-i2v':    { tr: 'Görselden video', en: 'Image to video', de: 'Bild zu Video' },
+};
+
+// Category names for the per-category lists. Unknown categories fall back to the dataset's own name, in English.
+const CAT_NAMES = {
+  coding: { tr: 'Kodlama', en: 'Coding', de: 'Programmieren' },
+  math: { tr: 'Matematik', en: 'Maths', de: 'Mathematik' },
+  hard_prompts: { tr: 'Zor sorular', en: 'Hard prompts', de: 'Schwierige Fragen' },
+  hard_prompts_english: { tr: 'Zor sorular (İngilizce)', en: 'Hard prompts (English)', de: 'Schwierige Fragen (Englisch)' },
+  creative_writing: { tr: 'Yaratıcı yazarlık', en: 'Creative writing', de: 'Kreatives Schreiben' },
+  instruction_following: { tr: 'Talimatlara uyma', en: 'Instruction following', de: 'Anweisungen befolgen' },
+  longer_query: { tr: 'Uzun sorular', en: 'Longer queries', de: 'Lange Anfragen' },
+  multiturn: { tr: 'Çok turlu sohbet', en: 'Multi-turn', de: 'Mehrere Runden' },
+  expert: { tr: 'Uzman soruları', en: 'Expert prompts', de: 'Expertenfragen' },
+  english: { tr: 'İngilizce', en: 'English', de: 'Englisch' },
+  german: { tr: 'Almanca', en: 'German', de: 'Deutsch' },
+  french: { tr: 'Fransızca', en: 'French', de: 'Französisch' },
+  spanish: { tr: 'İspanyolca', en: 'Spanish', de: 'Spanisch' },
+  italian: { tr: 'İtalyanca', en: 'Italian', de: 'Italienisch' },
+  portuguese: { tr: 'Portekizce', en: 'Portuguese', de: 'Portugiesisch' },
+  russian: { tr: 'Rusça', en: 'Russian', de: 'Russisch' },
+  turkish: { tr: 'Türkçe', en: 'Turkish', de: 'Türkisch' },
+  chinese: { tr: 'Çince', en: 'Chinese', de: 'Chinesisch' },
+  japanese: { tr: 'Japonca', en: 'Japanese', de: 'Japanisch' },
+  korean: { tr: 'Korece', en: 'Korean', de: 'Koreanisch' },
+  arabic: { tr: 'Arapça', en: 'Arabic', de: 'Arabisch' },
+  hindi: { tr: 'Hintçe', en: 'Hindi', de: 'Hindi' },
+};
+const CAT_ORDER = Object.keys(CAT_NAMES);
+const catName = (c, lang) => CAT_NAMES[c]?.[lang] || CAT_NAMES[c]?.en || null;
+const catSort = (a, b) => {
+  const ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
+  return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b);
 };
 
 const ORG = { openai: 'OpenAI', google: 'Google', anthropic: 'Anthropic', meta: 'Meta', xai: 'xAI', deepseek: 'DeepSeek', alibaba: 'Alibaba',
@@ -28,6 +60,7 @@ const L = {
     boards: 'Sıralamalar', data: 'Veri', dataText: 'LMArena liderlik veri seti (Hugging Face)', changes: 'Sıralar, puanlar ve oy sayıları değiştirilmeden gösterilir; puanlar yuvarlanmıştır. Model ve kuruluş adları veri setindeki gibidir.',
     others: 'Diğer sıralamalar', othersNote: 'Aşağıdaki sıralamaların verisi bu sitede kopyalanmaz; güncel sonuçlar için kendi sayfalarına bakın.',
     tableNote: 'Tablo yatay kaydırılabilir', showAll: 'Tümünü göster', showLess: 'İlk 10’u göster',
+    openOnly: 'Yalnızca açık modeller', noOpen: 'Bu sıralamada ilk 25 içinde açık lisanslı model yok.', cats: 'Kategoriye göre', catPick: 'Kategori', catNote: 'Aynı oylar, yalnızca seçilen türdeki sorular sayılarak. Her kategoride ilk 10 model.',
   },
   en: {
     title: 'AI ratings',
@@ -37,6 +70,7 @@ const L = {
     boards: 'Leaderboards', data: 'Data', dataText: 'LMArena leaderboard dataset (Hugging Face)', changes: 'Ranks, scores and vote counts are shown unchanged; scores are rounded. Model and organisation names are as in the dataset.',
     others: 'Other leaderboards', othersNote: 'Data from the leaderboards below is not copied to this site; see their own pages for current results.',
     tableNote: 'Table scrolls sideways', showAll: 'Show all', showLess: 'Show top 10',
+    openOnly: 'Open models only', noOpen: 'No openly licensed model in the top 25 of this leaderboard.', cats: 'By category', catPick: 'Category', catNote: 'The same votes, counting only prompts of the chosen kind. Top 10 models per category.',
   },
   de: {
     title: 'KI-Ranglisten',
@@ -46,6 +80,7 @@ const L = {
     boards: 'Ranglisten', data: 'Daten', dataText: 'LMArena-Ranglisten-Datensatz (Hugging Face)', changes: 'Ränge, Werte und Stimmenzahlen werden unverändert gezeigt; die Werte sind gerundet. Modell- und Organisationsnamen wie im Datensatz.',
     others: 'Weitere Ranglisten', othersNote: 'Die Daten der folgenden Ranglisten werden nicht auf diese Website kopiert; aktuelle Ergebnisse finden Sie auf deren eigenen Seiten.',
     tableNote: 'Tabelle lässt sich seitlich scrollen', showAll: 'Alle zeigen', showLess: 'Top 10 zeigen',
+    openOnly: 'Nur offene Modelle', noOpen: 'In den Top 25 dieser Rangliste ist kein offen lizenziertes Modell.', cats: 'Nach Kategorie', catPick: 'Kategorie', catNote: 'Dieselben Stimmen, gezählt nur für Fragen der gewählten Art. Top 10 Modelle je Kategorie.',
   },
 };
 
@@ -65,6 +100,29 @@ export async function ratingsPage(env, lang) {
   const fmt = new Intl.NumberFormat(LANG_META[lang].locale);
   const boards = BOARDS.filter((b) => by.has(b.id));
   const nav = boards.length > 1 ? `<nav class="tagbar" aria-label="${esc(l.boards)}">${boards.map((b) => `<a class="chip" href="#${b.id}">${esc((BOARD_NAMES[b.id][lang] || BOARD_NAMES[b.id].en))}</a>`).join('')}</nav>` : '';
+  // Per-category top 10s, shown under their board. One list at a time with JS (a select picks it); all without JS.
+  const catsBlock = (id) => {
+    const cats = [...by.keys()].filter((k) => k.startsWith(id + CAT_SEP)).map((k) => k.slice(id.length + 1)).sort(catSort);
+    if (!cats.length) return '';
+    const label = (c) => catName(c, lang) || c.replace(/_/g, ' ');
+    const lists = cats.map((c, i) => {
+      const rows = by.get(id + CAT_SEP + c);
+      const known = Boolean(catName(c, lang));
+      return `<div class="cat" data-cat="${esc(c)}"${i ? ' data-hide' : ''}>
+    <h4${known ? '' : ' lang="en"'}>${esc(label(c))}</h4>
+    <div class="table-wrap" role="region" aria-label="${esc(`${label(c)}. ${l.tableNote}`)}" tabindex="0"><table>
+      <thead><tr><th scope="col">${esc(l.rank)}</th><th scope="col">${esc(l.model)}</th><th scope="col">${esc(l.org)}</th><th scope="col">${esc(l.score)}</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr${r.license && !/proprietary/i.test(r.license) ? '' : ' data-closed'}><td class="num">${r.rank}</td><th scope="row" lang="en">${esc(r.model)}</th><td>${esc(orgName(r.organization))}</td><td class="num">${r.score != null ? fmt.format(Math.round(r.score)) : ''}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+    }).join('');
+    return `<div class="cats">
+    <h3>${esc(l.cats)}</h3>
+    <p class="note">${esc(l.catNote)}</p>
+    <label class="cat-pick" hidden>${esc(l.catPick)} <select>${cats.map((c) => `<option value="${esc(c)}"${catName(c, lang) ? '' : ' lang="en"'}>${esc(label(c))}</option>`).join('')}</select></label>
+    ${lists}
+  </div>`;
+  };
   const sections = boards.map((b) => {
     const rows = by.get(b.id);
     const name = (BOARD_NAMES[b.id][lang] || BOARD_NAMES[b.id].en);
@@ -72,7 +130,7 @@ export async function ratingsPage(env, lang) {
     const tr = rows.map((r) => {
       const open = r.license && !/proprietary/i.test(r.license);
       const ci = r.score_upper != null && r.score_lower != null ? Math.round((r.score_upper - r.score_lower) / 2) : null;
-      return `<tr${r.rank > 10 ? ' class="more"' : ''}><td class="num">${r.rank}</td><th scope="row" lang="en">${esc(r.model)}</th><td>${esc(orgName(r.organization))}</td>
+      return `<tr${r.rank > 10 ? ' class="more"' : ''}${open ? '' : ' data-closed'}><td class="num">${r.rank}</td><th scope="row" lang="en">${esc(r.model)}</th><td>${esc(orgName(r.organization))}</td>
         <td class="num">${r.score != null ? fmt.format(Math.round(r.score)) : ''}${ci != null ? ` <span class="ci">±${ci}</span>` : ''}</td>
         <td class="num col-x">${r.votes != null ? fmt.format(r.votes) : ''}</td>
         <td class="col-x">${open ? `<span class="lic open">${esc(l.open)}</span> <span class="lic-name" lang="en">${esc(r.license)}</span>` : `<span class="lic">${esc(l.proprietary)}</span>`}</td></tr>`;
@@ -86,14 +144,17 @@ export async function ratingsPage(env, lang) {
     <tbody>${tr}</tbody>
   </table>
   </div>
+  ${rows.some((r) => r.license && !/proprietary/i.test(r.license)) ? '' : `<p class="no-open">${esc(l.noOpen)}</p>`}
   ${rows.length > 10 ? `<button type="button" class="board-more" hidden aria-expanded="false" data-all="${esc(`${l.showAll} (${rows.length})`)}" data-less="${esc(l.showLess)}">${esc(`${l.showAll} (${rows.length})`)}</button>` : ''}
+${catsBlock(b.id)}
 </section>`;
   }).join('');
-  const last = results.reduce((m, r) => (r.fetched_at > m ? r.fetched_at : m), '');
+  const last = results.filter((r) => !r.board.includes(CAT_SEP)).reduce((m, r) => (r.fetched_at > m ? r.fetched_at : m), '');
   const body = `<article class="story wide">
   <h1>${esc(l.title)}</h1>
   <p class="lead">${esc(l.intro)}</p>
   ${nav}
+  ${sections ? `<button type="button" class="open-only" aria-pressed="false" hidden>${esc(l.openOnly)}</button>` : ''}
   ${sections || `<p class="empty">${esc(l.empty)}</p>`}
   <section class="sources">
     <h2>${esc(l.data)}</h2>

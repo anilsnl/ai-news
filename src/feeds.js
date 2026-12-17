@@ -117,7 +117,7 @@ export async function runFeeds(env) {
 // https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset . We read only that dataset (never the website,
 // whose terms forbid scraping), through Hugging Face's public datasets-server JSON API.
 export const BOARDS = [
-  { id: 'lmarena-text',   config: 'text_style_control' },
+  { id: 'lmarena-text',   config: 'text_style_control', cats: true },
   { id: 'lmarena-webdev', config: 'webdev' },
   { id: 'lmarena-vision', config: 'vision_style_control' },
   { id: 'lmarena-search', config: 'search_style_control' },
@@ -135,7 +135,9 @@ export async function ratingsDue(env) {
   if (!r?.last || Date.now() - Date.parse(r.last) > RATINGS_EVERY_H * 3600e3) return true;
   // A board added since the last run has no state row yet: fetch it now rather than waiting up to 12 hours.
   const s = await env.DB.prepare("SELECT COUNT(*) n FROM feed_state WHERE feed LIKE 'ratings:%'").first();
-  return (s?.n || 0) < BOARDS.length;
+  if ((s?.n || 0) < BOARDS.length) return true;
+  const c = await env.DB.prepare("SELECT COUNT(*) n FROM feed_state WHERE feed LIKE 'ratings-cats:%'").first();
+  return (c?.n || 0) < BOARDS.filter((b) => b.cats).length;
 }
 
 export async function runRatings(env) {
@@ -161,9 +163,45 @@ export async function runRatings(env) {
       ]);
       await env.DB.prepare('INSERT INTO feed_state (feed, last_run, last_status, last_count) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(feed) DO UPDATE SET last_run = ?2, last_status = ?3, last_count = ?4')
         .bind('ratings:' + b.id, now, 'ok', top.length).run();
+      if (b.cats) await runRatingCats(env, b, newest, now);
     } catch (e) {
       await env.DB.prepare('INSERT INTO feed_state (feed, last_run, last_status, last_count) VALUES (?1, ?2, ?3, 0) ON CONFLICT(feed) DO UPDATE SET last_run = ?2, last_status = ?3, last_count = 0')
         .bind('ratings:' + b.id, now, String(e.message || e).slice(0, 120)).run();
     }
+  }
+}
+
+// Category leaderboards (coding, maths, languages and so on) from the same dataset and publish date as the board's
+// overall list. Stored in the ratings table under board ids like "lmarena-text~coding", top RATING_CAT_TOP each.
+export const CAT_SEP = '~';
+const RATING_CAT_TOP = 10;
+async function runRatingCats(env, b, newest, now) {
+  const key = 'ratings-cats:' + b.id;
+  try {
+    const where = encodeURIComponent(`"category"!='overall' AND "leaderboard_publish_date"='${newest.replace(/'/g, '')}' AND "rank"<=${RATING_CAT_TOP}`);
+    const rows = [];
+    for (let offset = 0; offset < 1000; offset += 100) {
+      const url = `https://datasets-server.huggingface.co/filter?dataset=lmarena-ai/leaderboard-dataset&config=${b.config}&split=latest&where=${where}&offset=${offset}&length=100`;
+      const res = await fetch(url, { headers: { 'user-agent': 'ai-news-bot/1.0 (+https://ai.senel.tr/tr/hakkinda)', accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' at ' + offset);
+      const data = await res.json();
+      const page = (data.rows || []).map((r) => r.row).filter((r) => r && r.model_name && r.category && Number.isFinite(r.rank));
+      rows.push(...page);
+      if (page.length < 100 || rows.length >= (data.num_rows_total || 0)) break;
+    }
+    if (!rows.length) throw new Error('no rows');
+    const ins = env.DB.prepare(`INSERT OR REPLACE INTO ratings (board, rank, model, organization, license, score, score_lower, score_upper, votes, published, fetched_at)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM ratings WHERE board LIKE ?1').bind(b.id + CAT_SEP + '%'),
+      ...rows.map((r) => ins.bind(b.id + CAT_SEP + String(r.category).slice(0, 60), r.rank, String(r.model_name).slice(0, 120), r.organization || null,
+        r.license || null, r.rating ?? null, r.rating_lower ?? null, r.rating_upper ?? null, Math.round(r.vote_count || 0), newest, now)),
+    ]);
+    const cats = new Set(rows.map((r) => r.category));
+    await env.DB.prepare('INSERT INTO feed_state (feed, last_run, last_status, last_count) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(feed) DO UPDATE SET last_run = ?2, last_status = ?3, last_count = ?4')
+      .bind(key, now, 'ok ' + cats.size + ' categories', rows.length).run();
+  } catch (e) {
+    await env.DB.prepare('INSERT INTO feed_state (feed, last_run, last_status, last_count) VALUES (?1, ?2, ?3, 0) ON CONFLICT(feed) DO UPDATE SET last_run = ?2, last_status = ?3, last_count = 0')
+      .bind(key, now, String(e.message || e).slice(0, 120)).run();
   }
 }

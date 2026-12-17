@@ -114,3 +114,10 @@ Site live at ai.senel.tr on Workers + D1 free tier, TR/EN, 6 seed articles, cron
 - Ratings page: added six more boards from the same LMArena Hugging Face dataset (CC BY 4.0): search_style_control, document_style_control, image_edit, text_to_video, image_to_video (ids lmarena-search, -docs, -edit, -t2v, -i2v). A board shows only once it has rows; failures land in feed_state as ratings:<id>.
 - ratingsDue now also runs when a board has no feed_state row yet, so a new board is fetched at the next cron tick instead of waiting 12 h.
 - Not added: Artificial Analysis (site terms allow personal non-commercial use only and forbid republishing/scraping; its API needs an account and separate terms), Aider leaderboard (stale, no licence). Epoch AI data is CC BY 4.0 but ships as a zip; parsing it within the free-plan CPU limit is untested, so it is a suggestion, not live.
+
+### 2026-12-17 22:45 — ratings: open-models switch, categories, Epoch step 1
+- Ratings page: "Yalnızca açık modeller" switch (localStorage ratings-open) hides proprietary rows; a board with no open model in its top 25 says so.
+- Text board: per-category top 10s (coding, maths, languages…) from the same LMArena dataset and publish date, stored as board "lmarena-text~<category>"; a select picks one list (all show without JS). Unknown category ids show their dataset name in English; add names to CAT_NAMES in src/ratings.js.
+- Epoch AI (CC BY 4.0) step 1: src/epoch.js lists the zip's entries with HTTP range requests (no full download) into feed_state rows "epoch-file:<name>", at most once a day. Nothing is shown on the site yet; step 2 reads only the needed entries. Only Epoch's own runs may be shown (external runs keep their own licences).
+- OpenRouter: not used. Its terms (§7.5, §12) forbid scraping/copying and grant no licence to its data.
+- Assets: styles.css v25, app.js v24, sw v29.

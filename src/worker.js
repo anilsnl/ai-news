@@ -5,6 +5,7 @@ import { coverSvg } from './cover.js';
 import { orgLogo } from './logo.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
+import { runEpoch, epochDue } from './epoch.js';
 import { hit as statHit, statsPage, rollupStats } from './stats.js';
 import { latestDigest, weeklyNote, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
 
@@ -567,7 +568,9 @@ export default {
     ctx.waitUntil((async () => {
       try { await rollupStats(env); } catch (e) { console.error('stats rollup', e); }
       try { await linkOrgTags(env); } catch (e) { console.error('org tags', e); }
-      return (await ratingsDue(env)) ? runRatings(env) : runFeeds(env);
+      if (await ratingsDue(env)) return runRatings(env);
+      if (await epochDue(env)) return runEpoch(env);
+      return runFeeds(env);
     })());
   },
 };
