@@ -25,7 +25,7 @@ Every deploy adds a docs/STATE.md entry with the `main` commit it was built from
 2. `CLAUDE.md`: hard rules, architecture, routes, caching, free-tier limits, UI rules.
 3. `docs/ROUTINES.md`: everything that runs on a schedule, the two Claude routines' IDs and full prompts, how to run or recreate them.
 4. `docs/EDITORIAL.md`: how to write and insert stories (dedup, featured, glossary, model releases, companies, images, sources).
-5. `docs/WEEKLY.md`: the Sunday digest, step by step.
+5. `docs/DAILY.md`: the daily summary written by the 20:33 run, its speech script and the pronunciation list. `docs/WEEKLY.md`: the Sunday digest, step by step.
 6. `docs/DEPLOY.md`: deploy, checks, rollback, migrations, secrets.
 7. `docs/PUSH.md`, `docs/STATS.md`: notifications and visitor counting.
 8. `docs/STATE.md`: changelog, newest first, with the current asset versions. Add to it at the end of every work session.
@@ -57,6 +57,8 @@ All of it runs on free tiers with no payment method. Never add R2, Workers AI, V
 | `article_tags` | routine (topics 0-2, orgs 10+), cron `linkOrgTags` (orgs) | |
 | `tags` | migrations; routine adds new org tags | `kind` topic/org, `match` = names in `articles.organization` |
 | `sources` | daily routine | primary first; extra official pages of the same event go here, not into a new article |
+| `daily_digests`, `daily_digest_i18n` (title, intro, speech), `daily_digest_items`, `daily_digest_item_i18n` | daily routine, 20:33 run (docs/DAILY.md) | one summary per Istanbul day, id `YYYY-MM-DD`, draft first |
+| `pronunciations` | daily routine (docs/DAILY.md step 4) | how read-aloud should say a term per language; extends the base list in `src/pronounce.js` |
 | `media`, `article_images` | daily routine, rarely | only openly licensed figures, base64, ≤1 MB |
 | `feed_items`, `feed_state` | cron `runFeeds` inserts; routine sets `status` used/ignored | breaking-news inbox |
 | `ratings` | cron `runRatings` only | LMArena boards; routine never writes |
@@ -77,12 +79,14 @@ Column-by-column definitions with comments: the files in `migrations/` (each tab
 | First-party sources only; own words; no copied text; images only with an explicit reuse licence | EDITORIAL.md "Allowed sources", "Images and figures"; CLAUDE.md hard rules |
 | `published_at` = the source's time, never the run time | EDITORIAL.md "Publication date" |
 | Featured (slider): up to 10 at once, as many per run as truly qualify (often 0-2), 48 h / 72 h for breaking, counted from the source date | EDITORIAL.md "Featured" |
-| Notifications: automatic from featured stories (max 2 per Istanbul day; meant to pick the highest `featured_rank` first, but see the bug under Open items) and the weekly digest; one per language topic | docs/PUSH.md; code `src/push.js` |
+| Notifications: automatic from featured stories (max 2 per Istanbul day; highest `featured_rank` first) and the weekly digest; one per language topic | docs/PUSH.md; code `src/push.js` |
 | New technical term in a story that the glossary lacks → add it in the same run, tr/en/de, own words | EDITORIAL.md "Glossary" |
 | New model or available version announced → add to `model_releases` in the same run | EDITORIAL.md "Model timeline" |
 | New company or lab with its first story → create its org tag | EDITORIAL.md "Company and lab tags" |
 | Every article: plain opening + `## Derinlemesine / In depth / Im Detail`; developer stories end with the developer section | EDITORIAL.md "Article structure", "For developers" |
 | Weekly coverage check of the big labs before the digest | EDITORIAL.md "Coverage check", WEEKLY.md step 0 |
+| Every 20:33 run: the day's summary (3-8 items, featured first, tr/en/de, separate speech script), draft first; 08:33 writes yesterday's only if missing | docs/DAILY.md; EDITORIAL.md "Daily summary" |
+| A name or abbreviation voices misread (new story or new glossary term) → add `pronunciations` rows tr/de | DAILY.md "Step 4"; EDITORIAL.md "Glossary" |
 
 ## Health checks (read-only, any time)
 
@@ -118,7 +122,6 @@ Run them with the Cloudflare connector: `POST /accounts/{acct}/d1/database/{db}/
 ## Open items (2026-12-17)
 
 - `FCM_SA` not set yet: notifications are built but silent.
-- Not fixed yet: `src/push.js` picks the featured story to notify with `ORDER BY featured_rank ASC`, so a "notable" (10) story would go out before a "breaking" (100) one. Should be `DESC`; fix with the next code deploy and record it in STATE.md.
 - The weekly routine's prompt says to mark the digest featured; docs/WEEKLY.md says not to, and the docs win. If the routine is recreated, use the stored prompt with that line removed, and say so to the owner when asking for approval.
 - No alert before a free-tier limit is reached; watching is manual (CLAUDE.md "Caching and limits").
 - `feed_items` is never pruned (a few hundred rows a week; fine for years at 500 MB).

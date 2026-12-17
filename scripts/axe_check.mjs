@@ -11,8 +11,9 @@ const css = await (await fetch(base + '/styles.css?axe=' + Date.now())).text();
 const recent = await (await fetch(base + '/api/recent?days=90')).json().catch(() => []);
 const slug = (Array.isArray(recent) ? recent : recent.items || [])[0]?.id;
 const pages = ['/tr/', '/en/', '/de/', '/tr/siralama', '/tr/hakkinda', '/tr/gizlilik', '/tr/firmalar', '/tr/model-cikislari',
-  '/tr/terimler', '/tr/haftanin-ozeti', '/tr/ara?q=model', '/tr/favoriler', '/tr/tag/model', '/tr/yok-boyle-sayfa', '/offline.html'];
+  '/tr/terimler', '/tr/haftanin-ozeti', '/tr/gunun-ozeti', '/tr/ara?q=model', '/tr/favoriler', '/tr/tag/model', '/tr/yok-boyle-sayfa', '/offline.html'];
 if (slug) pages.splice(3, 0, `/tr/a/${slug}`, `/en/a/${slug}`, `/de/a/${slug}`);
+if (process.argv[4]) pages.splice(4, 0, `/tr/gunun-ozeti/${process.argv[4]}`, `/en/daily-brief/${process.argv[4]}`);
 let total = 0;
 for (const p of pages) {
   const r = await fetch(base + p + (p.includes('?') ? '&' : '?') + 'axe=' + Date.now());

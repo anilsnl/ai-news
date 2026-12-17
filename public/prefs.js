@@ -25,7 +25,7 @@
 // <style id="tabs-css"> through the CSS object model (allowed by the page's CSP; its empty text is hashed).
 // Without this script, styles.css falls back to the default order (html:not(.tabs-ok) rules).
 (function () {
-  var TABS = ['news', 'dev', 'ratings', 'favs', 'timeline', 'orgs', 'weekly', 'glossary'];
+  var TABS = ['news', 'dev', 'ratings', 'favs', 'timeline', 'orgs', 'daily', 'weekly', 'glossary'];
   var clean = function (o) {
     var out = [];
     (Array.isArray(o) ? o : []).forEach(function (k) { if (TABS.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });

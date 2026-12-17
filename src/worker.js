@@ -10,6 +10,8 @@ import { orgLogo } from './logo.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
 import { hit as statHit, statsPage, rollupStats } from './stats.js';
+import { latestDaily, dailyCard, dailyData, dailyBody, dailyLd, dailyArchiveData, dailyArchiveBody, dailyPath, dayLabel } from './daily.js';
+import { loadPron } from './pronounce.js';
 import { latestDigest, weeklyNote, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
 
 const PAGE_SIZE = 12;
@@ -29,7 +31,7 @@ const SECURITY_HEADERS = {
 // Unknown or anonymised locations (XX, T1 = Tor) are treated the same way.
 const CONSENT_CC = new Set(['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH','TR','XX','T1']);
 const consentNeeded = (cc) => CONSENT_CC.has(cc);
-const TTL = { list: 300, article: 1800, search: 60, searchEmpty: 3600, about: 86400, ratings: 1800, notFound: 60, weekly: 1800 };
+const TTL = { list: 300, article: 1800, search: 60, searchEmpty: 3600, about: 86400, ratings: 1800, notFound: 60, weekly: 1800, daily: 1800 };
 const cc = (edge, browser = Math.min(edge, 60)) => `public, max-age=${browser}, s-maxage=${edge}`;
 const html = (body, status = 200, edge = TTL.list) => new Response(body, {
   status,
@@ -197,12 +199,13 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   if (page > MAX_OFFSET_PAGE) return Response.redirect(`${url.origin}${base}`, 301);
   // Home page: featured stories go in the slider and stay out of the date-ordered list. Other listings show everything.
   const isHome = !filterTag;
-  const [featured, list, { results: tags }, digest, orgs] = await Promise.all([
+  const [featured, list, { results: tags }, digest, orgs, day] = await Promise.all([
     isHome && !deep ? featuredArticles(env, lang) : Promise.resolve([]),
     listArticles(env, lang, { tag: filterTag, page, before, after, excludeFeatured: isHome }),
     popularTags(env),
     isHome && !deep ? latestDigest(env, lang).catch(() => null) : Promise.resolve(null),
     isHome && !deep ? orgTags(env).then((r) => r.results).catch(() => []) : Promise.resolve([]),
+    isHome && !deep ? latestDaily(env, lang).catch(() => null) : Promise.resolve(null),
   ]);
   const { rows, hasMore, hasNewer } = list;
   // Paging back up with ?after= to the newest rows: that is the first page, so go there (it has the slider).
@@ -223,7 +226,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const heroTitle = featured.length ? t.featured : heading;
   const isOrg = tag?.kind === 'org';
   const intro = section === 'dev' ? t.devIntro : isOrg ? fill(t.orgIntro, { name: heading }) : t.tagline;
-  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${orgStrip(orgs, lang)}${cards}${pager}`;
+  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${isHome && !deep ? dailyCard(day, lang) : ''}${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${orgStrip(orgs, lang)}${cards}${pager}`;
   const title = section || tag ? heading : '';
   return html(layout({
     lang, env, title, description: section ? t.devIntro : isOrg ? fill(t.orgIntro, { name: heading }) : undefined, path: url.pathname, canonical: base, body, alts,
@@ -242,6 +245,28 @@ async function weeklyPage(env, lang, id, url) {
     lang, env, title: `${t.weekly}: ${range}`, description: data.w.intro, path: url.pathname, canonical: weeklyPath(lang, id),
     body: digestBody(data, lang, base), alts, jsonld: digestLd(data, lang, base, t.siteName), og: { type: 'article', published: data.w.published_at },
   }), 200, TTL.weekly);
+}
+
+async function dailyPage(env, lang, id, url) {
+  const t = T[lang];
+  const data = await dailyData(env, lang, id);
+  if (!data) return notFound(env, lang);
+  const base = env.SITE_URL || '';
+  const alts = Object.fromEntries(LANGS.filter((l) => data.langs.includes(l)).map((l) => [l, dailyPath(l, id)]));
+  return html(layout({
+    lang, env, title: `${t.daily}: ${dayLabel(id, lang, false)}`, description: data.d.intro, path: url.pathname, canonical: dailyPath(lang, id),
+    body: dailyBody(data, lang, base), alts, jsonld: dailyLd(data, lang, base, t.siteName), og: { type: 'article', published: data.d.published_at },
+  }), 200, TTL.daily);
+}
+
+async function dailyArchive(env, lang, url) {
+  const t = T[lang];
+  const page = Math.max(1, Math.min(50, parseInt(url.searchParams.get('page') || '1', 10) || 1));
+  const data = await dailyArchiveData(env, lang, page).catch(() => ({ rows: [], hasMore: false }));
+  return html(layout({
+    lang, env, title: t.daily, description: t.dailyArchiveIntro, path: url.pathname, canonical: dailyPath(lang),
+    body: dailyArchiveBody(data, lang, page), alts: allLangs((l) => dailyPath(l)), noindex: page > 1,
+  }), 200, TTL.list);
 }
 
 async function weeklyArchive(env, lang, url) {
@@ -444,13 +469,15 @@ async function sitemapIndex(env) {
 async function sitemap(env, lang, chunk = 1) {
   const base = env.SITE_URL || '';
   const first = chunk === 1;
-  const [{ results: arts }, { results: tags }, { results: weeks }] = await Promise.all([
+  const [{ results: arts }, { results: tags }, { results: weeks }, { results: days }] = await Promise.all([
     env.DB.prepare(`SELECT a.slug, a.updated_at, a.published_at, (SELECT group_concat(o.lang) FROM article_i18n o WHERE o.article_id = a.id) AS langs
       FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
       WHERE a.status = 'published' ORDER BY a.published_at DESC, a.id DESC LIMIT ?2 OFFSET ?3`).bind(lang, SITEMAP_CHUNK, (chunk - 1) * SITEMAP_CHUNK).all(),
     first ? env.DB.prepare(`SELECT DISTINCT x.tag_slug AS slug FROM article_tags x JOIN articles a ON a.id = x.article_id AND a.status = 'published'`).all() : { results: [] },
     first ? env.DB.prepare(`SELECT w.id, w.published_at, (SELECT group_concat(d.lang) FROM weekly_digest_i18n d WHERE d.digest_id = w.id) AS langs
       FROM weekly_digests w WHERE w.status = 'published' ORDER BY w.week_start DESC LIMIT 500`).all().catch(() => ({ results: [] })) : { results: [] },
+    first ? env.DB.prepare(`SELECT d.id, d.published_at, (SELECT group_concat(x.lang) FROM daily_digest_i18n x WHERE x.digest_id = d.id) AS langs
+      FROM daily_digests d WHERE d.status = 'published' ORDER BY d.id DESC LIMIT 1000`).all().catch(() => ({ results: [] })) : { results: [] },
   ]);
   if (!first && !arts.length) return new Response('Not found', { status: 404 });
   const entry = (fn, langs, lastmod) => `<url><loc>${esc(base + fn(lang))}</loc>${lastmod ? `<lastmod>${esc(String(lastmod).slice(0, 10))}</lastmod>` : ''}${langs
@@ -467,6 +494,8 @@ async function sitemap(env, lang, chunk = 1) {
       entry((l) => sectionPath('privacy', l), LANGS),
       entry((l) => weeklyPath(l), LANGS, weeks[0]?.published_at),
       ...weeks.map((w) => entry((l) => weeklyPath(l, w.id), LANGS.filter((l) => String(w.langs || '').split(',').includes(l)), w.published_at)),
+      entry((l) => dailyPath(l), LANGS, days[0]?.published_at),
+      ...days.map((d) => entry((l) => dailyPath(l, d.id), LANGS.filter((l) => String(d.langs || '').split(',').includes(l)), d.published_at)),
       ...tags.map((g) => entry((l) => `/${l}/tag/${g.slug}`, LANGS)),
     ] : []),
     ...arts.map((a) => entry((l) => `/${l}/a/${a.slug}`, LANGS.filter((l) => String(a.langs || '').split(',').includes(l)), a.updated_at || a.published_at)),
@@ -528,11 +557,14 @@ async function route(request, env, ctx) {
   if ((m = p.match(/^\/cover\/([a-z0-9-]+)\.svg$/))) return cover(env, m[1]);
   if ((m = p.match(/^\/media\/([a-z0-9-]+)$/))) return media(env, m[1]);
   if ((m = p.match(/^\/logo\/([a-z0-9-]{1,40})$/))) return orgLogo(env, ctx, m[1]);
+  // Read-aloud text is rewritten with the pronunciation dictionary (src/pronounce.js); load the routine-added rows first.
+  if (LANGS.includes(p.split('/')[1])) await loadPron(env).catch(() => {});
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/?$`)))) return listingPage(env, m[1], url);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/tag/([a-z0-9-]+)/?$`)))) return listingPage(env, m[1], url, { tagSlug: m[2] });
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/a/([a-z0-9-]+)/?$`)))) return articlePage(env, m[1], m[2], url);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/rss\\.xml$`)))) return rss(env, m[1]);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/([a-z-]+)/(\\d{4}-w\\d{2})/?$`))) && slugKey(m[1], m[2]) === 'weekly') return weeklyPage(env, m[1], m[3], url);
+  if ((m = p.match(new RegExp(`^/(${LANG_RE})/([a-z-]+)/(\\d{4}-\\d{2}-\\d{2})/?$`))) && slugKey(m[1], m[2]) === 'daily') return dailyPage(env, m[1], m[3], url);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/([a-z-]+)/?$`)))) {
     const [, lang, seg] = m;
     const key = slugKey(lang, seg);
@@ -541,6 +573,7 @@ async function route(request, env, ctx) {
     if (key === 'dev') return listingPage(env, lang, url, { section: 'dev' });
     if (key === 'search') return searchPage(env, lang, url);
     if (key === 'weekly') return weeklyArchive(env, lang, url);
+    if (key === 'daily') return dailyArchive(env, lang, url);
     if (key === 'orgs') return orgsPage(env, lang);
     if (key === 'favs') return favsPage(env, lang);
     if (key === 'privacy') {

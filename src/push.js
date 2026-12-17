@@ -108,7 +108,7 @@ export async function runPush(env) {
     AND a.featured_until IS NOT NULL AND a.featured_until > strftime('%Y-%m-%dT%H:%M:%SZ','now')
     AND a.created_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-12 hours') AND a.published_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-48 hours')
     AND NOT EXISTS (SELECT 1 FROM push_log l WHERE l.kind = 'article' AND l.ref = a.id)
-    ORDER BY a.featured_rank ASC, a.published_at DESC LIMIT 1`).first();
+    ORDER BY a.featured_rank DESC, a.published_at DESC LIMIT 1`).first();
   if (!a) return;
   const { results: tx } = await env.DB.prepare('SELECT lang, title, summary FROM article_i18n WHERE article_id = ?').bind(a.id).all();
   await logged(env, 'article', a.id, async () => {

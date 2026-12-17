@@ -140,6 +140,10 @@ The companies page (`/tr/firmalar`, `/en/companies`, `/de/firmen`, last chip of 
   `INSERT OR IGNORE INTO tags (slug, name_tr, name_en, name_de, hue, kind, mark, match) VALUES (?, ?, ?, ?, ?, 'org', ?, ?)`
   Pick a hue (0-359) not too close to existing org tags, a short `mark` of 1-4 letters, and a slug in lowercase ASCII with hyphens. Only for real organizations that publish AI work (companies, labs, universities, regulators), not for products or people.
 
+## Daily summary (20:33 run)
+
+The 20:33 Istanbul run writes the day's summary ("Günün özeti") after its own stories are published: 3-8 items, featured first, with a separate speech script for read-aloud, draft first. The 08:33 run writes yesterday's only if it is missing. The full procedure is in `docs/DAILY.md`; it is part of every 20:33 run.
+
 ## Weekly digest
 
 Every Sunday the weekly digest is written from the week's articles. The full procedure is in `docs/WEEKLY.md`.
@@ -194,6 +198,7 @@ INSERT OR REPLACE INTO glossary_i18n (term_id, lang, name, match, short) VALUES
 - Check first that the term is not there under another name: `SELECT term_id, name FROM glossary_i18n WHERE lang = 'en' AND (match LIKE ? OR name LIKE ?)` with `%<word>%`.
 - Turkish name: the term Turkish tech press uses; if there is none, keep the English term as `name` and explain it in Turkish in `short`. German the same way.
 - A new term links in stories within about 40 minutes (glossary.js keeps the term list for 10 minutes per Worker instance, article pages are cached 30 minutes).
+- Pronunciation: if the new term (or any name in a new story) is an English abbreviation or name that Turkish or German voices would read wrongly and it is not already in `src/pronounce.js` or the `pronunciations` table, add `pronunciations` rows for `tr` and `de` in the same run. How: docs/DAILY.md "Step 4: pronunciations".
 
 ## Model timeline
 

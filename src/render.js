@@ -1,5 +1,6 @@
 import { splashLinks } from './splash.js';
 import { T, LANGS, LANG_META, SLUGS, tagName } from './i18n.js';
+import { sayable } from './pronounce.js';
 const SPLASH_LINKS = splashLinks();
 // Shown by the installed app until styles.css arrives (styles.css hides it), so a cold start never sits on a
 // blank screen. Its CSS is inline, allowed by its sha256 in the CSP style-src (worker.js); change one, recompute the other.
@@ -141,7 +142,7 @@ const speaker = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="tr
 
 export function ttsButton(lang, text, label, extraClass = '') {
   const t = T[lang];
-  return `<button class="tts ${extraClass}" type="button" data-tts="${esc(text)}" data-lang="${(LANG_META[lang] || LANG_META.en).voice}" data-label="${esc(label)}" data-stop="${esc(t.stop)}" aria-label="${esc(label)}" hidden>${speaker}<span>${esc(label)}</span></button>`;
+  return `<button class="tts ${extraClass}" type="button" data-tts="${esc(sayable(text, lang))}" data-lang="${(LANG_META[lang] || LANG_META.en).voice}" data-label="${esc(label)}" data-stop="${esc(t.stop)}" aria-label="${esc(label)}" hidden>${speaker}<span>${esc(label)}</span></button>`;
 }
 
 export const STAR = '<svg class="star" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" fill-opacity="0" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
@@ -190,6 +191,8 @@ const icon = {
   rocket: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M14.5 4.2c2.6-1 4.6-1 5.3-.3.7.7.7 2.7-.3 5.3-1 2.6-3.4 5.4-6.4 7.4l-3.7-3.7c2-3 4.5-5.7 5.1-8.7zM9.4 12.9 6 12.5l2.5-3.2 3 .2M11.1 14.6l.4 3.4 3.2-2.5-.2-3M8.2 15.8c-1.4.2-2.6 1.3-2.9 3.9 2.6-.3 3.7-1.5 3.9-2.9"/><circle cx="15.6" cy="8.4" r="1.4" fill="currentColor"/></svg>',
   building: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 20.5V5.2l8-3v18.3M12 8.6l8 3v8.9M2.5 20.5h19M7 8h2M7 11.6h2M7 15.2h2M15 14.2h2M15 17.2h2"/></svg>',
   calendar: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3.6" y="5" width="16.8" height="15.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3.6 10h16.8M8 3v4M16 3v4M8 14h2.5M13.5 14H16M8 17h2.5"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/></svg>',
+  speaker18: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   book: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M5 4.6A1.6 1.6 0 0 1 6.6 3H19v15H6.6A1.6 1.6 0 0 0 5 19.6zM5 19.6A1.6 1.6 0 0 0 6.6 21H19M9 7.5h6M9 11h4"/></svg>',
   more: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></svg>',
   globe: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3.8 12h16.4M12 3.6c2.3 2.4 3.4 5.2 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.2-3.4-8.4S9.7 6 12 3.6z"/></svg>',
@@ -283,10 +286,10 @@ function beacon(env) {
 // Sections that can be tabs, in the default order. The first four sit in the bottom bar on a phone (the rest
 // under "More"); the header shows the first four (or six on a wide screen). The reader can reorder them in
 // Settings; public/prefs.js keeps the same list (TABS there) and applies the saved order before paint.
-export const TABS = ['news', 'dev', 'ratings', 'favs', 'timeline', 'orgs', 'weekly', 'glossary'];
-const TAB_TONE = { news: 'blue', dev: 'orange', ratings: 'violet', favs: 'yellow', timeline: 'pink', orgs: 'teal', weekly: 'green', glossary: 'slate' };
-const tabIcon = (k) => ({ news: icon.news, dev: icon.code, ratings: icon.chart, favs: icon.star24, timeline: icon.rocket, orgs: icon.building, weekly: icon.calendar, glossary: icon.book })[k];
-const tabLabel = (t, k, long) => ({ news: t.news, dev: long ? t.devShort : t.devShort, ratings: t.ratingsShort, favs: t.favs, timeline: long ? t.releases : t.releasesShort, orgs: t.orgs, weekly: long ? t.weekly : t.weeklyShort, glossary: t.glossary })[k];
+export const TABS = ['news', 'dev', 'ratings', 'favs', 'timeline', 'orgs', 'daily', 'weekly', 'glossary'];
+const TAB_TONE = { news: 'blue', dev: 'orange', ratings: 'violet', favs: 'yellow', timeline: 'pink', orgs: 'teal', daily: 'yellow', weekly: 'green', glossary: 'slate' };
+const tabIcon = (k) => ({ news: icon.news, dev: icon.code, ratings: icon.chart, favs: icon.star24, timeline: icon.rocket, orgs: icon.building, daily: icon.sun, weekly: icon.calendar, glossary: icon.book })[k];
+const tabLabel = (t, k, long) => ({ news: t.news, dev: long ? t.devShort : t.devShort, ratings: t.ratingsShort, favs: t.favs, timeline: long ? t.releases : t.releasesShort, orgs: t.orgs, daily: long ? t.daily : t.dailyShort, weekly: long ? t.weekly : t.weeklyShort, glossary: t.glossary })[k];
 
 export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false, section: sectionHint = null }) {
   const t = T[lang];
@@ -316,6 +319,7 @@ export function layout({ lang, title, description, path, body, env, canonical, a
    <ul class="set-group">
     <li><button type="button" class="set-nav" data-go="lang" data-title="${esc(t.language)}">${tile('blue', icon.globe)}<span class="set-t">${esc(t.language)}</span><span class="set-v">${flag(lang)}${esc(LANG_META[lang].name)}</span>${icon.chev}</button></li>
     <li><button type="button" class="set-nav" data-go="ts" data-title="${esc(t.textSize)}">${tile('violet', icon.textsize)}<span class="set-t">${esc(t.textSize)}</span><span class="set-v set-ts-v" data-names="${esc(JSON.stringify(tsName))}">${esc(t.tsM)}</span>${icon.chev}</button></li>
+    <li><button type="button" class="set-nav" data-go="voice" data-title="${esc(t.readAloud)}">${tile('pink', icon.speaker18)}<span class="set-t">${esc(t.readAloud)}</span><span class="set-v set-voice-v"></span>${icon.chev}</button></li>
     <li><button type="button" class="set-nav" data-go="tabs" data-title="${esc(t.editTabs)}">${tile('teal', icon.grid)}<span class="set-t">${esc(t.editTabs)}</span>${icon.chev}</button></li>
    </ul>
    <div class="set-zoom" hidden>
@@ -345,6 +349,16 @@ export function layout({ lang, title, description, path, body, env, canonical, a
     <p class="set-sample">${esc(t.textSample)}</p>
    </fieldset>
   </div>
+  <div class="set-pane set-voice" data-pane="voice" hidden data-lang="${(LANG_META[lang] || LANG_META.en).voice}" data-auto="${esc(t.voiceAuto)}" data-none="${esc(t.voiceNone)}" data-sample="${esc(t.voiceSample)}">
+   <ul class="set-group">
+    <li class="set-row set-voice-row"><label for="set-voice-in" class="set-t">${esc(t.voice)}</label><select id="set-voice-in" class="set-select"><option value="">${esc(t.voiceAuto)}</option></select></li>
+    <li class="set-row"><button type="button" class="set-voice-try">${icon.speaker18}<span>${esc(t.voiceTry)}</span></button></li>
+   </ul>
+   <p class="set-foot set-voice-none" hidden>${esc(t.voiceNone)}</p>
+   <p class="set-foot">${esc(t.voiceNote)}</p>
+   <h3 class="set-gh">${esc(t.voiceGuideTitle)}</h3>
+   <ul class="set-guide">${t.voiceGuide.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+  </div>
   <div class="set-pane tabs-ed" data-pane="tabs" hidden data-up="${esc(t.moveUp)}" data-down="${esc(t.moveDown)}" data-moved="${esc(t.tabsMoved)}">
    <h3 class="set-gh">${esc(t.tabsInBar)}</h3>
    <ol class="set-group tabs-bar">${TABS.map((k) => `<li data-k="${k}">${tile(TAB_TONE[k], tabIcon(k))}<span class="set-t">${esc(tabLabel(t, k, true))}</span><button type="button" class="icon-btn tab-up" aria-label="${esc(t.moveUp.replace('{x}', tabLabel(t, k, true)))}">${icon.up}</button><button type="button" class="icon-btn tab-down" aria-label="${esc(t.moveDown.replace('{x}', tabLabel(t, k, true)))}">${icon.down}</button></li>`).join('')}</ol>
@@ -359,7 +373,7 @@ export function layout({ lang, title, description, path, body, env, canonical, a
   // Which top-level section this page belongs to. Articles and tag pages belong to the news section.
   const home = `/${lang}/`;
   const secOf = (p) => {
-    for (const k of ['dev', 'ratings', 'search', 'favs', 'about', 'orgs', 'weekly', 'glossary', 'timeline', 'privacy']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
+    for (const k of ['dev', 'ratings', 'search', 'favs', 'about', 'orgs', 'daily', 'weekly', 'glossary', 'timeline', 'privacy']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
     return 'news';
   };
   // A page can name its section when the path alone does not say it (a developer article lives under /a/).
@@ -413,9 +427,9 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
 <style id="tabs-css"></style>
-<script src="/prefs.js?v=2"></script>
-<link rel="stylesheet" href="/styles.css?v=31">
-<script src="/app.js?v=28" defer></script>${beacon(env)}
+<script src="/prefs.js?v=3"></script>
+<link rel="stylesheet" href="/styles.css?v=32">
+<script src="/app.js?v=29" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">

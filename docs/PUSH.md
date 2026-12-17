@@ -20,4 +20,4 @@ The routine needs to do nothing extra: marking a story featured is enough, and t
 - Settings has the switch (installed app only).
 - The installed app also asks once, after the cookie banner is answered or not needed: "Evet, bildir" calls `Notification.requestPermission()` inside the tap (iOS needs a tap); "Şimdi değil" never asks again (`push-asked`=1).
 
-Known bug (2026-12-17): the story query in `src/push.js` orders by `featured_rank ASC`, so a notable story (10) is picked before a breaking one (100). It must be `DESC`. Check the code before relying on the order; when fixed, record it in docs/STATE.md and remove this paragraph.
+The story query picks the highest `featured_rank` first (breaking 100, then major 50, then notable 10), newest first within a rank. (Until 2026-12-18 it was `ASC` by mistake; see docs/STATE.md.) The daily summary sends no notification.

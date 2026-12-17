@@ -29,12 +29,46 @@
   let active = null, list = [], words = [], cum = [0], secs = [0], idx = 0, off = 0, paused = false, voice = null, lang = 'tr-TR', gen = 0;
   let startedAt = 0, boundary = -1, watch = null;
 
-  const pickVoice = (l) => {
-    const voices = synth.getVoices();
+  // Voices: the reader's own pick (Settings > Read aloud, saved as tts-voice-<language>) wins; otherwise the
+  // best-sounding voice the device offers for the language. Premium/Enhanced (iOS, macOS), Natural/Neural (Edge)
+  // and Google network voices sound far better than the compact defaults.
+  const langOf = (v) => String(v.lang || '').toLowerCase().replace('_', '-');
+  const score = (v, l) => {
+    const n = `${v.name} ${v.voiceURI || ''}`.toLowerCase();
+    let s = 0;
+    if (/premium/.test(n)) s += 60;
+    else if (/enhanced|gelişmiş|erweitert|verbessert|améliorée|mejorada/.test(n)) s += 50;
+    if (/natural|neural|online/.test(n)) s += 45;
+    if (/google/.test(n)) s += 30;
+    if (/compact|eloquence|espeak/.test(n)) s -= 30;
+    if (langOf(v) === l.toLowerCase()) s += 8;
+    if (v.localService) s += 2;
+    if (v.default) s += 1;
+    return s;
+  };
+  const voicesFor = (l) => {
     const base = l.slice(0, 2).toLowerCase();
-    return voices.find((v) => v.lang && v.lang.toLowerCase() === l.toLowerCase() && v.localService)
-      || voices.find((v) => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(base))
-      || null;
+    return synth.getVoices().filter((v) => langOf(v).startsWith(base)).sort((a, b) => score(b, l) - score(a, l) || a.name.localeCompare(b.name));
+  };
+  const savedVoice = (l) => { try { return localStorage.getItem(`tts-voice-${l.slice(0, 2).toLowerCase()}`) || ''; } catch (_) { return ''; } };
+  const pickVoice = (l) => {
+    const list = voicesFor(l);
+    const want = savedVoice(l);
+    return (want && list.find((v) => (v.voiceURI || v.name) === want)) || list[0] || null;
+  };
+  window.aiVoice = {
+    list: voicesFor,
+    pick: pickVoice,
+    saved: savedVoice,
+    save: (l, id) => { try { if (id) localStorage.setItem(`tts-voice-${l.slice(0, 2).toLowerCase()}`, id); else localStorage.removeItem(`tts-voice-${l.slice(0, 2).toLowerCase()}`); } catch (_) { /* private mode */ } },
+    id: (v) => (v ? v.voiceURI || v.name : ''),
+    speak: (text, l) => {
+      finish();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = l; const v = pickVoice(l); if (v) u.voice = v; u.rate = rate;
+      synth.speak(u);
+    },
+    ready: (fn) => { if (synth.getVoices().length) fn(); else synth.addEventListener && synth.addEventListener('voiceschanged', fn, { once: true }); },
   };
 
   // Chrome stops long utterances (~15 s), so speak sentence-sized chunks.
@@ -844,6 +878,46 @@ const toast = (() => {
   }));
   sw && sw.addEventListener('change', () => { setZoom(sw.checked); put('pref-zoom', sw.checked ? 'on' : 'off'); });
 
+  // Read aloud: the voice list comes from the device (window.aiVoice, set up by the player above).
+  const vp = sheet.querySelector('.set-voice');
+  const vSel = vp && vp.querySelector('#set-voice-in');
+  const vVal = sheet.querySelector('.set-voice-v');
+  const vLang = vp ? vp.dataset.lang : 'tr-TR';
+  const voiceLabel = () => {
+    const av = window.aiVoice;
+    if (!vVal) return;
+    if (!av) { vVal.closest('li').hidden = true; return; }
+    const id = av.saved(vLang);
+    const v = id && av.list(vLang).find((x) => av.id(x) === id);
+    vVal.textContent = v ? v.name.replace(/\s*\(.*\)\s*$/, '') : vp.dataset.auto;
+  };
+  const voicePane = () => {
+    const av = window.aiVoice;
+    if (!vSel || !av) return;
+    const fillList = () => {
+      const list = av.list(vLang);
+      const cur = av.saved(vLang);
+      vSel.length = 1;
+      for (const v of list) {
+        const o = document.createElement('option');
+        o.value = av.id(v);
+        o.textContent = `${v.name}${v.localService === false ? ' ☁' : ''}`;
+        if (o.value === cur) o.selected = true;
+        vSel.appendChild(o);
+      }
+      vp.querySelector('.set-voice-none').hidden = list.length > 0;
+      voiceLabel();
+    };
+    fillList();
+    av.ready(fillList);
+  };
+  if (vSel) {
+    vSel.addEventListener('change', () => { window.aiVoice && window.aiVoice.save(vLang, vSel.value); voiceLabel(); });
+    vp.querySelector('.set-voice-try').addEventListener('click', () => window.aiVoice && window.aiVoice.speak(vp.dataset.sample, vLang));
+    if (window.aiVoice) window.aiVoice.ready(voiceLabel); else voiceLabel();
+  }
+  document.querySelectorAll('.voice-open').forEach((b) => b.addEventListener('click', () => document.dispatchEvent(new CustomEvent('open-settings', { detail: 'voice' }))));
+
   // Panes
   const head = sheet.querySelector('#set-h');
   const back = sheet.querySelector('.set-back');
@@ -858,6 +932,7 @@ const toast = (() => {
     const card = sheet.querySelector('.set-card');
     if (card) card.scrollTop = 0;
     if (name === 'tabs') tabs.render();
+    if (name === 'voice') voicePane();
     (focusEl || head).focus({ preventScroll: true });
   };
   sheet.querySelectorAll('.set-nav[data-go]').forEach((b) => b.addEventListener('click', () => { from = b; show(b.dataset.go); }));

@@ -24,7 +24,7 @@ The writing is done by Claude, not by the Worker. Two routines exist. They start
 
 | Routine | ID | Schedule | Reads | Writes |
 |---|---|---|---|---|
-| Günlük yapay zeka haberleri | `trig_0153jiRNsBexG5TEjmtCL6Zs` | `CRON_TZ=Europe/Istanbul 33 8,20 * * *` (08:33 and 20:33 Istanbul) | CLAUDE.md, docs/EDITORIAL.md, docs/STATE.md, migrations; `/api/recent`; `feed_items` where `status='new'`; official source pages | `stories`, `articles`, `article_i18n` (tr/en/de), `article_tags`, `sources`, `feed_items.status`, featured columns, new `tags` (org), `glossary` + `glossary_i18n`, `model_releases` + `model_release_i18n`, optional `media` + `article_images`; posts the Turkish digest in the chat |
+| Günlük yapay zeka haberleri | `trig_0153jiRNsBexG5TEjmtCL6Zs` | `CRON_TZ=Europe/Istanbul 33 8,20 * * *` (08:33 and 20:33 Istanbul) | CLAUDE.md, docs/EDITORIAL.md, docs/STATE.md, migrations; `/api/recent`; `feed_items` where `status='new'`; official source pages | `stories`, `articles`, `article_i18n` (tr/en/de), `article_tags`, `sources`, `feed_items.status`, featured columns, new `tags` (org), `glossary` + `glossary_i18n`, `model_releases` + `model_release_i18n`, optional `media` + `article_images`; 20:33 run: `daily_digests` + `daily_digest_i18n` + `daily_digest_items` + `daily_digest_item_i18n` (docs/DAILY.md); `pronunciations`; posts the Turkish digest in the chat |
 | Haftanın özeti (ai.senel.tr) | `trig_015TchHMkDWvDstoyXi28CnJ` | `CRON_TZ=Europe/Istanbul 47 17 * * 0` (Sunday 17:47 Istanbul) | the above plus docs/WEEKLY.md; the week's articles from D1 | coverage-check articles (as the daily run), `weekly_digests`, `weekly_digest_i18n`, `weekly_digest_items`, `weekly_digest_item_i18n`; posts a short Turkish note |
 
 Both were created on 2026-12-16 at the owner's request. Their output lands on the site within 5 minutes (list cache); a featured story or a new weekly digest also triggers a notification at the next cron tick (see docs/PUSH.md).
@@ -37,12 +37,13 @@ First make sure it really did not run, so two runs do not race: `list_triggers` 
 
 1. `list_triggers` (Claude Code remote tools, owner's account): both IDs above should be enabled with `last_run.status` SUCCEEDED.
 2. If one is gone, recreate it with `create_trigger`: same name, same cron expression, a fresh session per run, posting to the chat of the owner's Claude project "Claude" (the routine's `post_message` goes to the chat it was created from), and the prompt below. The stored copies replace the owner's name with "the owner": put the owner's first name back. Drop the weekly prompt's "mark it featured" line (see below) and tell the owner when asking for approval. Only the owner can approve creating or changing a routine; a handover session should ask first.
-3. Check health from D1: `SELECT max(created_at) FROM articles` (newest insert should be within about 12 hours unless the news was quiet), `SELECT count(*) FROM feed_items WHERE status='new'` (a growing pile means the daily run is not working through the inbox), `SELECT id, status, published_at FROM weekly_digests ORDER BY id DESC LIMIT 2` (one per Sunday).
+3. Check health from D1: `SELECT max(created_at) FROM articles` (newest insert should be within about 12 hours unless the news was quiet), `SELECT count(*) FROM feed_items WHERE status='new'` (a growing pile means the daily run is not working through the inbox), `SELECT id, status, published_at FROM weekly_digests ORDER BY id DESC LIMIT 2` (one per Sunday), `SELECT id, status FROM daily_digests ORDER BY id DESC LIMIT 3` (one per day with news).
 
 ### Known differences between the prompts and the repo (repo wins)
 
 - The daily prompt (updated Dec 17) defers to these files for featuring. It still says "at most 7 stories per run"; EDITORIAL.md says at most 8. Follow EDITORIAL.md. Notifications are capped separately at 2 featured stories a day by the Worker, so featuring more does not send more.
 - The weekly prompt says "mark it featured". There is no featured flag for digests: the home page shows a slim notice for 7 days on its own (WEEKLY.md).
+- The daily prompt does not name the daily summary by itself; it reaches it through EDITORIAL.md ("Daily summary") and HANDOFF.md, which point to docs/DAILY.md. Every 20:33 run writes it.
 - If the prompt is ever updated, keep it as a pointer to these files rather than a copy of the rules.
 
 ### Prompt copies (as stored; check with `get_trigger` when in doubt)
