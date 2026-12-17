@@ -19,6 +19,7 @@ export const SLUGS = {
   search: { tr: 'ara', en: 'search', de: 'suche' },
   weekly: { tr: 'haftanin-ozeti', en: 'week-in-review', de: 'wochenrueckblick' },
   orgs: { tr: 'firmalar', en: 'companies', de: 'firmen' },
+  favs: { tr: 'favoriler', en: 'favorites', de: 'favoriten' },
 };
 export const slugKey = (lang, seg) => Object.keys(SLUGS).find((k) => SLUGS[k][lang] === seg) || null;
 
@@ -111,6 +112,7 @@ export const T = {
     dev: 'Yazılımcılar için',
     devIntro: 'Ajan tabanlı kodlama araçları, SDK ve API değişiklikleri, yeni modellerin geliştiricilere etkisi ve açık kaynak geliştirici araçları.',
     language: 'Dil',
+    settings: "Ayarlar", textSize: "Yazı boyutu", tsS: "Küçük", tsM: "Normal", tsL: "Büyük", tsXL: "Çok büyük", textSample: "Yazılar bu boyutta görünür.", pinchZoom: "Parmakla yakınlaştırma", pinchZoomHint: "Kapalıyken sayfa kaydırırken yanlışlıkla büyümez, uygulama gibi akıcı kalır. Yazıları büyütmek için yazı boyutunu kullanabilirsin.", settingsNote: "Ayarlar yalnızca bu cihazda saklanır.", favs: "Favoriler", favsTitle: "Favorilerin", favsIntro: "Yıldızladığın haberler burada durur. Liste yalnızca bu cihazda, tarayıcında saklanır; bir hesaba bağlı değildir ve sunucuya gönderilmez.", favsEmptyTitle: "Henüz favorin yok", favsEmpty: "Bir haberdeki yıldız düğmesine dokun, haber buraya eklensin.", favsBrowse: "Haberlere göz at", favsNoJs: "Favoriler için tarayıcında JavaScript açık olmalı.", favsCount: "{n} haber", favAdd: "Favorilere ekle", favRemove: "Favorilerden çıkar", favAdded: "Favorilere eklendi", favRemoved: "Favorilerden çıkarıldı", favFirst: "Favorilere eklendi. Favoriler sekmesinden istediğin zaman ulaşabilirsin; bu liste yalnızca senin cihazında duruyor.", gotIt: "Tamam", prevSection: "Önceki bölüm", nextSection: "Sonraki bölüm", back10: "10 saniye geri", fwd10: "10 saniye ileri", sectionOf: "Bölüm {n}/{m}",
     readPause: 'Okumayı duraklat',
     readResume: 'Okumaya devam et',
     readStop: 'Okumayı bitir',
@@ -215,6 +217,7 @@ export const T = {
     dev: 'For developers',
     devIntro: 'Agentic coding tools, SDK and API changes, what new models mean for developers, and open-source developer tooling.',
     language: 'Language',
+    settings: "Settings", textSize: "Text size", tsS: "Small", tsM: "Default", tsL: "Large", tsXL: "Extra large", textSample: "Text will look like this.", pinchZoom: "Pinch to zoom", pinchZoomHint: "When off, the page won’t zoom by accident while you scroll, so it stays smooth like an app. Use text size to make the text bigger.", settingsNote: "Settings are saved on this device only.", favs: "Favorites", favsTitle: "Your favorites", favsIntro: "Stories you star are kept here. The list lives only in this browser on this device; it isn’t tied to an account and is never sent to our server.", favsEmptyTitle: "No favorites yet", favsEmpty: "Tap the star on a story to add it here.", favsBrowse: "Browse the news", favsNoJs: "Favorites need JavaScript turned on in your browser.", favsCount: "{n} stories", favAdd: "Add to favorites", favRemove: "Remove from favorites", favAdded: "Added to favorites", favRemoved: "Removed from favorites", favFirst: "Added to favorites. You can find it any time under Favorites; this list stays only on your device.", gotIt: "OK", prevSection: "Previous section", nextSection: "Next section", back10: "Back 10 seconds", fwd10: "Forward 10 seconds", sectionOf: "Section {n}/{m}",
     readPause: 'Pause reading',
     readResume: 'Resume reading',
     readStop: 'Stop reading',
@@ -319,6 +322,7 @@ export const T = {
     dev: 'Für Entwickler',
     devIntro: 'Agentische Coding-Werkzeuge, Änderungen an SDKs und APIs, was neue Modelle für Entwickler bedeuten, und Open-Source-Werkzeuge für Entwickler.',
     language: 'Sprache',
+    settings: "Einstellungen", textSize: "Schriftgröße", tsS: "Klein", tsM: "Normal", tsL: "Groß", tsXL: "Sehr groß", textSample: "So groß erscheint der Text.", pinchZoom: "Mit zwei Fingern zoomen", pinchZoomHint: "Wenn aus, zoomt die Seite beim Scrollen nicht versehentlich und bleibt flüssig wie eine App. Für größeren Text die Schriftgröße nutzen.", settingsNote: "Einstellungen werden nur auf diesem Gerät gespeichert.", favs: "Favoriten", favsTitle: "Deine Favoriten", favsIntro: "Hier stehen die Meldungen, die du mit einem Stern markierst. Die Liste liegt nur in diesem Browser auf diesem Gerät; sie hängt an keinem Konto und wird nie an unseren Server geschickt.", favsEmptyTitle: "Noch keine Favoriten", favsEmpty: "Tippe bei einer Meldung auf den Stern, um sie hier zu speichern.", favsBrowse: "Zu den Meldungen", favsNoJs: "Für Favoriten muss JavaScript im Browser aktiviert sein.", favsCount: "{n} Meldungen", favAdd: "Zu Favoriten hinzufügen", favRemove: "Aus Favoriten entfernen", favAdded: "Zu Favoriten hinzugefügt", favRemoved: "Aus Favoriten entfernt", favFirst: "Zu Favoriten hinzugefügt. Du findest sie jederzeit unter Favoriten; die Liste bleibt nur auf deinem Gerät.", gotIt: "OK", prevSection: "Vorheriger Abschnitt", nextSection: "Nächster Abschnitt", back10: "10 Sekunden zurück", fwd10: "10 Sekunden vor", sectionOf: "Abschnitt {n}/{m}",
     readPause: 'Vorlesen pausieren',
     readResume: 'Vorlesen fortsetzen',
     readStop: 'Vorlesen beenden',

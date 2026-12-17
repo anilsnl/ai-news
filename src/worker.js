@@ -1,5 +1,5 @@
 import { LANGS, LANG_META, T, ABOUT, SLUGS, slugKey, tagName } from './i18n.js';
-import { layout, card, slider, md, speakable, esc, plain, fmtDate, ttsButton, shareBlock, searchForm, orgText, orgBadge } from './render.js';
+import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR } from './render.js';
 import { ratingsPage } from './ratings.js';
 import { coverSvg } from './cover.js';
 import { orgLogo } from './logo.js';
@@ -113,6 +113,25 @@ async function orgsPage(env, lang) {
   const tiles = orgs.map((g) => `<li><a class="org-tile glass" href="/${lang}/tag/${g.slug}">${orgBadge(g)}<span class="org-name">${esc(tagName(g, lang))}</span><span class="org-n">${esc(g.n === 1 ? t.storyOne : fill(t.storyCount, { n: g.n }))}</span></a></li>`).join('');
   const body = `<section class="hero"><h1>${esc(t.orgsTitle)}</h1><p>${esc(t.orgsIntro)}</p></section>${tagBar}${orgs.length ? `<ul class="org-grid">${tiles}</ul>` : `<p class="empty">${esc(t.empty)}</p>`}`;
   return html(layout({ lang, env, title: t.orgsTitle, description: t.orgsIntro, path: sectionPath('orgs', lang), body, alts: allLangs((l) => sectionPath('orgs', l)) }), 200, TTL.list);
+}
+
+// Favorites live only in the reader's browser (localStorage). The server sends an empty shell and
+// public/app.js fills it; nothing about a reader's favorites ever reaches the server.
+async function favsPage(env, lang) {
+  const t = T[lang];
+  const body = `<section class="hero"><h1>${esc(t.favsTitle)}</h1><p>${esc(t.favsIntro)}</p></section>
+<div class="favs" data-lang="${lang}" data-remove="${esc(t.favRemove)}" data-removed="${esc(t.favRemoved)}" data-count="${esc(t.favsCount)}">
+  <p class="favs-count" hidden></p>
+  <div class="grid favs-grid"></div>
+  <div class="favs-empty glass" hidden>
+    <span class="favs-empty-ic">${STAR}</span>
+    <h2>${esc(t.favsEmptyTitle)}</h2>
+    <p>${esc(t.favsEmpty)}</p>
+    <a class="btn" href="/${lang}/">${esc(t.favsBrowse)}</a>
+  </div>
+  <noscript><p class="empty">${esc(t.favsNoJs)}</p></noscript>
+</div>`;
+  return html(layout({ lang, env, title: t.favs, description: t.favsIntro, path: sectionPath('favs', lang), body, alts: allLangs((l) => sectionPath('favs', l)), noindex: true }), 200, TTL.about);
 }
 
 // Links new stories to company/lab tags by the names in tags.match (see migrations/0008_org_tags.sql).
@@ -284,7 +303,8 @@ async function articlePage(env, lang, slug, url) {
   </div>
   <div class="tts-row">
     ${ttsButton(lang, `${plain(a.title)}. ${plain(a.summary)}`, t.listen)}
-    ${ttsButton(lang, `${plain(a.title)}. ${plain(a.summary)} ${speakable(a.body, figs, lang)}`, t.listenAll, 'ghost')}
+    ${ttsButton(lang, speakSections(a.title, a.summary, a.body, figs, lang), t.listenAll, 'ghost')}
+    ${favButton(a, lang)}
   </div>
   <div class="prose">${md(a.body, figs, lang)}</div>
   ${tl}
@@ -506,6 +526,7 @@ async function route(request, env, ctx) {
     if (key === 'search') return searchPage(env, lang, url);
     if (key === 'weekly') return weeklyArchive(env, lang, url);
     if (key === 'orgs') return orgsPage(env, lang);
+    if (key === 'favs') return favsPage(env, lang);
     // Another language's slug (e.g. /en/hakkinda): send to this language's page, keeping the query.
     const other = Object.keys(SLUGS).find((k) => Object.values(SLUGS[k]).includes(seg));
     if (other) return Response.redirect(`${url.origin}${sectionPath(other, lang)}${url.search}`, 301);

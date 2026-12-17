@@ -1,23 +1,33 @@
 // Read-aloud with the browser's built-in Web Speech API. Nothing is sent to a server.
-// One player bar (rendered by the server, hidden until used) gives pause/resume, stop and speed.
-// Speech is spoken one sentence-sized chunk at a time, so pause, resume and a speed change all work
-// the same way in every browser: stop the engine and carry on from the current chunk.
+// One player bar (rendered by the server, hidden until used) gives pause/resume, 10 s back/forward,
+// previous/next section, speed and close. Speech is spoken one sentence-sized chunk at a time, so pause,
+// resume, seeking and a speed change all work the same way in every browser: stop the engine and start
+// again from a word position. Web Speech cannot seek by time, so "10 seconds" is turned into a number of
+// words (about 2.6 words a second at 1×, times the speed) and the position inside a chunk comes from the
+// engine's word events where it sends them, otherwise from the time since the chunk started.
 (() => {
   const synth = window.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
   const buttons = document.querySelectorAll('button.tts');
   const bar = document.querySelector('.player');
-  const toggle = bar && bar.querySelector('.pl-toggle');
-  const stopBtn = bar && bar.querySelector('.pl-stop');
-  const speedSel = bar && bar.querySelector('.pl-speed select');
-  const status = bar && bar.querySelector('.player-status');
-  const titleEl = bar && bar.querySelector('.player-title');
+  const q = (s) => bar && bar.querySelector(s);
+  const toggle = q('.pl-toggle');
+  const stopBtn = q('.pl-stop');
+  const speedSel = q('.pl-speed select');
+  const status = q('.player-status');
+  const titleEl = q('.player-title');
+  const prevBtn = q('.pl-prev'), nextBtn = q('.pl-next'), backBtn = q('.pl-back'), fwdBtn = q('.pl-fwd');
   const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
-  let rate = Number(localStorage.getItem('tts-rate')) || 1;
+  const WPS = 2.6; // spoken words per second at 1×
+  let rate = 1;
+  try { rate = Number(localStorage.getItem('tts-rate')) || 1; } catch (_) { /* private mode */ }
   if (!RATES.includes(rate)) rate = 1;
   if (speedSel) speedSel.value = String(rate);
 
-  let active = null, list = [], idx = 0, paused = false, voice = null, lang = 'tr-TR', gen = 0;
+  // list: chunk texts; words[i]: char offsets where each word of chunk i starts; cum[i]: words before chunk i;
+  // secs: index of the first chunk of each section. idx/off: chunk and char offset the current utterance started at.
+  let active = null, list = [], words = [], cum = [0], secs = [0], idx = 0, off = 0, paused = false, voice = null, lang = 'tr-TR', gen = 0;
+  let startedAt = 0, boundary = -1, watch = null;
 
   const pickVoice = (l) => {
     const voices = synth.getVoices();
@@ -29,7 +39,7 @@
 
   // Chrome stops long utterances (~15 s), so speak sentence-sized chunks.
   const chunks = (text) => {
-    const parts = text.replace(/\s+/g, ' ').match(/[^.!?…]+[.!?…]*\s*/g) || [text];
+    const parts = text.replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]*\s*/g) || [text];
     const out = [];
     let cur = '';
     for (const p of parts) {
@@ -39,6 +49,44 @@
     if (cur.trim()) out.push(cur.trim());
     return out;
   };
+  const wordStarts = (s) => { const r = []; const re = /\S+/g; let m; while ((m = re.exec(s))) r.push(m.index); return r.length ? r : [0]; };
+
+  const build = (text) => {
+    list = []; secs = [];
+    String(text || '').split(/\n\s*\n/).forEach((sec) => {
+      const c = chunks(sec).filter((x) => x.replace(/[.\s]/g, ''));
+      if (!c.length) return;
+      secs.push(list.length);
+      list.push(...c);
+    });
+    if (!secs.length) secs = [0];
+    words = list.map(wordStarts);
+    cum = [0];
+    words.forEach((w) => cum.push(cum[cum.length - 1] + w.length));
+  };
+
+  // Index of the word that starts at or before char offset c in chunk i.
+  const wordAt = (i, c) => { const w = words[i] || [0]; let k = 0; while (k + 1 < w.length && w[k + 1] <= c) k++; return k; };
+  // Where the voice is now, as a global word number.
+  const position = () => {
+    if (!list.length) return 0;
+    const i = Math.min(idx, list.length - 1);
+    let c = off;
+    if (boundary >= 0) c = off + boundary;
+    else if (!paused && startedAt) {
+      const spoken = Math.floor(((Date.now() - startedAt) / 1000) * WPS * rate);
+      const w = words[i] || [0];
+      c = w[Math.min(w.length - 1, wordAt(i, off) + spoken)];
+    }
+    return cum[i] + wordAt(i, c);
+  };
+  const locate = (g) => {
+    let i = 0;
+    while (i + 1 < list.length && cum[i + 1] <= g) i++;
+    const w = words[i] || [0];
+    return [i, w[Math.max(0, Math.min(w.length - 1, g - cum[i]))]];
+  };
+  const sectionOf = (i) => { let k = 0; while (k + 1 < secs.length && secs[k + 1] <= i) k++; return k; };
 
   const setBtn = (btn, on) => {
     if (!btn) return;
@@ -48,18 +96,25 @@
     btn.setAttribute('aria-label', label);
     btn.setAttribute('aria-pressed', String(on));
   };
-
   const showBar = (on) => {
     if (!bar) return;
     bar.hidden = !on;
     document.body.classList.toggle('has-player', on);
   };
+  const firstSentence = (s) => (String(s || '').match(/^[^.!?…]+/) || [''])[0].trim();
+  let shownSec = -1;
   const setToggle = () => {
     if (!toggle) return;
     toggle.classList.toggle('paused', paused);
     toggle.setAttribute('aria-label', paused ? toggle.dataset.resume : toggle.dataset.pause);
     toggle.title = toggle.getAttribute('aria-label');
-    if (status) status.textContent = `${paused ? toggle.dataset.pausedText : toggle.dataset.readingText} · ${Math.min(idx + 1, list.length)}/${list.length}`;
+    const k = sectionOf(Math.min(idx, list.length - 1));
+    const many = secs.length > 1;
+    if (prevBtn) prevBtn.hidden = !many;
+    if (nextBtn) { nextBtn.hidden = !many; nextBtn.disabled = k >= secs.length - 1; }
+    if (k !== shownSec && titleEl && list.length) { shownSec = k; titleEl.textContent = firstSentence(list[secs[k]]); }
+    const where = many ? toggle.dataset.section.replace('{n}', k + 1).replace('{m}', secs.length) : `${Math.min(idx + 1, list.length)}/${list.length}`;
+    if (status) status.textContent = `${paused ? toggle.dataset.pausedText : toggle.dataset.readingText} · ${where}`;
   };
 
   // iOS Safari keeps a paused engine paused across cancel(), and sometimes never fires onend.
@@ -67,7 +122,6 @@
     try { if (synth.paused) synth.resume(); } catch (_) { /* ignore */ }
     try { synth.cancel(); } catch (_) { /* ignore */ }
   };
-  let startedAt = 0, watch = null;
   const stopWatch = () => { clearInterval(watch); watch = null; };
   // If the engine went quiet without telling us, move on (or end) instead of leaving the bar stuck.
   const startWatch = () => {
@@ -79,15 +133,16 @@
     }, 1000);
   };
 
-  const speakFrom = (i) => {
+  const speakFrom = (i, o = 0) => {
     const my = ++gen;
     hardCancel();
-    idx = i;
+    idx = i; off = o; boundary = -1;
     if (idx >= list.length) { finish(); return; }
-    const u = new SpeechSynthesisUtterance(list[idx]);
+    const u = new SpeechSynthesisUtterance(list[idx].slice(off));
     u.lang = lang;
     if (voice) u.voice = voice;
     u.rate = rate;
+    u.onboundary = (e) => { if (my === gen && e.name !== 'sentence' && typeof e.charIndex === 'number') boundary = e.charIndex; };
     u.onend = () => { if (my === gen && !paused) speakFrom(idx + 1); };
     u.onerror = (e) => { if (my === gen && e.error !== 'interrupted' && e.error !== 'canceled') finish(); };
     setToggle();
@@ -102,7 +157,7 @@
     stopWatch();
     showBar(false);
     const b = active;
-    active = null; list = []; idx = 0; paused = false;
+    active = null; list = []; idx = 0; off = 0; paused = false; shownSec = -1;
     try { setBtn(b, false); } catch (_) { /* ignore */ }
     hardCancel();
   };
@@ -111,8 +166,7 @@
     finish();
     lang = btn.dataset.lang;
     voice = pickVoice(lang);
-    list = chunks(btn.dataset.tts || '');
-    if (titleEl) titleEl.textContent = (list[0] || '').replace(/[.!?…]+$/, '');
+    build(btn.dataset.tts || '');
     active = btn;
     paused = false;
     setBtn(btn, true);
@@ -120,8 +174,38 @@
     speakFrom(0);
   };
 
-  const pause = () => { if (!active || paused) return; paused = true; gen++; hardCancel(); setToggle(); };
-  const resume = () => { if (!active || !paused) return; paused = false; speakFrom(idx); };
+  // Move to a global word number. While paused the place is kept and speech starts there on resume.
+  const goWord = (g) => {
+    if (!active) return;
+    const total = cum[cum.length - 1];
+    if (g >= total) { if (paused) { [idx, off] = locate(total - 1); setToggle(); return; } finish(); return; }
+    const [i, c] = locate(Math.max(0, g));
+    if (paused) { gen++; idx = i; off = c; boundary = -1; startedAt = 0; setToggle(); } else speakFrom(i, c);
+  };
+  const seek = (sec) => goWord(position() + Math.round(sec * WPS * rate));
+  const jumpSection = (dir) => {
+    if (!active || secs.length < 2) return;
+    const g = position();
+    const [i] = locate(g);
+    let k = sectionOf(i);
+    if (dir < 0) {
+      // Like a music player: a few seconds into a section, "previous" goes back to its start.
+      if (g - cum[secs[k]] <= Math.round(3 * WPS * rate)) k = Math.max(0, k - 1);
+    } else {
+      if (k >= secs.length - 1) return;
+      k += 1;
+    }
+    goWord(cum[secs[k]]);
+  };
+
+  const pause = () => {
+    if (!active || paused) return;
+    const g = position();
+    paused = true; gen++; hardCancel();
+    [idx, off] = locate(g); boundary = -1; startedAt = 0;
+    setToggle();
+  };
+  const resume = () => { if (!active || !paused) return; paused = false; speakFrom(idx, off); };
 
   buttons.forEach((btn) => {
     btn.hidden = false;
@@ -131,13 +215,18 @@
     });
   });
   toggle && toggle.addEventListener('click', () => (paused ? resume() : pause()));
+  backBtn && backBtn.addEventListener('click', () => seek(-10));
+  fwdBtn && fwdBtn.addEventListener('click', () => seek(10));
+  prevBtn && prevBtn.addEventListener('click', () => jumpSection(-1));
+  nextBtn && nextBtn.addEventListener('click', () => jumpSection(1));
   stopBtn && stopBtn.addEventListener('click', () => { const b = active; finish(); b && b.focus(); });
   speedSel && speedSel.addEventListener('change', () => {
+    const g = active ? position() : 0;
     rate = Number(speedSel.value) || 1;
     try { localStorage.setItem('tts-rate', String(rate)); } catch (_) { /* private mode */ }
-    if (active && !paused) speakFrom(idx);
+    if (active && !paused) { const [i, c] = locate(g); speakFrom(i, c); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && active) finish(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && active && !document.querySelector('dialog[open]')) finish(); });
   window.ttsActive = () => !!active && !paused;
   synth.getVoices();
   if ('onvoiceschanged' in synth) synth.onvoiceschanged = () => { synth.getVoices(); if (active && !voice) voice = pickVoice(lang); };
@@ -566,4 +655,172 @@ if ('serviceWorker' in navigator) {
     if (img.complete) ok();
   }
   document.querySelectorAll('.org-icon img').forEach(watch);
+})();
+
+// Small message at the bottom ("Added to favorites"). One at a time; a long one stays until closed.
+const toast = (() => {
+  const el = document.querySelector('.toast');
+  if (!el) return () => {};
+  const txt = el.querySelector('.toast-t');
+  const x = el.querySelector('.toast-x');
+  let timer = null;
+  const hide = () => { clearTimeout(timer); el.hidden = true; el.classList.remove('long'); };
+  x.addEventListener('click', hide);
+  return (msg, long = false) => {
+    clearTimeout(timer);
+    txt.textContent = msg;
+    el.classList.toggle('long', long);
+    el.hidden = false;
+    timer = setTimeout(hide, long ? 9000 : 2600);
+  };
+})();
+
+// Settings sheet (gear in the header): language, text size and pinch zoom. Saved only in this browser.
+// public/prefs.js applies the saved values before the page is drawn; this keeps them in step when changed.
+(() => {
+  const d = document.documentElement;
+  const btn = document.querySelector('.set-btn');
+  const sheet = document.getElementById('settings-sheet');
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private mode */ } };
+  const meta = document.querySelector('meta[name="viewport"]');
+  const BASE = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  const zoomOff = () => d.getAttribute('data-zoom') === 'off';
+  const setZoom = (on) => {
+    if (on) d.removeAttribute('data-zoom'); else d.setAttribute('data-zoom', 'off');
+    if (meta) meta.setAttribute('content', on ? BASE : `${BASE}, maximum-scale=1, user-scalable=no`);
+  };
+  // iOS Safari ignores user-scalable=no in a browser tab, so also stop its pinch gesture directly.
+  ['gesturestart', 'gesturechange'].forEach((ev) => document.addEventListener(ev, (e) => { if (zoomOff()) e.preventDefault(); }, { passive: false }));
+  if (!btn || !sheet) return;
+  const radios = [...sheet.querySelectorAll('input[name="ts"]')];
+  const sw = sheet.querySelector('#set-zoom-in');
+  const zoomRow = sheet.querySelector('.set-zoom');
+  const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (zoomRow && touch) zoomRow.hidden = false;
+  const sync = () => {
+    const ts = d.getAttribute('data-ts') || 'm';
+    radios.forEach((r) => { r.checked = r.value === ts; });
+    if (sw) sw.checked = !zoomOff();
+  };
+  radios.forEach((r) => r.addEventListener('change', () => {
+    if (!r.checked) return;
+    if (r.value === 'm') d.removeAttribute('data-ts'); else d.setAttribute('data-ts', r.value);
+    put('pref-ts', r.value);
+  }));
+  sw && sw.addEventListener('change', () => { setZoom(sw.checked); put('pref-zoom', sw.checked ? 'on' : 'off'); });
+  const open = () => { sync(); if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', ''); };
+  const close = () => { if (sheet.close) sheet.close(); else sheet.removeAttribute('open'); };
+  btn.addEventListener('click', open);
+  sheet.querySelector('.set-x').addEventListener('click', close);
+  // A tap on the dimmed area outside the card closes it.
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'pref-ts') { const v = e.newValue; if (v === 's' || v === 'l' || v === 'xl') d.setAttribute('data-ts', v); else d.removeAttribute('data-ts'); }
+    if (e.key === 'pref-zoom' && (e.newValue === 'on' || e.newValue === 'off')) setZoom(e.newValue === 'on');
+  });
+})();
+
+// Favorites: kept only in this browser (localStorage), never sent anywhere. Star buttons on story pages and
+// cards add or remove a story; the Favorites page (tab bar) lists them. The first star explains where they are.
+(() => {
+  const KEY = 'favs-v1';
+  const SLUG = /^[a-z0-9-]{1,160}$/;
+  const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const clean = (x) => (x && SLUG.test(x.id || '') && SLUG.test(x.slug || '') && ['tr', 'en', 'de'].includes(x.lang)
+    ? { id: x.id, slug: x.slug, lang: x.lang, title: clip(x.title, 300), summary: clip(x.summary, 600), org: clip(x.org, 120), date: clip(x.date, 40), at: Number(x.at) || Date.now() }
+    : null);
+  const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.map(clean).filter(Boolean) : []; } catch (_) { return []; } };
+  const write = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (_) { return false; } };
+  const has = (id) => read().some((x) => x.id === id);
+  const L = (document.querySelector('.toast') || { dataset: {} }).dataset; // labels in the page's language
+
+  const paint = (b, on) => {
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    const label = on ? L.remove : L.add;
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    const span = b.querySelector('span');
+    if (span) span.textContent = label;
+  };
+  const allButtons = () => [...document.querySelectorAll('button.fav-btn[data-fav]')];
+  const refresh = () => { const ids = new Set(read().map((x) => x.id)); allButtons().forEach((b) => { try { paint(b, ids.has(JSON.parse(b.dataset.fav).id)); } catch (_) { /* ignore */ } }); };
+
+  allButtons().forEach((b) => {
+    let data = null;
+    try { data = clean(JSON.parse(b.dataset.fav)); } catch (_) { /* ignore */ }
+    if (!data) return;
+    b.hidden = false;
+    paint(b, has(data.id));
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      const list = read();
+      const i = list.findIndex((x) => x.id === data.id);
+      let seen = false;
+      try { seen = !!localStorage.getItem('favs-hint'); } catch (_) { /* ignore */ }
+      const first = list.length === 0 && !seen;
+      if (i >= 0) list.splice(i, 1); else list.unshift({ ...data, at: Date.now() });
+      if (!write(list)) return;
+      refresh();
+      if (i >= 0) toast(L.removed);
+      else if (first) { toast(L.first, true); try { localStorage.setItem('favs-hint', '1'); } catch (_) { /* ignore */ } }
+      else toast(L.added);
+    });
+  });
+
+  // The Favorites page: draw the saved stories as cards, built with DOM calls (no HTML from storage).
+  const root = document.querySelector('.favs');
+  const draw = () => {
+    if (!root) return;
+    const grid = root.querySelector('.favs-grid');
+    const empty = root.querySelector('.favs-empty');
+    const count = root.querySelector('.favs-count');
+    const lang = root.dataset.lang;
+    const list = read();
+    grid.textContent = '';
+    empty.hidden = list.length > 0;
+    count.hidden = list.length === 0;
+    count.textContent = root.dataset.count.replace('{n}', list.length);
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+    for (const x of list) {
+      const href = `/${lang}/a/${x.slug}`;
+      const art = el('article', 'card');
+      const cover = el('a', 'cover'); cover.href = href; cover.tabIndex = -1; cover.setAttribute('aria-hidden', 'true');
+      const img = el('img'); img.src = `/cover/${x.id}.svg`; img.alt = ''; img.width = 1200; img.height = 630; img.loading = 'lazy';
+      cover.append(img);
+      const body = el('div', 'card-body');
+      const meta = el('div', 'meta');
+      if (x.org) meta.append(el('span', 'org', x.org));
+      const dt = new Date(x.date);
+      if (!Number.isNaN(dt.getTime())) {
+        if (x.org) meta.append(el('span', 'dot', '·'));
+        const tm = el('time', null, dt.toLocaleDateString(document.documentElement.lang || lang, { day: 'numeric', month: 'long', year: 'numeric' }));
+        tm.dateTime = x.date;
+        meta.append(tm);
+      }
+      const h = el('h2', 'card-title'); const a = el('a', null, x.title); a.href = href; a.lang = x.lang; h.append(a);
+      const p = el('p', 'summary', x.summary); p.lang = x.lang;
+      const foot = el('div', 'card-foot');
+      const rm = el('button', 'fav-btn small on'); rm.type = 'button';
+      rm.setAttribute('aria-pressed', 'true'); rm.setAttribute('aria-label', `${root.dataset.remove}: ${x.title}`); rm.title = root.dataset.remove;
+      rm.innerHTML = document.querySelector('.favs-empty-ic').innerHTML; // our own star drawing from the page
+      rm.addEventListener('click', () => {
+        write(read().filter((y) => y.id !== x.id));
+        toast(root.dataset.removed);
+        draw();
+        const next = grid.querySelector('.fav-btn') || root.querySelector('.favs-empty a');
+        next && next.focus();
+      });
+      foot.append(el('div', 'chips'), rm);
+      body.append(meta, h, p, foot);
+      art.append(cover, body);
+      grid.append(art);
+    }
+  };
+  draw();
+  // Another tab changed the list.
+  window.addEventListener('storage', (e) => { if (e.key === KEY) { refresh(); draw(); } });
+  // Coming back with the Back button can show a cached copy of the page; bring the stars up to date.
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { refresh(); draw(); } });
 })();

@@ -100,6 +100,23 @@ export function speakable(text, figs, lang) {
   return plain(withFigs);
 }
 
+// Read-aloud text split into sections for the player's "previous/next section" buttons.
+// Sections are separated by a blank line: title and summary first, then each "## " part of the body.
+// A body without such headings is split by paragraph instead.
+export function speakSections(title, summary, body, figs, lang) {
+  const head = `${plain(title)}. ${plain(summary)}`;
+  const secs = [];
+  let cur = [];
+  for (const line of String(body || '').replace(/\r/g, '').split('\n')) {
+    const h = line.match(/^##\s+(.*)$/);
+    if (h) { if (cur.length) secs.push(cur); cur = [`${h[1].replace(/[:.]\s*$/, '')}.`]; } else cur.push(line);
+  }
+  if (cur.length) secs.push(cur);
+  let parts = secs.map((x) => speakable(x.join('\n'), figs, lang)).filter((x) => x.replace(/[.\s]/g, ''));
+  if (parts.length < 2) parts = String(body || '').replace(/\r/g, '').split(/\n{2,}/).map((x) => speakable(x, figs, lang)).filter((x) => x.replace(/[.\s]/g, ''));
+  return [head, ...parts].join('\n\n');
+}
+
 export const plain = (s) => String(s || '')
   .replace(/\[\[fig:\d+\]\]/g, '')
   .replace(/\(https?:[^)]+\)/g, '')
@@ -121,6 +138,15 @@ const speaker = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="tr
 export function ttsButton(lang, text, label, extraClass = '') {
   const t = T[lang];
   return `<button class="tts ${extraClass}" type="button" data-tts="${esc(text)}" data-lang="${(LANG_META[lang] || LANG_META.en).voice}" data-label="${esc(label)}" data-stop="${esc(t.stop)}" aria-label="${esc(label)}" hidden>${speaker}<span>${esc(label)}</span></button>`;
+}
+
+export const STAR = '<svg class="star" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" fill-opacity="0" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+
+// Star button for favorites. Hidden until app.js runs; the data it stores is only what a card needs.
+export function favButton(a, lang, extraClass = '') {
+  const t = T[lang];
+  const data = { id: a.id, slug: a.slug, lang, title: a.title, summary: a.summary, org: orgText(a.organization, lang), date: a.published_at };
+  return `<button class="fav-btn ${extraClass}" type="button" data-fav="${esc(JSON.stringify(data))}" aria-pressed="false" aria-label="${esc(t.favAdd)}" title="${esc(t.favAdd)}" hidden>${STAR}${extraClass.includes('small') ? '' : `<span>${esc(t.favAdd)}</span>`}</button>`;
 }
 
 // Small original flag drawings for the language switcher (always shown next to the language name).
@@ -150,6 +176,12 @@ const icon = {
   install: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v10M7.5 10 12 14.5 16.5 10M5 18.5h14"/></svg>',
   back: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>',
   plusbox: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 8.5v7M8.5 12h7"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M10.3 3.2h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.6l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.6L4.2 8.6l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
+  star24: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
+  back10: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4.6 9.2A8 8 0 1 1 4 12M4.2 4.6v4.8H9"/><text x="12.6" y="15.4" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" font-family="system-ui,-apple-system,sans-serif">10</text></svg>',
+  fwd10: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19.4 9.2A8 8 0 1 0 20 12M19.8 4.6v4.8H15"/><text x="11.4" y="15.4" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" font-family="system-ui,-apple-system,sans-serif">10</text></svg>',
+  prevSec: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 5h2.2v14H6zM19 5.6v12.8L9.4 12z"/></svg>',
+  nextSec: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M15.8 5H18v14h-2.2zM5 5.6v12.8L14.6 12z"/></svg>',
   menu: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="5.5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="18.5" r="1.8" fill="currentColor"/></svg>',
 };
 
@@ -238,19 +270,34 @@ export function layout({ lang, title, description, path, body, env, canonical, a
   const hreflang = Object.entries(alts).map(([l, p]) => `<link rel="alternate" hreflang="${l}" href="${esc(base + p)}">`).join('\n')
     + (alts.en || alts.tr ? `\n<link rel="alternate" hreflang="x-default" href="${esc(base + (alts.en || alts.tr))}">` : '');
   const ogLocales = Object.keys(alts).filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${LANG_META[l].og}">`).join('');
-  const switcher = `<details class="langsw">
-        <summary><span class="sr-only">${esc(t.language)}: </span>${flag(lang)}<span class="langsw-name">${esc(meta.name)}</span><span class="langsw-short" aria-hidden="true">${meta.short}</span></summary>
-        <ul class="glass">${LANGS.map((l) => `<li><a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${flag(l)}<span>${esc(LANG_META[l].name)}</span>${l === lang ? '<svg class="langsw-check" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</a></li>`).join('')}</ul>
-      </details>`;
+  const tsOpts = [['s', t.tsS], ['m', t.tsM], ['l', t.tsL], ['xl', t.tsXL]];
+  const switcher = `<button type="button" class="icon-btn set-btn" aria-haspopup="dialog" aria-controls="settings-sheet" aria-label="${esc(t.settings)}" title="${esc(t.settings)}">${icon.gear}</button>`;
+  const settings = `<dialog class="sheet set-sheet" id="settings-sheet" aria-labelledby="set-h">
+ <div class="sheet-card glass set-card">
+  <div class="set-head"><h2 id="set-h">${esc(t.settings)}</h2><button type="button" class="icon-btn set-x" aria-label="${esc(t.close)}" title="${esc(t.close)}">${icon.close}</button></div>
+  <section class="set-sec" aria-labelledby="set-lang-h"><h3 id="set-lang-h">${esc(t.language)}</h3>
+   <ul class="set-langs">${LANGS.map((l) => `<li><a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${flag(l)}<span>${esc(LANG_META[l].name)}</span>${l === lang ? '<svg class="langsw-check" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</a></li>`).join('')}</ul>
+  </section>
+  <fieldset class="set-sec set-ts"><legend><h3>${esc(t.textSize)}</h3></legend>
+   <div class="seg">${tsOpts.map(([v, label], k) => `<label class="seg-${v}"><input type="radio" name="ts" value="${v}"${v === 'm' ? ' checked' : ''}><span aria-hidden="true">A</span><span class="sr-only">${esc(label)}</span></label>`).join('')}</div>
+   <p class="set-sample">${esc(t.textSample)}</p>
+  </fieldset>
+  <div class="set-sec set-row set-zoom" hidden>
+   <div><label for="set-zoom-in" class="set-lbl">${esc(t.pinchZoom)}</label><p id="set-zoom-d" class="set-hint">${esc(t.pinchZoomHint)}</p></div>
+   <input type="checkbox" id="set-zoom-in" class="switch" role="switch" aria-describedby="set-zoom-d" checked>
+  </div>
+  <p class="set-note">${esc(t.settingsNote)}</p>
+ </div>
+</dialog>`;
   // Which top-level section this page belongs to. Articles and tag pages belong to the news section.
   const home = `/${lang}/`;
   const secOf = (p) => {
-    for (const k of ['dev', 'ratings', 'search', 'about']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
+    for (const k of ['dev', 'ratings', 'search', 'favs', 'about']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
     return 'news';
   };
   // A page can name its section when the path alone does not say it (a developer article lives under /a/).
   const section = sectionHint || secOf(path);
-  const isRoot = path === home || ['dev', 'ratings', 'search'].some((k) => path === `/${lang}/${SLUGS[k][lang]}`);
+  const isRoot = path === home || ['dev', 'ratings', 'search', 'favs'].some((k) => path === `/${lang}/${SLUGS[k][lang]}`);
   const hrefOf = (k) => (k === 'news' ? home : `/${lang}/${SLUGS[k][lang]}`);
   // aria-current="page" only on the exact page; a section that is merely active gets the class.
   const cur = (k) => (path === hrefOf(k) || (k === 'search' && section === 'search') ? ' aria-current="page"' : '') + (section === k ? ' class="on"' : '');
@@ -295,8 +342,9 @@ ${SPLASH_LINKS}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=22">
-<script src="/app.js?v=21" defer></script>${beacon(env)}
+<script src="/prefs.js?v=1"></script>
+<link rel="stylesheet" href="/styles.css?v=23">
+<script src="/app.js?v=22" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -312,6 +360,7 @@ ${jsonld ? ldJson(jsonld) : ''}
       ${navLink('news', t.news)}
       ${navLink('dev', t.devShort)}
       ${navLink('ratings', t.ratingsShort)}
+      ${navLink('favs', t.favs)}
     </nav>
     <div class="top-tools">
       <a class="nav-search" href="${hrefOf('search')}"${cur('search')}>${icon.search}<span class="nav-search-t">${esc(t.search)}</span></a>
@@ -326,6 +375,7 @@ ${body}
 <footer class="foot">
   <div class="wrap foot-in">
     <span>${esc(site)} · ${esc(t.tagline)}</span>
+    <span class="foot-langs" aria-label="${esc(t.language)}">${LANGS.map((l) => (l === lang ? `<span aria-current="true">${esc(LANG_META[l].name)}</span>` : `<a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}">${esc(LANG_META[l].name)}</a>`)).join(' · ')}</span>
     <span class="foot-links"><a href="/${lang}/${SLUGS.weekly[lang]}">${esc(t.weekly)}</a> · <a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
   </div>
 </footer>
@@ -333,6 +383,7 @@ ${body}
   ${tab('news', icon.news, t.news)}
   ${tab('dev', icon.code, t.devShort)}
   ${tab('ratings', icon.chart, t.ratingsShort)}
+  ${tab('favs', icon.star24, t.favs)}
   ${tab('search', icon.search24, t.search)}
 </nav>
 <div class="install-banner glass" role="region" aria-label="${esc(t.install)}" hidden>
@@ -358,11 +409,21 @@ ${body}
  <div class="ios-pointer" aria-hidden="true" hidden><span class="ios-pointer-label">${esc(t.installPointer)}</span><svg viewBox="0 0 24 24" width="34" height="34" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg></div>
 </dialog>
 <div class="player glass" role="region" aria-label="${esc(t.player)}" hidden>
-  <span class="player-text"><span class="player-title"></span><span class="player-status" aria-live="polite"></span></span>
-  <button type="button" class="pl-btn pl-toggle" data-pause="${esc(t.readPause)}" data-resume="${esc(t.readResume)}" data-reading-text="${esc(t.reading)}" data-paused-text="${esc(t.paused)}" aria-label="${esc(t.readPause)}">${icon.pause.replace('<svg', '<svg class="i-pause"')}${icon.play.replace('<svg', '<svg class="i-play"')}</button>
-  <label class="pl-speed"><span class="sr-only">${esc(t.speed)}</span><select>${[0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r.toLocaleString(meta.locale)}×</option>`).join('')}</select></label>
-  <button type="button" class="pl-btn pl-stop pl-close" aria-label="${esc(t.closePlayer)}" title="${esc(t.closePlayer)}">${icon.close}</button>
+  <div class="pl-top">
+    <span class="player-text"><span class="player-title"></span><span class="player-status" aria-live="polite"></span></span>
+    <button type="button" class="pl-btn pl-stop pl-close" aria-label="${esc(t.closePlayer)}" title="${esc(t.closePlayer)}">${icon.close}</button>
+  </div>
+  <div class="pl-ctl">
+    <button type="button" class="pl-btn pl-ghost pl-prev" aria-label="${esc(t.prevSection)}" title="${esc(t.prevSection)}">${icon.prevSec}</button>
+    <button type="button" class="pl-btn pl-ghost pl-back" aria-label="${esc(t.back10)}" title="${esc(t.back10)}">${icon.back10}</button>
+    <button type="button" class="pl-btn pl-toggle" data-pause="${esc(t.readPause)}" data-resume="${esc(t.readResume)}" data-reading-text="${esc(t.reading)}" data-paused-text="${esc(t.paused)}" data-section="${esc(t.sectionOf)}" aria-label="${esc(t.readPause)}">${icon.pause.replace('<svg', '<svg class="i-pause"')}${icon.play.replace('<svg', '<svg class="i-play"')}</button>
+    <button type="button" class="pl-btn pl-ghost pl-fwd" aria-label="${esc(t.fwd10)}" title="${esc(t.fwd10)}">${icon.fwd10}</button>
+    <button type="button" class="pl-btn pl-ghost pl-next" aria-label="${esc(t.nextSection)}" title="${esc(t.nextSection)}">${icon.nextSec}</button>
+    <label class="pl-speed"><span class="sr-only">${esc(t.speed)}</span><select>${[0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r.toLocaleString(meta.locale)}×</option>`).join('')}</select></label>
+  </div>
 </div>
+${settings}
+<div class="toast glass" role="status" aria-live="polite" data-add="${esc(t.favAdd)}" data-remove="${esc(t.favRemove)}" data-added="${esc(t.favAdded)}" data-removed="${esc(t.favRemoved)}" data-first="${esc(t.favFirst)}" hidden><span class="toast-t"></span><button type="button" class="toast-x">${esc(t.gotIt)}</button></div>
 </body>
 </html>`;
 }
@@ -386,7 +447,7 @@ export function card(a, lang, featured = false, h = 'h2') {
     <p class="summary">${esc(a.summary)}</p>
     <div class="card-foot">
       <div class="chips">${tagChips}</div>
-      ${ttsButton(lang, `${plain(a.title)}. ${plain(a.summary)}`, t.listen, 'small')}
+      <div class="card-acts">${favButton(a, lang, 'small')}${ttsButton(lang, `${plain(a.title)}. ${plain(a.summary)}`, t.listen, 'small')}</div>
     </div>
   </div>
 </article>`;
