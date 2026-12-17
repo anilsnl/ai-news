@@ -39,7 +39,7 @@
 
   // Chrome stops long utterances (~15 s), so speak sentence-sized chunks.
   const chunks = (text) => {
-    const parts = text.replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]*\s*/g) || [text];
+    const parts = text.replace(/\s+/g, ' ').trim().match(/.+?(?:[.!?…]+(?:\s+|$)|$)/g) || [text];
     const out = [];
     let cur = '';
     for (const p of parts) {
@@ -101,7 +101,7 @@
     bar.hidden = !on;
     document.body.classList.toggle('has-player', on);
   };
-  const firstSentence = (s) => (String(s || '').match(/^[^.!?…]+/) || [''])[0].trim();
+  const firstSentence = (s) => (String(s || '').match(/^.+?(?=[.!?…]+(?:\s|$)|$)/) || [''])[0].trim();
   let shownSec = -1;
   const setToggle = () => {
     if (!toggle) return;

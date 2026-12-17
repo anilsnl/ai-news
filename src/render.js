@@ -344,7 +344,7 @@ ${SPLASH_LINKS}
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 <script src="/prefs.js?v=1"></script>
 <link rel="stylesheet" href="/styles.css?v=23">
-<script src="/app.js?v=22" defer></script>${beacon(env)}
+<script src="/app.js?v=23" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
