@@ -814,3 +814,5 @@ label.set-t{cursor:pointer}
 .more-list{display:flex;flex-direction:column}
 .more-menu.glass{background:rgba(16,19,30,.97)}
 .more-menu .set-nav,.more-menu .more-edit{box-sizing:border-box;margin:0;padding:8px 10px;gap:12px;-webkit-appearance:none;appearance:none}
+.more-list .set-nav.on{background:rgba(139,123,255,.2)}
+.more-list .set-nav.on .set-t{font-weight:600}
