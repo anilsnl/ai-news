@@ -812,3 +812,5 @@ label.set-t{cursor:pointer}
 .more-list{clip-path:inset(1px 0 0 0 round 14px)}
 .more-list>li::before{content:"";position:absolute;top:0;left:56px;right:0;height:1px;background:rgba(255,255,255,.09)}
 .more-list{display:flex;flex-direction:column}
+.more-menu.glass{background:rgba(16,19,30,.97)}
+.more-menu .set-nav,.more-menu .more-edit{box-sizing:border-box;margin:0;padding:8px 10px;gap:12px;-webkit-appearance:none;appearance:none}
