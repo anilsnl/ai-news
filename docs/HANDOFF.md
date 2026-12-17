@@ -1,0 +1,105 @@
+# Handoff: taking over ai.senel.tr with no chat history
+
+Written so that any AI agent (or person) with this repo and a Cloudflare login can run the whole system: the site, the database, the scheduled jobs and the editorial work. Nothing that matters lives only in a chat.
+
+## Read in this order
+
+1. This file (map, who writes what, health checks).
+2. `CLAUDE.md`: hard rules, architecture, routes, caching, free-tier limits, UI rules.
+3. `docs/ROUTINES.md`: everything that runs on a schedule, the two Claude routines' IDs and full prompts, how to run or recreate them.
+4. `docs/EDITORIAL.md`: how to write and insert stories (dedup, featured, glossary, model releases, companies, images, sources).
+5. `docs/WEEKLY.md`: the Sunday digest, step by step.
+6. `docs/DEPLOY.md`: deploy, checks, rollback, migrations, secrets.
+7. `docs/PUSH.md`, `docs/STATS.md`: notifications and visitor counting.
+8. `docs/STATE.md`: changelog, newest first, with the current asset versions. Add to it at the end of every work session.
+
+## System map
+
+| Piece | Where | Notes |
+|---|---|---|
+| Domain | `ai.senel.tr` (custom domain on zone `senel.tr`, Cloudflare DNS) | `senel.tr` itself is a different Worker (`senel-home`), not in this repo |
+| Worker | `ai-news`, account `79e99b4e97555f88f9e93c353e1d0ff9` | server-renders every page; cron `*/15 * * * *` |
+| Static assets | `public/` via the Workers assets binding `ASSETS` | free, do not count as Worker requests |
+| Database | D1 `ai-news` `b3185182-2b91-4e23-be59-7456c47f1e1d`, binding `DB` | all content and state |
+| Web Analytics | Cloudflare, site `ai.senel.tr` | cookieless |
+| Google Analytics | `G-RJM7HB46X4` | only after consent in consent countries (CLAUDE.md, Routes, privacy) |
+| Notifications | Firebase project `ainews-e2450` (FCM topics `news-tr/en/de`) | sending waits for secret `FCM_SA` |
+| Code | GitHub `anilsnl/ai-news` (public), branch `main`; orphan branch `deploy-tmp` holds only the last deploy payload | |
+| Writers | two Claude routines (docs/ROUTINES.md) | write D1 rows only |
+
+All of it runs on free tiers with no payment method. Never add R2, Workers AI, Vectorize, a paid plan or anything that asks for a card.
+
+## Who writes each table
+
+| Table(s) | Written by | Meaning |
+|---|---|---|
+| `stories` | daily routine | one row per story thread (`openai-gpt-6`); developments share it |
+| `articles` | daily routine (featured columns too) | one per official source page; `primary_url` UNIQUE is the dedup key; `is_development=1` = new step of an existing story; `published_at` = the source's own time; `featured_until/featured_rank` = home slider; `status` draft/published/hidden |
+| `article_i18n` | daily routine | title, summary, body per language (tr, en, de all required) |
+| `search_fts` | triggers on `article_i18n` only | never write it directly |
+| `article_tags` | routine (topics 0-2, orgs 10+), cron `linkOrgTags` (orgs) | |
+| `tags` | migrations; routine adds new org tags | `kind` topic/org, `match` = names in `articles.organization` |
+| `sources` | daily routine | primary first; extra official pages of the same event go here, not into a new article |
+| `media`, `article_images` | daily routine, rarely | only openly licensed figures, base64, ≤1 MB |
+| `feed_items`, `feed_state` | cron `runFeeds` inserts; routine sets `status` used/ignored | breaking-news inbox |
+| `ratings` | cron `runRatings` only | LMArena boards; routine never writes |
+| `glossary`, `glossary_i18n` | migration 0010; routine adds new terms | linked into bodies at render time |
+| `model_releases`, `model_release_i18n` | migration 0010; routine adds launches | Model çıkışları page |
+| `weekly_digests` (+ `_i18n`, `_items`, `_item_i18n`) | weekly routine | one per ISO week |
+| `stat_*` | Worker (`/api/hit`) and cron `rollupStats` | cookieless counter; ids deleted daily |
+| `push_subs`, `push_log` | Worker (`/api/push`) and cron `runPush` | token + language only |
+
+Column-by-column definitions with comments: the files in `migrations/` (each table is commented where it is created). Live check: `SELECT name FROM sqlite_master WHERE type='table'`.
+
+## Automatic editorial rules (where each is written down)
+
+| Rule | Where |
+|---|---|
+| Max 8 new stories per run, max 2 per organisation, variety, never ignore by title alone | EDITORIAL.md "How much to publish" |
+| Duplicate vs new development: same `primary_url` = skip; same event from another official page = extra `sources` row; real new step = new article, same `story_id`, `is_development=1` | EDITORIAL.md "Steps for each run" 2; README "Dedup rules" |
+| First-party sources only; own words; no copied text; images only with an explicit reuse licence | EDITORIAL.md "Allowed sources", "Images and figures"; CLAUDE.md hard rules |
+| `published_at` = the source's time, never the run time | EDITORIAL.md "Publication date" |
+| Featured (slider): up to 10 at once, as many per run as truly qualify (often 0-2), 48 h / 72 h for breaking, counted from the source date | EDITORIAL.md "Featured" |
+| Notifications: automatic from featured stories (max 2 a Istanbul day, newest featured first after the fix noted below) and the weekly digest; one per language topic | docs/PUSH.md; code `src/push.js` |
+| New technical term in a story that the glossary lacks → add it in the same run, tr/en/de, own words | EDITORIAL.md "Glossary" |
+| New model or available version announced → add to `model_releases` in the same run | EDITORIAL.md "Model timeline" |
+| New company or lab with its first story → create its org tag | EDITORIAL.md "Company and lab tags" |
+| Every article: plain opening + `## Derinlemesine / In depth / Im Detail`; developer stories end with the developer section | EDITORIAL.md "Article structure", "For developers" |
+| Weekly coverage check of the big labs before the digest | EDITORIAL.md "Coverage check", WEEKLY.md step 0 |
+
+## Health checks (read-only, any time)
+
+```sql
+-- newest insert (expect within ~12 h)
+SELECT max(created_at) FROM articles;
+-- inbox not piling up
+SELECT status, count(*) FROM feed_items WHERE fetched_at > strftime('%Y-%m-%dT%H:%M:%SZ','now','-3 days') GROUP BY status;
+-- cron alive (expect last_run within 15 min)
+SELECT feed, last_run, last_status FROM feed_state ORDER BY last_run DESC LIMIT 5;
+-- featured right now
+SELECT id, featured_rank, featured_until FROM articles WHERE featured_until > strftime('%Y-%m-%dT%H:%M:%SZ','now');
+-- weekly digests
+SELECT id, status, published_at FROM weekly_digests ORDER BY id DESC LIMIT 3;
+-- notifications (after FCM_SA is set)
+SELECT lang, topic_ok, count(*) FROM push_subs GROUP BY 1, 2;
+SELECT * FROM push_log ORDER BY sent_at DESC LIMIT 5;
+```
+
+Run them with the Cloudflare connector: `POST /accounts/{acct}/d1/database/{db}/query` with `{"sql": "..."}`.
+
+## Owner's standing decisions
+
+- No fees of any kind; free tiers only.
+- Official first-party sources only; never copy text or images; a new development of a story is not a duplicate.
+- Three languages (tr, en, de) for everything the reader sees.
+- Not a news dump: few, good stories; details for engineers in the deep section.
+- No trackers beyond cookieless Web Analytics, the first-party counter, and GA only with consent where the law asks for it (CLAUDE.md).
+- Accessibility WCAG 2.1 AA, axe clean before every deploy.
+- No Apple assets (logos, icons) in the site; company badges are our own lettering unless the owner supplies an official file.
+- Secrets are set by the owner only. Routines never change code, DNS, settings or repo files and never delete rows.
+
+## Open items (2026-12-17)
+
+- `FCM_SA` not set yet: notifications are built but silent.
+- `src/push.js` picks the featured story to notify with `ORDER BY featured_rank ASC`, so a "notable" (10) story would go out before a "breaking" (100) one. Should be `DESC`; fix with the next code deploy.
+- The daily routine's prompt still says "7 per run, 0-2 featured"; EDITORIAL.md wins (docs/ROUTINES.md). The owner may want the prompt aligned.

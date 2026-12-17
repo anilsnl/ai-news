@@ -1,6 +1,6 @@
 # CLAUDE.md · ai-news (ai.senel.tr)
 
-Read this first when you pick up work on this repo after a context loss. Current state and history: `docs/STATE.md`. Writing rules for the news routine: `docs/EDITORIAL.md`.
+Read this first when you pick up work on this repo after a context loss. Taking over the whole system (map, who writes which table, scheduled jobs, health checks): `docs/HANDOFF.md`. Scheduled jobs and the Claude routines' IDs and prompts: `docs/ROUTINES.md`. Deploy, rollback, migrations, secrets: `docs/DEPLOY.md`. Current state and history: `docs/STATE.md`. Writing rules for the news routine: `docs/EDITORIAL.md`.
 
 ## Hard rules
 
@@ -97,23 +97,17 @@ How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (r
 
 ## Deploy
 
-`wrangler deploy` from a machine with a Cloudflare login works as usual (`npx wrangler d1 migrations apply ai-news --remote`, then `npx wrangler deploy`).
+Full runbook, rollback and the list of applied migrations: `docs/DEPLOY.md`. In short:
 
-Secrets (`FCM_SA`) are set by the owner, never committed. An API script upload must send `keep_bindings: ['secret_text']` in its metadata, or the secret is dropped.
-
-From a Claude session without wrangler auth (how it has been done so far), through the Cloudflare API:
-1. `wrangler deploy --dry-run --outdir dist --minify` to bundle; drop the `//# sourceMappingURL` line.
-2. Apply new migrations with `POST /accounts/{acct}/d1/database/{db}/query` `{sql}`.
-3. Assets: `POST /accounts/{acct}/workers/scripts/ai-news/assets-upload-session` with `{manifest: {"/path": {hash, size}}}`; upload each bucket to `POST /accounts/{acct}/workers/assets/upload?base64=true` with `Authorization: Bearer <upload jwt>` and FormData `hash -> File([base64])`; the last response gives the completion jwt. **Each `File` must carry its content type** (`new File([b64], hash, {type})`: js application/javascript, css text/css, svg image/svg+xml, png image/png, webmanifest application/manifest+json, html text/html, txt text/plain). Without it CSS was served as octet-stream and the site rendered unstyled (Dec 16, 18:05). The service worker also refuses to cache a CSS/JS response whose type is wrong (`goodType` in sw.js). It happened again on Dec 17 20:14 UTC (a deploy uploaded blobs with no type; the home-screen app hung): never upload an asset without its type, and after every deploy open `/styles.css?v=N` in a browser to confirm it is shown as text, not downloaded.
-4. `PUT /accounts/{acct}/workers/scripts/ai-news` multipart: `metadata` = `{main_module: "worker.js", bindings: [d1 DB, assets ASSETS, version_metadata CF_VERSION_METADATA, plain_text vars], assets: {jwt}, observability: {enabled: true}}` and the `worker.js` part. Cron and custom domain stay as they are.
-5. Check the live site in a browser (home, article, search, /de/, sitemap, /api/recent).
-
-Tool calls cap how much text passes through a session, and the Cloudflare API sandbox can only reach api.cloudflare.com. Since the repo is public, the cheap route is: push first, then inside the sandbox read each file through `POST /accounts/{acct}/browser-rendering/content {url: raw.githubusercontent.com/...@sha}` (free tier), take the `<pre>` text, decode `&lt; &gt; &amp;`, and check sha256 before using it. Binary files go through a temporary branch holding their base64 text; delete the branch afterwards.
+- Route A (owner's machine): `npx wrangler deploy`. **Never** `wrangler d1 migrations apply ai-news --remote`: the migrations were applied through the API, D1 has no `d1_migrations` table, and wrangler would rerun them all. Apply a new file with `wrangler d1 execute ai-news --remote --file ...`.
+- Route B (Claude session, how it has been done so far): `bash scripts/build_deploy.sh < /dev/null`, then run `scripts/cf_deploy.js` with the Cloudflare connector's `execute` tool. Assets must be uploaded with their content type (the site rendered unstyled twice without it).
+- After every deploy: open `/styles.css?v=N` in a browser and confirm it shows as text; check home, an article, search, `/de/`; confirm one cron schedule.
+- Secrets (`FCM_SA`) are set by the owner, never committed. An API upload must send `keep_bindings: ['secret_text']` or the secret is dropped.
 
 ## Local dev and checks
 
 ```bash
-npx wrangler d1 migrations apply ai-news --local
+npx wrangler d1 migrations apply ai-news --local   # local only; see docs/DEPLOY.md for remote
 python3 scripts/json_to_sql.py data/seed-2026-12-16.json > /tmp/seed.sql && npx wrangler d1 execute ai-news --local --file /tmp/seed.sql
 npx wrangler d1 execute ai-news --local --file data/backfill-de.sql
 npx wrangler dev --local

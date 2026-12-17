@@ -112,6 +112,8 @@ The "Son dakika / Breaking / Eilmeldung" badge shows on cards only for 72 hours 
 - Duration: `+48 hours` by default, `+72 hours` for `kind = 'breaking'`. If that time is already past (an older article), do not feature it.
 - `featured_rank`: 100 = breaking, 50 = major, 10 = notable.
 - If 10 are already featured, end the lowest-ranked one first: `UPDATE articles SET featured_until = NULL WHERE id = ?`.
+- Featuring also notifies: the Worker sends the newly featured stories of the last 12 hours as push notifications, at most 2 per Istanbul day (docs/PUSH.md). Nothing else is needed from the routine; on a day with more featured stories, only the first two go out.
+- The daily routine's prompt still says "0-2 featured per run"; this section wins (docs/ROUTINES.md).
 
 ## Company and lab tags
 

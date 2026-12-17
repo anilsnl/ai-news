@@ -9,7 +9,7 @@ Every Sunday the site publishes one short summary of that week's important AI ne
 Pages (built by the Worker):
 - Digest: `/tr/haftanin-ozeti/2026-w50`, `/en/week-in-review/2026-w50`, `/de/wochenrueckblick/2026-w50`
 - Archive: the same path without the week (`/tr/haftanin-ozeti`).
-- Home: the latest digest shows as a large card above the slider for 4 days after `published_at`, then as a slim one-line link. The first chip of the tag bar and the footer also link to the archive.
+- Home: the latest digest shows as a slim notice above the tag bar for 7 days after `published_at` (readers can close it for that week). The first chip of the tag bar and the footer also link to the archive. A new digest is also sent as a notification once (docs/PUSH.md). There is no featured flag for digests.
 
 ## Which week
 

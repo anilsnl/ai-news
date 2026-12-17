@@ -1,0 +1,69 @@
+# Deploy, verify, roll back
+
+Two routes. Both end with the same checks.
+
+## Before any deploy
+
+- Code and docs committed and pushed to `main` (the repo is the record; a deploy from uncommitted files is lost on the next one).
+- Changed any file in `public/`? Bump its `?v=` everywhere it is referenced (`src/render.js`, `public/sw.js`, `public/offline.html`) and bump `VERSION` in `public/sw.js`. The service worker serves CSS/JS cache-first, so without the bump phones keep the old file. Current values are in the newest entry of docs/STATE.md.
+- New table or column? Write `migrations/00NN_name.sql` (idempotent where SQLite allows: `IF NOT EXISTS`) and apply it before the code that needs it (see "Migrations").
+- axe: 0 violations on every page type (CLAUDE.md, "Local dev and checks").
+
+## Route A: wrangler with a Cloudflare login (owner's machine)
+
+```bash
+npx wrangler deploy
+```
+
+Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-0011 were applied through the D1 query API, so D1 has no `d1_migrations` table, and wrangler would try to run all of them again (0002's `ALTER TABLE` fails on the existing column). Apply a new migration file with `npx wrangler d1 execute ai-news --remote --file migrations/00NN_x.sql` instead, and record it in the table below.
+
+## Route B: Claude session without wrangler auth (how every deploy so far was done)
+
+The Cloudflare connector's sandbox can only reach api.cloudflare.com, and tool calls cap how much text passes through a session. So the payload travels through GitHub (the repo is public) and Browser Rendering:
+
+1. `bash scripts/build_deploy.sh < /dev/null` (stdin closed). It bundles with `wrangler deploy --dry-run --minify`, packs `worker.js` and every `public/` file into `sql/deploy.b64` on the orphan branch `deploy-tmp`, pushes, and prints `N files <hash16>` and the commit sha.
+2. Run `scripts/cf_deploy.js` with the Cloudflare connector's `execute` tool (account `79e99b4e97555f88f9e93c353e1d0ff9`), with SHA and HASH filled in. It checks the hash, uploads only changed assets (each with its content type), PUTs the Worker with all bindings and `keep_bindings: ['secret_text']`, and returns the schedules (expect `["*/15 * * * *"]`).
+3. Migrations: `POST /accounts/{acct}/d1/database/b3185182-2b91-4e23-be59-7456c47f1e1d/query` with `{sql}` (one statement per call is safest).
+
+Browser Rendering's free tier rate-limits: wait at least 13 seconds between calls, or you get HTTP 429.
+
+## After every deploy (both routes)
+
+1. **File types.** Open `https://ai.senel.tr/styles.css?v=<N>` and `/app.js?v=<N>` in a browser: they must show as text, not download. A wrong type made the site render unstyled and hung the home-screen app on Dec 16 and Dec 17. `public/sw.js` also refuses to cache a CSS/JS response with the wrong type (`goodType`).
+2. **Pages.** Home, an article, search, `/de/`, `/tr/model-cikislari`, `/sitemap.xml`, `/api/recent`. A phone-width (390 px) and a desktop-width (1440 px) look at the home page.
+3. **Cron.** `GET /accounts/{acct}/workers/scripts/ai-news/schedules` returns one schedule; within 15 minutes `feed_state.last_run` moves.
+4. Add an entry to docs/STATE.md (what changed, asset versions).
+
+## Rolling back
+
+- **Worker code and assets:** Cloudflare keeps the last 100 versions (and everything from the last 30 days). Dashboard: Workers & Pages → `ai-news` → Deployments → ⋯ → Rollback. Or `npx wrangler rollback <version-id>`. API: `GET /accounts/{acct}/workers/scripts/ai-news/versions`, then `POST /accounts/{acct}/workers/scripts/ai-news/deployments` with `{"strategy":"percentage","versions":[{"version_id":"<id>","percentage":100}]}`. Bindings and secrets are not changed by a rollback. The HTML cache key carries the version id, so pages refresh at once; phones may still hold newer CSS/JS until the next version bump.
+- **Repo:** `git revert <commit>` on `main`, then deploy again, so the repo matches what runs.
+- **D1 data:** Time Travel restores the database to any minute of the last 7 days on the free plan, at no cost: `npx wrangler d1 time-travel restore ai-news --timestamp=<RFC3339>` (or the dashboard). It overwrites the whole database in place, including everything the routines wrote since, and prints a bookmark to undo the restore. Prefer fixing single rows with SQL; a restore is the last resort. Ask the owner first.
+- A bad migration: write a new migration that undoes it; never edit an applied migration file.
+
+## Migrations: applied to the live database
+
+| File | Adds | Applied |
+|---|---|---|
+| 0001_init.sql | stories, articles, article_i18n, tags, article_tags, sources, feed_items, feed_state | yes |
+| 0002_featured_media_ratings.sql | featured_until/featured_rank, sources.lang, media, article_images, ratings | yes |
+| 0003_german.sql | tags.name_de, article_images alt_de/caption_de | yes |
+| 0004_search.sql | search_fts (FTS5) and its three triggers | yes |
+| 0005_weekly.sql | weekly_digests (+ i18n, items, item i18n), keyset indexes | yes |
+| 0006_stats.sql | stat_salt, stat_visitor, stat_page, stat_ref, stat_day | yes |
+| 0007_feed_summary.sql | feed_items.summary | yes |
+| 0008_org_tags.sql | tags.kind/mark/logo/match, 21 org tags | yes |
+| 0009_org_sites.sql | tags.site | yes |
+| 0010_glossary_releases.sql | glossary (+ i18n), model_releases (+ i18n), 27 terms, 16 launches | yes |
+| 0011_push.sql | push_subs, push_log | yes |
+
+Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists. Add a row here whenever you apply a new file.
+
+## Secrets and keys (names only)
+
+| Name | Where | Set by | Purpose |
+|---|---|---|---|
+| `FCM_SA` | Worker secret (`ai-news` → Settings → Variables and Secrets) | owner only | Firebase service-account JSON for sending notifications. Not set as of 2026-12-17 23:55 Istanbul; nothing is sent until it is. Never in chat, never in the repo. |
+| Cloudflare API token | not stored anywhere | n/a | Sessions use the Cloudflare connector (OAuth) or the owner's wrangler login. |
+
+Not secrets (public by design, may stay in the repo): account/zone/database ids, `CF_BEACON_TOKEN`, Firebase web config (`scripts/push-entry.js`), VAPID public key (`public/app.js`), GA id `G-RJM7HB46X4`.
