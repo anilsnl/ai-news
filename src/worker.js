@@ -12,7 +12,7 @@ const PAGE_SIZE = 12;
 const LANG_RE = LANGS.join('|');
 const DEV_TAG = 'developer'; // the "For developers" section lists articles with this tag
 const SECURITY_HEADERS = {
-  'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'sha256-ksm9Ts0g1pJZcm9CzaNUhbSU7lOL3S4K1fWuXS7lzyM='; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',

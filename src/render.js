@@ -1,6 +1,10 @@
 import { splashLinks } from './splash.js';
 import { T, LANGS, LANG_META, SLUGS, tagName } from './i18n.js';
 const SPLASH_LINKS = splashLinks();
+// Shown by the installed app until styles.css arrives (styles.css hides it), so a cold start never sits on a
+// blank screen. Its CSS is inline, allowed by its sha256 in the CSP style-src (worker.js); change one, recompute the other.
+export const BOOT_CSS = 'html,body{background:#0a0c11}#boot{display:none}@media (display-mode:standalone){#boot{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0a0c11;color:#eef1fa;font:600 30px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.01em}#boot svg{width:132px;height:132px}}';
+const BOOT_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="bootg" x1="10" y1="54" x2="54" y2="10" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9a86ff"/><stop offset=".5" stop-color="#5aa8ff"/><stop offset="1" stop-color="#3de0d0"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="#0d1020"/><rect x=".75" y=".75" width="62.5" height="62.5" rx="14.3" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/><path d="M25 25Q27.4 36.6 39 39Q27.4 41.4 25 53Q22.6 41.4 11 39Q22.6 36.6 25 25Z" fill="url(#bootg)"/><path d="M28.47 19.3A20 20 0 0 1 44.7 42.47M29.86 11.43A28 28 0 0 1 52.57 43.86" fill="none" stroke="url(#bootg)" stroke-width="4.6" stroke-linecap="round"/></svg>';
 
 // Per-language field of a row, e.g. pick(img, 'alt', 'de') reads alt_de and falls back to alt_en.
 const pick = (row, field, lang) => row[`${field}_${lang}`] || row[`${field}_en`] || row[`${field}_tr`] || '';
@@ -310,6 +314,7 @@ export function layout({ lang, title, description, path, body, env, canonical, a
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0c11">
+<style>${BOOT_CSS}</style>
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}">
 ${noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large">'}
@@ -343,11 +348,12 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
 <script src="/prefs.js?v=1"></script>
-<link rel="stylesheet" href="/styles.css?v=23">
+<link rel="stylesheet" href="/styles.css?v=24">
 <script src="/app.js?v=23" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
+<div id="boot" aria-hidden="true">${BOOT_SVG}<span>${esc(site)}</span></div>
 <a class="skip" href="#main">${esc(t.skip)}</a>
 <div class="nav-veil" aria-hidden="true" hidden><div class="nav-veil-box glass"><span class="nav-spin"></span><span class="nav-veil-text">${esc(t.loadingPage)}</span></div></div>
 <p class="sr-only nav-status" role="status" aria-live="polite" data-text="${esc(t.loadingPage)}"></p>

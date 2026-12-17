@@ -1,11 +1,12 @@
 // AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
-const VERSION = 'v27';
+const VERSION = 'v28';
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
-const PRECACHE = ['/offline', '/styles.css?v=23', '/app.js?v=23', '/prefs.js?v=1', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const PRECACHE = ['/offline', '/styles.css?v=24', '/app.js?v=23', '/prefs.js?v=1', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 const MAX_PAGES = 40;
 const MAX_IMAGES = 80;
+const SLOW_MS = 2500;
 
 // cache: 'reload' skips the browser's HTTP cache, so a new version never precaches an old file.
 self.addEventListener('install', (e) => {
@@ -41,18 +42,26 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/cdn-cgi/')) return;
 
   // Pages: network first, then the copy saved on a previous visit, then the offline page.
+  // On a slow network (cold start of the installed app on a weak signal) a saved copy is shown
+  // after SLOW_MS; the network answer still refreshes the cache for next time.
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
-      try {
-        const res = await fetch(req);
+      const saved = () => caches.match(req, { ignoreSearch: true });
+      const net = fetch(req).then(async (res) => {
         if (res.ok) {
           const c = await caches.open(PAGES);
           await c.put(req, res.clone());
-          e.waitUntil(trim(PAGES, MAX_PAGES));
+          trim(PAGES, MAX_PAGES);
         }
         return res;
+      });
+      e.waitUntil(net.catch(() => null));
+      const slow = new Promise((r) => setTimeout(r, SLOW_MS)).then(saved);
+      try {
+        const first = await Promise.race([net, slow.then((hit) => hit || net)]);
+        return first;
       } catch {
-        return (await caches.match(req, { ignoreSearch: true })) || (await caches.match('/offline'));
+        return (await saved()) || (await caches.match('/offline'));
       }
     })());
     return;

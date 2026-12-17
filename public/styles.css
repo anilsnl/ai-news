@@ -665,3 +665,4 @@ body.has-player .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
   body.has-player .toast{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 210px)}
 }
 @media (prefers-reduced-motion:reduce){.fav-btn.on .star{animation:none}}
+#boot{display:none!important}
