@@ -1,9 +1,9 @@
 // AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
-const VERSION = 'v29';
+const VERSION = 'v30';
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
-const PRECACHE = ['/offline', '/styles.css?v=25', '/app.js?v=24', '/prefs.js?v=1', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const PRECACHE = ['/offline', '/styles.css?v=26', '/app.js?v=25', '/prefs.js?v=1', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 const MAX_PAGES = 40;
 const MAX_IMAGES = 80;
 const SLOW_MS = 2500;
@@ -85,4 +85,27 @@ self.addEventListener('fetch', (e) => {
       return res;
     })));
   }
+});
+
+// Web push (Firebase Cloud Messaging, data-only messages from src/push.js): show the notification
+// ourselves and open the story on tap.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { const j = e.data ? e.data.json() : {}; d = j.data || j.notification || j; } catch (_) { d = { title: e.data ? e.data.text() : '' }; }
+  const title = d.title || 'AI Haber';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '', tag: d.tag || undefined, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
+    data: { url: d.url || '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  let url = '/';
+  try { const u = new URL(e.notification.data && e.notification.data.url || '/', self.location.origin); if (u.origin === self.location.origin) url = u.href; } catch (_) { /* stay on home */ }
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) { if ('focus' in w) { await w.navigate(url).catch(() => {}); return w.focus(); } }
+    return self.clients.openWindow(url);
+  })());
 });

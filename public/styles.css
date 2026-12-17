@@ -720,3 +720,16 @@ body.has-player .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .rel-links a{color:var(--accent2)}
 .see-also{margin:-4px 0 14px}
 .see-also a{color:var(--accent2);font-weight:600}
+/* Cookie choice for Google Analytics: both buttons look the same, nothing loads before a choice. */
+.consent{position:fixed;left:10px;right:10px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:31;max-width:640px;margin:0 auto;padding:14px 16px;border-radius:20px;font-size:calc(14px*var(--fs,1));line-height:1.5}
+.consent[hidden]{display:none}
+.consent p{margin:0 0 10px}
+.consent a{color:var(--accent2);font-weight:600}
+.consent-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.consent-btns .btn{margin:0;min-height:44px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.consent-btns .btn:hover{background:rgba(255,255,255,.14)}
+@media (min-width:761px){.consent{bottom:20px}}
+body:has(.consent:not([hidden])) .install-banner{display:none}
+.set-push-msg{margin:-4px 0 10px}
+.set-push-msg[hidden]{display:none}
+.switch:disabled{opacity:.45}

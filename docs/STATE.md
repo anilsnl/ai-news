@@ -128,3 +128,9 @@ Site live at ai.senel.tr on Workers + D1 free tier, TR/EN, 6 seed articles, cron
 - Read marks: opened stories saved in localStorage `read-v1` (this device only), cards/slides dimmed with an "Okundu" label.
 - Footer: weekly · model timeline · glossary · about · RSS · sitemap.
 - Web push (Firebase) postponed by Anıl; not started.
+
+## 2026-12-17 23:10 (Istanbul) · Analytics with consent, notifications ready
+- Google Analytics G-RJM7HB46X4: cookie banner (Accept / Decline, equal), nothing loads before Accept, Settings toggle, privacy page `/tr/gizlilik`. Cookieless counter unchanged.
+- Web push via FCM prepared (docs/PUSH.md): settings toggle in the installed app, tokens + language in D1 (migration 0011), sw.js shows notifications. Sending waits for the `FCM_SA` secret, which Anıl adds himself. Rules: featured stories, max 2 a day, plus the weekly digest.
+- Epoch AI turned off in the cron: epoch.ai answers range requests with HTTP 200 (whole file).
+- Assets: styles.css v26, app.js v25, push.js v1, sw v30.

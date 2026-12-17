@@ -290,6 +290,15 @@ export function layout({ lang, title, description, path, body, env, canonical, a
    <div><label for="set-zoom-in" class="set-lbl">${esc(t.pinchZoom)}</label><p id="set-zoom-d" class="set-hint">${esc(t.pinchZoomHint)}</p></div>
    <input type="checkbox" id="set-zoom-in" class="switch" role="switch" aria-describedby="set-zoom-d" checked>
   </div>
+  <div class="set-sec set-row set-push" hidden>
+   <div><label for="set-push-in" class="set-lbl">${esc(t.setPush)}</label><p id="set-push-d" class="set-hint">${esc(t.setPushHint)}</p></div>
+   <input type="checkbox" id="set-push-in" class="switch" role="switch" aria-describedby="set-push-d">
+  </div>
+  <p class="set-push-msg set-hint" role="status" data-on="${esc(t.pushOn)}" data-off="${esc(t.pushOff)}" data-denied="${esc(t.pushDenied)}" data-error="${esc(t.pushError)}" data-install="${esc(t.pushInstall)}" hidden></p>
+  <div class="set-sec set-row set-ga">
+   <div><label for="set-ga-in" class="set-lbl">${esc(t.setAnalytics)}</label><p id="set-ga-d" class="set-hint">${esc(t.setAnalyticsHint)} <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.privacy)}</a></p></div>
+   <input type="checkbox" id="set-ga-in" class="switch" role="switch" aria-describedby="set-ga-d">
+  </div>
   <p class="set-note">${esc(t.settingsNote)}</p>
  </div>
 </dialog>`;
@@ -348,8 +357,8 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
 <script src="/prefs.js?v=1"></script>
-<link rel="stylesheet" href="/styles.css?v=25">
-<script src="/app.js?v=24" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=26">
+<script src="/app.js?v=25" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -382,9 +391,13 @@ ${body}
   <div class="wrap foot-in">
     <span>${esc(site)} · ${esc(t.tagline)}</span>
     <span class="foot-langs" aria-label="${esc(t.language)}">${LANGS.map((l) => (l === lang ? `<span aria-current="true">${esc(LANG_META[l].name)}</span>` : `<a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}">${esc(LANG_META[l].name)}</a>`)).join(' · ')}</span>
-    <span class="foot-links"><a href="/${lang}/${SLUGS.weekly[lang]}">${esc(t.weekly)}</a> · <a href="/${lang}/${SLUGS.timeline[lang]}">${esc(t.timeline)}</a> · <a href="/${lang}/${SLUGS.glossary[lang]}">${esc(t.glossary)}</a> · <a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
+    <span class="foot-links"><a href="/${lang}/${SLUGS.weekly[lang]}">${esc(t.weekly)}</a> · <a href="/${lang}/${SLUGS.timeline[lang]}">${esc(t.timeline)}</a> · <a href="/${lang}/${SLUGS.glossary[lang]}">${esc(t.glossary)}</a> · <a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.privacy)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
   </div>
 </footer>
+<div class="consent glass" role="region" aria-label="${esc(t.consentLabel)}" hidden>
+  <p>${esc(t.consentText)} <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.consentMore)}</a></p>
+  <div class="consent-btns"><button type="button" class="btn consent-no">${esc(t.consentNo)}</button><button type="button" class="btn consent-yes">${esc(t.consentYes)}</button></div>
+</div>
 <nav class="tabbar glass" aria-label="${esc(t.tabs)}">
   ${tab('news', icon.news, t.news)}
   ${tab('dev', icon.code, t.devShort)}

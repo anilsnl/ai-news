@@ -952,3 +952,105 @@ const toast = (() => {
   // Coming back with the Back button can show a cached copy of the page; bring the stars up to date.
   window.addEventListener('pageshow', (e) => { if (e.persisted) { refresh(); draw(); } });
 })();
+
+// Google Analytics, only after the reader accepts in the cookie banner (or turns it on in Settings).
+// Until then gtag.js is never requested and no cookie is written. Ads storage stays denied always.
+// The cookieless counter above keeps running either way. Choice: localStorage 'consent-ga' = 'yes' | 'no'.
+(() => {
+  const GA_ID = 'G-RJM7HB46X4';
+  const KEY = 'consent-ga';
+  const get = () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } };
+  const put = (v) => { try { localStorage.setItem(KEY, v); } catch (_) { /* private mode */ } };
+  let loaded = false;
+  const load = () => {
+    if (loaded) return; loaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function gtag() { window.dataLayer.push(arguments); };
+    window.gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+    window.gtag('js', new Date());
+    window.gtag('config', GA_ID, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+    document.head.append(s);
+  };
+  const dropCookies = () => {
+    const host = location.hostname; const parts = host.split('.');
+    const domains = ['', host, `.${host}`, parts.length > 2 ? `.${parts.slice(-2).join('.')}` : ''];
+    document.cookie.split(';').map((c) => c.split('=')[0].trim()).filter((n) => /^_ga|^_gid|^_gat/.test(n)).forEach((n) => {
+      domains.forEach((d) => { document.cookie = `${n}=; Max-Age=0; path=/${d ? `; domain=${d}` : ''}`; });
+    });
+  };
+  const banner = document.querySelector('.consent');
+  const sw = document.getElementById('set-ga-in');
+  const set = (v) => {
+    put(v);
+    if (banner) banner.hidden = true;
+    if (sw) sw.checked = v === 'yes';
+    if (v === 'yes') load();
+    else { if (window.gtag) window.gtag('consent', 'update', { analytics_storage: 'denied' }); window[`ga-disable-${GA_ID}`] = true; dropCookies(); }
+  };
+  const c = get();
+  if (sw) { sw.checked = c === 'yes'; sw.addEventListener('change', () => set(sw.checked ? 'yes' : 'no')); }
+  if (c === 'yes') load();
+  else if (c !== 'no' && banner) {
+    banner.hidden = false;
+    banner.querySelector('.consent-yes').addEventListener('click', () => set('yes'));
+    banner.querySelector('.consent-no').addEventListener('click', () => set('no'));
+  }
+})();
+
+// Notifications (Firebase Cloud Messaging), only in the app added to the home screen and only after the
+// reader turns them on in Settings (iOS lets a web app ask only then, and only from a tap).
+// public/push.js (Firebase, ~16 KB gzip) is loaded only at that moment. The token and the page language
+// go to /api/push; when the reader changes language the subscription follows it.
+(() => {
+  const VAPID = 'BGbwAxhf1ai7PIEjddJqa_aBRy1guOIYdK5_UkZM8VwWXhB-vES1QIJBBBK18PmLsQhxZBxNalddrLSa7_hSD28';
+  const row = document.querySelector('.set-push');
+  const sw = document.getElementById('set-push-in');
+  const msg = document.querySelector('.set-push-msg');
+  if (!row || !sw) return;
+  const lang = (document.documentElement.lang || 'tr').slice(0, 2);
+  const mm = (q) => window.matchMedia && window.matchMedia(q).matches;
+  const app = mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || navigator.standalone === true;
+  const able = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  if (!able) return;
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { /* private mode */ } };
+  const say = (key) => { if (!msg) return; const t = msg.dataset[key]; msg.textContent = t || ''; msg.hidden = !t; };
+  row.hidden = false;
+  const on = get('push-on') === '1' && Notification.permission === 'granted';
+  sw.checked = on;
+  if (!app) { sw.disabled = true; say('install'); }
+  let lib = null;
+  const loadLib = () => lib || (lib = new Promise((res, rej) => {
+    if (window.aiPush) { res(window.aiPush); return; }
+    const s = document.createElement('script'); s.src = '/push.js?v=1'; s.async = true;
+    s.onload = () => (window.aiPush ? res(window.aiPush) : rej(new Error('push.js')));
+    s.onerror = () => rej(new Error('push.js'));
+    document.head.append(s);
+  }));
+  const post = (body) => fetch('/api/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(`api ${r.status}`); return r.json(); });
+  const enable = async () => {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { sw.checked = false; say('denied'); return; }
+    sw.disabled = true;
+    try {
+      const p = await loadLib();
+      const token = await p.token(VAPID);
+      await post({ token, lang });
+      put('push-on', '1'); put('push-token', token); put('push-lang', lang);
+      say('on');
+    } catch (e) { sw.checked = false; put('push-on', null); say('error'); }
+    sw.disabled = false;
+  };
+  const disable = async () => {
+    sw.disabled = true;
+    const token = get('push-token');
+    try { if (token) await post({ token, off: true }); const p = await loadLib(); await p.remove(); } catch (_) { /* best effort */ }
+    put('push-on', null); put('push-token', null); put('push-lang', null);
+    say('off'); sw.disabled = false;
+  };
+  sw.addEventListener('change', () => { (sw.checked ? enable : disable)(); });
+  // Language changed since subscribing: move the subscription to this language.
+  const tok = get('push-token');
+  if (on && tok && get('push-lang') !== lang) post({ token: tok, lang }).then(() => put('push-lang', lang)).catch(() => {});
+})();

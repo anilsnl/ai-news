@@ -1,14 +1,14 @@
-import { LANGS, LANG_META, T, ABOUT, SLUGS, slugKey, tagName } from './i18n.js';
+import { LANGS, LANG_META, T, ABOUT, PRIVACY, SLUGS, slugKey, tagName } from './i18n.js';
 import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR } from './render.js';
 import { ratingsPage, BOARD_NAMES } from './ratings.js';
 import { BOARDS } from './feeds.js';
 import { glossaryPage, loadTerms, linkTerms } from './glossary.js';
 import { timelinePage } from './releases.js';
+import { pushApi, runPush } from './push.js';
 import { coverSvg } from './cover.js';
 import { orgLogo } from './logo.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
-import { runEpoch, epochDue } from './epoch.js';
 import { hit as statHit, statsPage, rollupStats } from './stats.js';
 import { latestDigest, weeklyNote, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
 
@@ -16,7 +16,7 @@ const PAGE_SIZE = 12;
 const LANG_RE = LANGS.join('|');
 const DEV_TAG = 'developer'; // the "For developers" section lists articles with this tag
 const SECURITY_HEADERS = {
-  'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'sha256-ksm9Ts0g1pJZcm9CzaNUhbSU7lOL3S4K1fWuXS7lzyM='; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'content-security-policy': "default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self' 'sha256-ksm9Ts0g1pJZcm9CzaNUhbSU7lOL3S4K1fWuXS7lzyM='; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
@@ -460,6 +460,7 @@ async function sitemap(env, lang, chunk = 1) {
       entry((l) => sectionPath('orgs', l), LANGS),
       entry((l) => sectionPath('glossary', l), LANGS),
       entry((l) => sectionPath('timeline', l), LANGS),
+      entry((l) => sectionPath('privacy', l), LANGS),
       entry((l) => weeklyPath(l), LANGS, weeks[0]?.published_at),
       ...weeks.map((w) => entry((l) => weeklyPath(l, w.id), LANGS.filter((l) => String(w.langs || '').split(',').includes(l)), w.published_at)),
       ...tags.map((g) => entry((l) => `/${l}/tag/${g.slug}`, LANGS)),
@@ -538,6 +539,10 @@ async function route(request, env, ctx) {
     if (key === 'weekly') return weeklyArchive(env, lang, url);
     if (key === 'orgs') return orgsPage(env, lang);
     if (key === 'favs') return favsPage(env, lang);
+    if (key === 'privacy') {
+      const t = T[lang];
+      return simplePage(env, lang, 'privacy', { title: t.privacy, description: t.privacy, body: `<article class="story"><h1>${esc(t.privacy)}</h1><div class="prose">${md(PRIVACY[lang])}</div></article>` }, TTL.about);
+    }
     if (key === 'glossary') return simplePage(env, lang, 'glossary', await glossaryPage(env, lang), TTL.ratings);
     if (key === 'timeline') return simplePage(env, lang, 'timeline', await timelinePage(env, lang, BOARD_NAMES, BOARDS), TTL.ratings);
     // Another language's slug (e.g. /en/hakkinda): send to this language's page, keeping the query.
@@ -553,6 +558,9 @@ export default {
     // Visitor beacon from public/app.js (see src/stats.js). Never cached, never blocks the page.
     if (request.method === 'POST' && new URL(request.url).pathname === '/api/hit') {
       try { return await statHit(request, env); } catch (e) { console.error(e); return new Response(null, { status: 204 }); }
+    }
+    if (new URL(request.url).pathname === '/api/push') {
+      try { return await pushApi(request, env); } catch (e) { console.error(e); return new Response('{"error":"server"}', { status: 500, headers: { 'content-type': 'application/json' } }); }
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
     const cache = caches.default;
@@ -580,8 +588,11 @@ export default {
     ctx.waitUntil((async () => {
       try { await rollupStats(env); } catch (e) { console.error('stats rollup', e); }
       try { await linkOrgTags(env); } catch (e) { console.error('org tags', e); }
+      // Web push: only acts when the FCM_SA secret is set and something new is due (src/push.js).
+      try { await runPush(env); } catch (e) { console.error('push', e); }
       if (await ratingsDue(env)) return runRatings(env);
-      if (await epochDue(env)) return runEpoch(env);
+      // Epoch AI (src/epoch.js) is off: epoch.ai does not answer range requests, and reading the whole
+      // zip does not fit the free plan's CPU limit.
       return runFeeds(env);
     })());
   },
