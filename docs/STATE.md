@@ -11,7 +11,7 @@ Newest first. Update this file at the end of every work session so the next one 
 - Badges are our own coloured lettered marks (SVG, CSP-safe). Real logos only from official files the owner supplies: put them in public/logos/ and set `tags.logo`.
 - Home page company strip (`orgStrip` in src/worker.js, classes `.stories` / `.ostory`): round badges between the slider and the latest stories, sideways scroll, top 16 by story count, coloured ring when the company has a story in the last 48 h, last circle opens the companies page. Note: `.story` is the article page class, do not reuse it.
 - Caching (checked Dec 17): every page goes through `caches.default` with the deploy id in the key (lists 5 min, articles 30 min); static files come from Workers static assets, which do not count as Worker requests. Usage Dec 16 was 2,572 Worker requests (free limit 100,000 per day).
-- Assets v=19, service worker v20.
+- Assets v=20, service worker v20.
 
 ## 2026-12-16 (coverage audit after the missed OpenAI Skydive story)
 

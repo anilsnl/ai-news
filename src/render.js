@@ -295,8 +295,8 @@ ${SPLASH_LINKS}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=19">
-<script src="/app.js?v=17" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=20">
+<script src="/app.js?v=18" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
