@@ -357,8 +357,8 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
 <script src="/prefs.js?v=1"></script>
-<link rel="stylesheet" href="/styles.css?v=27">
-<script src="/app.js?v=26" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=28">
+<script src="/app.js?v=27" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
