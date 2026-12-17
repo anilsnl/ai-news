@@ -1,6 +1,6 @@
 # Renders the iOS launch images (apple-touch-startup-image) into public/splash/v3/.
 # Usage: python3 scripts/splash.py  (needs Pillow and the Inter font).
-# The size list is read from src/splash.js (SPLASH), which render.js also uses for the <link> tags.
+# One portrait image, used by the single unconditional <link> in src/splash.js; iOS crops it for other screens.
 # The design: the app icon, large, over a soft blue glow, with the "AI Haber" wordmark under it,
 # so the launch screen is clearly visible and not mistaken for a blank black screen.
 import math, re, pathlib
@@ -11,8 +11,7 @@ OUT = ROOT / 'public' / 'splash' / 'v3'
 FONT = '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf'
 BG = (10, 12, 17)
 
-src = (ROOT / 'src' / 'splash.js').read_text()
-SPLASH = [tuple(map(int, m)) for m in re.findall(r'\[(\d+),\s*(\d+),\s*(\d+)\]', src)]
+SPLASH = [(430, 932, 3)]
 
 
 def lerp(a, b, t):
@@ -109,8 +108,8 @@ def splash(W, H, ico_cache):
 OUT.mkdir(parents=True, exist_ok=True)
 cache = {}
 for w, h, dpr in SPLASH:
-    for landscape in (False, True):
+    for landscape in (False,):
         W, H = ((h, w) if landscape else (w, h))
         W, H = W * dpr, H * dpr
         splash(W, H, cache).save(OUT / f'{W}x{H}.jpg', quality=82, optimize=True)
-print('done', len(SPLASH) * 2)
+print('done', len(SPLASH))
