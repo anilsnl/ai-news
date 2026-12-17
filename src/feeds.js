@@ -120,14 +120,22 @@ export const BOARDS = [
   { id: 'lmarena-text',   config: 'text_style_control' },
   { id: 'lmarena-webdev', config: 'webdev' },
   { id: 'lmarena-vision', config: 'vision_style_control' },
+  { id: 'lmarena-search', config: 'search_style_control' },
+  { id: 'lmarena-docs',   config: 'document_style_control' },
   { id: 'lmarena-t2i',    config: 'text_to_image' },
+  { id: 'lmarena-edit',   config: 'image_edit' },
+  { id: 'lmarena-t2v',    config: 'text_to_video' },
+  { id: 'lmarena-i2v',    config: 'image_to_video' },
 ];
 const RATINGS_TOP = 25;
 const RATINGS_EVERY_H = 12;
 
 export async function ratingsDue(env) {
   const r = await env.DB.prepare('SELECT MAX(fetched_at) last FROM ratings').first();
-  return !r?.last || Date.now() - Date.parse(r.last) > RATINGS_EVERY_H * 3600e3;
+  if (!r?.last || Date.now() - Date.parse(r.last) > RATINGS_EVERY_H * 3600e3) return true;
+  // A board added since the last run has no state row yet: fetch it now rather than waiting up to 12 hours.
+  const s = await env.DB.prepare("SELECT COUNT(*) n FROM feed_state WHERE feed LIKE 'ratings:%'").first();
+  return (s?.n || 0) < BOARDS.length;
 }
 
 export async function runRatings(env) {

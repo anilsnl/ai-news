@@ -6,7 +6,12 @@ const BOARD_NAMES = {
   'lmarena-text':   { tr: 'Metin ve sohbet', en: 'Text and chat', de: 'Text und Chat' },
   'lmarena-webdev': { tr: 'Web geliştirme', en: 'Web development', de: 'Webentwicklung' },
   'lmarena-vision': { tr: 'Görsel anlama', en: 'Vision', de: 'Bildverständnis' },
+  'lmarena-search': { tr: 'Web aramalı yanıt', en: 'Search-grounded answers', de: 'Antworten mit Websuche' },
+  'lmarena-docs':   { tr: 'Belgeyle çalışma', en: 'Working with documents', de: 'Arbeit mit Dokumenten' },
   'lmarena-t2i':    { tr: 'Metinden görsel üretimi', en: 'Text to image', de: 'Text zu Bild' },
+  'lmarena-edit':   { tr: 'Görsel düzenleme', en: 'Image editing', de: 'Bildbearbeitung' },
+  'lmarena-t2v':    { tr: 'Metinden video', en: 'Text to video', de: 'Text zu Video' },
+  'lmarena-i2v':    { tr: 'Görselden video', en: 'Image to video', de: 'Bild zu Video' },
 };
 
 const ORG = { openai: 'OpenAI', google: 'Google', anthropic: 'Anthropic', meta: 'Meta', xai: 'xAI', deepseek: 'DeepSeek', alibaba: 'Alibaba',
