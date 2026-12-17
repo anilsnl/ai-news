@@ -407,7 +407,7 @@ export function orgBadge(g, size = 44) {
   const letters = `<svg class="org-badge s${sz}" viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="hsl(${h} 58% 40%)"/><circle cx="50" cy="38" r="34" fill="hsl(${h} 75% 62%)" opacity=".45"/><circle cx="50" cy="50" r="49" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><text x="50" y="50" dy=".35em" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" letter-spacing="-1">${esc(mark)}</text></svg>`;
   // The company's own site icon (src/logo.js) sits over the lettering; app.js shows it once it has loaded
   // and drops it if it fails, so the lettered badge is what you see without the icon.
-  if (g.site && /^[a-z0-9-]+$/.test(g.slug || '')) return `<span class="org-wrap s${sz}">${letters}<span class="org-icon"><img src="/logo/${g.slug}" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"></span></span>`;
+  if (g.site && /^[a-z0-9-]+$/.test(g.slug || '')) return `<span class="org-wrap s${sz}">${letters}<span class="org-icon"><img src="/logo/${g.slug}?v=2" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"></span></span>`;
   return letters;
 }
 

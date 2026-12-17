@@ -36,6 +36,23 @@ async function getImage(url) {
   return { buf, type: type.split(';')[0] };
 }
 
+// Only the start of the page, up to </head>: icons are declared there, and reading or scanning a whole
+// home page (some are several hundred KB) would blow the free plan's CPU limit for one request.
+async function headOf(res, limit = 64 * 1024) {
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let html = '';
+  while (html.length < limit) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    html += dec.decode(value, { stream: true });
+    if (/<\/head>/i.test(html.slice(-2000 - value.length))) break;
+  }
+  reader.cancel().catch(() => {});
+  const end = html.search(/<\/head>/i);
+  return end > 0 ? html.slice(0, end) : html.slice(0, limit);
+}
+
 async function findIcon(site) {
   const base = `https://${site}/`;
   const tried = new Set();
@@ -43,12 +60,11 @@ async function findIcon(site) {
   try {
     const res = await fetch(base, { headers: { 'user-agent': UA, accept: 'text/html' }, redirect: 'follow', cf: { cacheTtl: 86400 } });
     if (res.ok && (res.headers.get('content-type') || '').includes('html')) {
-      const html = (await res.text()).slice(0, 400000);
-      candidates = declaredIcons(html, res.url || base);
+      candidates = declaredIcons(await headOf(res), res.url || base);
     }
   } catch (_) { /* fall through to the usual paths */ }
-  candidates.push(`${base}apple-touch-icon.png`, `${base}favicon.ico`);
-  for (const url of candidates.slice(0, 6)) {
+  candidates = [...candidates.slice(0, 4), `${base}apple-touch-icon.png`, `${base}favicon.ico`, `${base}favicon.png`];
+  for (const url of candidates) {
     if (tried.has(url)) continue;
     tried.add(url);
     try { const img = await getImage(url); if (img) return img; } catch (_) { /* next */ }
@@ -62,14 +78,14 @@ export async function orgLogo(env, ctx, slug) {
   const miss = (age) => new Response('Not found', { status: 404, headers: { 'cache-control': `public, max-age=${age}`, 'x-content-type-options': 'nosniff' } });
   if (!HOST_RE.test(site)) return miss(3600);
   // Own cache entry, independent of the deploy version, so a deploy does not refetch every icon.
-  const key = new Request(`https://logo-cache.invalid/${slug}/${site}`);
+  const key = new Request(`https://logo-cache.invalid/v2/${slug}/${site}`);
   const cache = caches.default;
   const hit = await cache.match(key);
   if (hit) return new Response(hit.body, hit);
   const img = await findIcon(site);
   const res = img
     ? new Response(img.buf, { headers: { 'content-type': img.type, 'cache-control': `public, max-age=${WEEK}`, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'" } })
-    : miss(86400);
+    : miss(6 * 3600);
   ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
