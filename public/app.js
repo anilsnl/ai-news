@@ -554,3 +554,14 @@ if ('serviceWorker' in navigator) {
     el.addEventListener('dragstart', (e) => e.preventDefault());
   });
 })();
+
+// Company site icons (src/logo.js): shown over the lettered badge only once they have really loaded,
+// so a site that refuses us simply leaves the lettering.
+(function () {
+  function watch(img) {
+    var box = img.parentNode;
+    var ok = function () { if (img.naturalWidth >= 16) box.classList.add('ok'); };
+    if (img.complete) ok(); else img.addEventListener('load', ok, { once: true });
+  }
+  document.querySelectorAll('.org-icon img').forEach(watch);
+})();

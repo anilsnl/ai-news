@@ -295,8 +295,8 @@ ${SPLASH_LINKS}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=21">
-<script src="/app.js?v=19" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=22">
+<script src="/app.js?v=20" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -396,7 +396,7 @@ const chev = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden
 
 // Featured stories carousel. Works without JavaScript (swipe / scroll-snap); app.js adds arrows, dots and autoplay.
 // Company or lab badge: an official image only if tags.logo names one, otherwise our own lettering
-// (tags.mark) in a circle coloured by tags.hue. Never a copy of a brand's logo. Drawn as SVG with
+// (tags.mark) in a circle coloured by tags.hue, with the company's own site icon over it when tags.site is set. Drawn as SVG with
 // presentation attributes because the CSP has no 'unsafe-inline' for style attributes.
 export function orgBadge(g, size = 44) {
   const sz = [22, 44, 56].includes(size) ? size : 44;
@@ -404,7 +404,11 @@ export function orgBadge(g, size = 44) {
   const mark = String(g.mark || (g.name_en || g.slug || '?').slice(0, 2)).slice(0, 4);
   const h = Number.isFinite(+g.hue) ? Math.round(+g.hue) % 360 : 260;
   const fs = [40, 40, 32, 25, 20][mark.length] || 20;
-  return `<svg class="org-badge s${sz}" viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="hsl(${h} 58% 40%)"/><circle cx="50" cy="38" r="34" fill="hsl(${h} 75% 62%)" opacity=".45"/><circle cx="50" cy="50" r="49" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><text x="50" y="50" dy=".35em" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" letter-spacing="-1">${esc(mark)}</text></svg>`;
+  const letters = `<svg class="org-badge s${sz}" viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="hsl(${h} 58% 40%)"/><circle cx="50" cy="38" r="34" fill="hsl(${h} 75% 62%)" opacity=".45"/><circle cx="50" cy="50" r="49" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><text x="50" y="50" dy=".35em" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" letter-spacing="-1">${esc(mark)}</text></svg>`;
+  // The company's own site icon (src/logo.js) sits over the lettering; app.js shows it once it has loaded
+  // and drops it if it fails, so the lettered badge is what you see without the icon.
+  if (g.site && /^[a-z0-9-]+$/.test(g.slug || '')) return `<span class="org-wrap s${sz}">${letters}<span class="org-icon"><img src="/logo/${g.slug}" alt="" width="${sz}" height="${sz}" loading="lazy" decoding="async"></span></span>`;
+  return letters;
 }
 
 export function slider(rows, lang) {

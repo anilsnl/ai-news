@@ -1,9 +1,9 @@
 // AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
-const VERSION = 'v22';
+const VERSION = 'v23';
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
-const PRECACHE = ['/offline', '/styles.css?v=21', '/app.js?v=19', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const PRECACHE = ['/offline', '/styles.css?v=22', '/app.js?v=20', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 const MAX_PAGES = 40;
 const MAX_IMAGES = 80;
 
@@ -59,7 +59,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Covers and figures: serve from cache, refresh in the background.
-  if (url.pathname.startsWith('/cover/') || url.pathname.startsWith('/media/') || url.pathname.startsWith('/icons/')) {
+  if (url.pathname.startsWith('/cover/') || url.pathname.startsWith('/logo/') || url.pathname.startsWith('/media/') || url.pathname.startsWith('/icons/')) {
     e.respondWith((async () => {
       const c = await caches.open(IMAGES);
       const hit = await c.match(req);

@@ -2,6 +2,7 @@ import { LANGS, LANG_META, T, ABOUT, SLUGS, slugKey, tagName } from './i18n.js';
 import { layout, card, slider, md, speakable, esc, plain, fmtDate, ttsButton, shareBlock, searchForm, orgText, orgBadge } from './render.js';
 import { ratingsPage } from './ratings.js';
 import { coverSvg } from './cover.js';
+import { orgLogo } from './logo.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
 import { hit as statHit, statsPage, rollupStats } from './stats.js';
@@ -32,7 +33,7 @@ const sectionPath = (key, l) => `/${l}/${SLUGS[key][l]}`;
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
 const ARTICLE_COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.updated_at, a.primary_url, i.title, i.summary`;
-const TAG_COLS = `t.slug, t.name_tr, t.name_en, t.name_de, t.hue, t.kind, t.mark, t.logo`;
+const TAG_COLS = `t.slug, t.name_tr, t.name_en, t.name_de, t.hue, t.kind, t.mark, t.logo, t.site`;
 
 async function attachTags(env, rows) {
   if (!rows.length) return rows;
@@ -469,7 +470,7 @@ async function apiRecent(env, url) {
   return Response.json({ days, count: results.length, items: results }, { headers: { 'cache-control': 'no-store' } });
 }
 
-async function route(request, env) {
+async function route(request, env, ctx) {
   const url = new URL(request.url);
   const p = url.pathname;
   if (p === '/') {
@@ -490,6 +491,7 @@ async function route(request, env) {
   if ((m = p.match(new RegExp(`^/sitemap-(${LANG_RE})(?:-(\\d{1,3}))?\\.xml$`)))) return sitemap(env, m[1], Math.max(1, Number(m[2] || 1)));
   if ((m = p.match(/^\/cover\/([a-z0-9-]+)\.svg$/))) return cover(env, m[1]);
   if ((m = p.match(/^\/media\/([a-z0-9-]+)$/))) return media(env, m[1]);
+  if ((m = p.match(/^\/logo\/([a-z0-9-]{1,40})$/))) return orgLogo(env, ctx, m[1]);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/?$`)))) return listingPage(env, m[1], url);
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/tag/([a-z0-9-]+)/?$`)))) return listingPage(env, m[1], url, { tagSlug: m[2] });
   if ((m = p.match(new RegExp(`^/(${LANG_RE})/a/([a-z0-9-]+)/?$`)))) return articlePage(env, m[1], m[2], url);
@@ -529,7 +531,7 @@ export default {
     if (hit) return hit;
     let res;
     try {
-      res = await route(request, env);
+      res = await route(request, env, ctx);
     } catch (e) {
       console.error(e);
       return new Response('Temporary error', { status: 503, headers: { 'retry-after': '30' } });

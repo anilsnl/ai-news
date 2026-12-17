@@ -558,3 +558,14 @@ mark{background:rgba(255,181,71,.24);color:#ffe7bf;border-radius:3px;padding:0 1
 .hs-drag{cursor:grab}
 .hs-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 .hs-dragging a{pointer-events:none}
+/* Company site icon over the lettered badge (src/logo.js); app.js adds .ok once the icon has loaded. */
+.org-wrap{position:relative;flex:none;display:inline-block;border-radius:50%;line-height:0}
+.org-wrap.s22{width:22px;height:22px}.org-wrap.s44{width:44px;height:44px}.org-wrap.s56{width:56px;height:56px}
+.org-wrap>.org-badge{width:100%;height:100%}
+.org-icon{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:#fff;overflow:hidden;opacity:0;transition:opacity .2s}
+.org-icon.ok{opacity:1}
+.org-icon img{width:72%;height:72%;object-fit:contain}
+.org-wrap.s22 .org-icon img{width:78%;height:78%}
+.story-ring>.org-wrap{box-shadow:0 0 0 3px var(--bg,#0b0d14);border-radius:50%}
+.story-ring>.org-wrap>.org-badge{filter:none}
+@media (prefers-reduced-motion:reduce){.org-icon{transition:none}}
