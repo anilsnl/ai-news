@@ -545,3 +545,16 @@ mark{background:rgba(255,181,71,.24);color:#ffe7bf;border-radius:3px;padding:0 1
 @media (prefers-reduced-motion:reduce){.story-ring{transition:none}.ostory:hover .story-ring{transform:none}}
 @media (min-width:900px){.stories{margin-left:0;margin-right:0}.stories ul{padding-left:0;padding-right:0}}
 @media (max-width:520px){.stories{margin-left:-14px;margin-right:-14px}.stories ul{padding-left:14px;padding-right:14px;gap:12px}}
+
+/* Horizontal strips on a computer: arrow buttons, wheel and drag (added by app.js only for a mouse) */
+.hs-wrap{position:relative}
+.hs-btn{position:absolute;z-index:3;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(18,20,32,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--text);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.hs-btn[hidden]{display:none}
+.hs-btn:hover{background:rgba(40,44,66,.95)}
+.hs-btn:focus-visible{outline:2px solid #8b7bff;outline-offset:2px}
+.hs-prev{left:-8px}.hs-next{right:-8px}
+.hs-stories .hs-btn{top:19px;transform:none}
+.hs-tags .hs-btn{top:10px;transform:none}
+.hs-drag{cursor:grab}
+.hs-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.hs-dragging a{pointer-events:none}

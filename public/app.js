@@ -496,3 +496,61 @@ if ('serviceWorker' in navigator) {
   const left = on.offsetLeft - bar.offsetLeft;
   if (left + on.offsetWidth > bar.clientWidth) bar.scrollLeft = left - (bar.clientWidth - on.offsetWidth) / 2;
 })();
+
+// Horizontal strips (company stories, tag bar) on a computer with a mouse: arrow buttons at each end
+// (hidden when that end is reached), the mouse wheel scrolls sideways while over the strip, and the
+// strip can be dragged. Touch screens keep their own swipe and get none of this.
+(() => {
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  if (!fine.matches) return;
+  const L = { tr: ['Sola kaydır', 'Sağa kaydır'], en: ['Scroll left', 'Scroll right'], de: ['Nach links blättern', 'Nach rechts blättern'] };
+  const labels = L[(document.documentElement.lang || 'en').slice(0, 2)] || L.en;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const icon = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  document.querySelectorAll('.stories, .tagbar').forEach((el) => {
+    const wrap = document.createElement('div');
+    wrap.className = `hs-wrap ${el.classList.contains('stories') ? 'hs-stories' : 'hs-tags'}`;
+    el.parentNode.insertBefore(wrap, el);
+    wrap.appendChild(el);
+    const mk = (cls, label, d) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = `hs-btn ${cls}`; b.setAttribute('aria-label', label); b.innerHTML = icon(d); b.hidden = true;
+      wrap.appendChild(b); return b;
+    };
+    const prev = mk('hs-prev', labels[0], 'M15 5l-7 7 7 7');
+    const next = mk('hs-next', labels[1], 'M9 5l7 7-7 7');
+    const max = () => el.scrollWidth - el.clientWidth;
+    const update = () => { prev.hidden = el.scrollLeft <= 2; next.hidden = el.scrollLeft >= max() - 2; };
+    const step = (dir) => el.scrollBy({ left: dir * Math.max(160, el.clientWidth * 0.8), behavior: reduce.matches ? 'auto' : 'smooth' });
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    let raf = 0;
+    el.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    update();
+    // Wheel: a vertical wheel turn moves the strip sideways until its end, then the page scrolls again.
+    el.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || max() <= 0) return;
+      const d = e.deltaY;
+      if ((d < 0 && el.scrollLeft <= 0) || (d > 0 && el.scrollLeft >= max() - 1)) return;
+      e.preventDefault();
+      el.scrollLeft += d;
+    }, { passive: false });
+    // Drag with the mouse; a drag longer than a few pixels does not open the link under the pointer.
+    let down = false, startX = 0, startLeft = 0, moved = false;
+    el.classList.add('hs-drag');
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || max() <= 0) return;
+      down = true; moved = false; startX = e.clientX; startLeft = el.scrollLeft;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) { moved = true; el.classList.add('hs-dragging'); }
+      if (moved) el.scrollLeft = startLeft - dx;
+    });
+    window.addEventListener('pointerup', () => { if (!down) return; down = false; setTimeout(() => el.classList.remove('hs-dragging'), 0); });
+    el.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    el.addEventListener('dragstart', (e) => e.preventDefault());
+  });
+})();

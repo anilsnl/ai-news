@@ -100,3 +100,4 @@ Open:
 ## 2026-12-16 (first release)
 
 Site live at ai.senel.tr on Workers + D1 free tier, TR/EN, 6 seed articles, cron polling official feeds, daily routine writing articles.
+- 2026-12-17: desktop scrolling for horizontal strips (company stories + tag bar): app.js wraps `.stories`/`.tagbar` in `.hs-wrap` and adds arrow buttons (`.hs-btn`, hidden at the ends), vertical wheel → sideways, mouse drag. Only when `(hover: hover) and (pointer: fine)`; touch screens untouched. Assets now styles v=21, app v=19, sw v22. Rule: every CSS/JS change, hotfixes included, bumps ?v= and the sw VERSION (the sw serves CSS cache-first).
