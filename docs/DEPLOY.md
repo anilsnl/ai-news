@@ -25,6 +25,7 @@ The Cloudflare connector's sandbox can only reach api.cloudflare.com, and tool c
 
 1. `bash scripts/build_deploy.sh < /dev/null` (stdin closed). It bundles with `wrangler deploy --dry-run --minify`, packs `worker.js` and every `public/` file into `sql/deploy.b64` on the orphan branch `deploy-tmp`, pushes, and prints `N files <hash16>` and the commit sha.
 2. Run `scripts/cf_deploy.js` with the Cloudflare connector's `execute` tool (account `79e99b4e97555f88f9e93c353e1d0ff9`), with SHA and HASH filled in. It checks the hash, uploads only changed assets (each with its content type), PUTs the Worker with all bindings and `keep_bindings: ['secret_text']`, and returns the schedules (expect `["*/15 * * * *"]`).
+   Last used successfully on 2026-12-18 (version 109a2153), so the script matches the live Worker as of that day.
 3. Migrations: `POST /accounts/{acct}/d1/database/b3185182-2b91-4e23-be59-7456c47f1e1d/query` with `{sql}` (one statement per call is safest).
 
 Browser Rendering's free tier rate-limits: wait at least 13 seconds between calls, or you get HTTP 429.

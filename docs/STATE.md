@@ -4,16 +4,26 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v31, app.js v28, prefs.js v2, push.js v1, offline.html v31, service worker VERSION v35.
-- Live D1: migrations 0001-0011 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 27 glossary terms, 16 model releases, 2 weekly digests (Dec 17).
+- Assets: styles.css v32, app.js v29, prefs.js v3, push.js v1, offline.html v32, service worker VERSION v36.
+- Worker version 109a2153-ffe1-4c81-bd5e-33c28e460332 (main 189d379). Previous for rollback: 099e278d-8b4e-4702-ad41-a6b078770102.
+- Live D1: migrations 0001-0012 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 27 glossary terms, 16 model releases, 2 weekly digests, 0 daily summaries, 0 pronunciation rows (Dec 18 00:20).
 - `FCM_SA` not set; notifications silent.
+
+## 2026-12-18 00:25 (Istanbul) · daily summary, voice picker, pronunciation
+
+- Daily summary ("Günün özeti" / "Daily brief" / "Tagesüberblick"): one page per day `/{lang}/gunun-ozeti|daily-brief|tagesueberblick/YYYY-MM-DD`, archive at the bare slug, card on the home page under the hero for 30 h, sitemap entries, in the More tab list. Written by the routine (20:33 run; 08:33 run fills yesterday if missing). Procedure: docs/DAILY.md. Tables: daily_digests, daily_digest_i18n (title, intro, speech), daily_digest_items, daily_digest_item_i18n (migration 0012). No push for daily summaries.
+- Read-aloud: src/pronounce.js `sayable()` rewrites every data-tts text with a per-language list (built-in BASE plus D1 `pronunciations` rows, cached 10 min). The daily summary has its own speech script (`speech`) written for listening.
+- Voice: app.js ranks device voices (premium/enhanced/natural first, compact last) and Settings › Sesli okuma lets the reader pick and test one (localStorage `tts-voice-<lang>`), with a guide for downloading better voices (iOS: Erişilebilirlik › Sözlü İçerik › Sesler).
+- Push: `src/push.js` now picks the highest featured rank (ORDER BY featured_rank DESC).
+- Deploy used route B (scripts/build_deploy.sh + scripts/cf_deploy.js), first real run of the reconstructed cf_deploy.js: 17 assets, 5 uploaded, cron kept. Live checks done: styles/app served as CSS/JS, /tr/gunun-ozeti and /en/daily-brief show the empty state, Settings voice pane works, 500 px layout fine, cron ran at 21:15 UTC.
+- Server-side neural voice not added: Workers AI TTS needs Workers AI turned on, MeloTTS is deprecated (Nov 20, 2026) and its documented languages do not include Turkish, Aura covers English/Spanish only, and storing audio files would need R2 (payment method). Piper (offline, free) has Turkish and German voices but needs a build/deploy step the routine does not have. Revisit only if Anıl asks.
 
 ## 2026-12-18 00:10 (Istanbul) · handoff docs
 
 - Added docs/HANDOFF.md (map, accesses, who writes what, health checks), docs/ROUTINES.md (cron steps, routine IDs, full prompts, recreate steps), docs/DEPLOY.md (routes A/B, checks, rollback, migrations, secrets), scripts/build_deploy.sh, scripts/cf_deploy.js, scripts/axe_check.mjs, package.json.
 - A repo-only handoff test by a separate agent found 22 gaps; fixed in the docs: draft-first inserts (status draft, publish last), foreign-key order, hard editorial cases (Google vs Google DeepMind, primary page, updated pages, variants, previews, hiding a story), weekly bounds in Istanbul time, coverage findings go in the run's post, limit estimates per page view, consent country list, beacon token vs site tag, Time Travel via API.
 - This file reordered: newest first again (Dec 17 entries had been appended at the bottom and inside the first-release section).
-- Code not changed. Open: `src/push.js` ORDER BY featured_rank ASC must be DESC (next code deploy).
+- Code not changed. (push.js order fixed in the 00:25 entry.)
 
 ## 2026-12-17 23:10 (Istanbul) · Analytics with consent, notifications ready
 - Google Analytics G-RJM7HB46X4: cookie banner (Accept / Decline, equal), nothing loads before Accept, Settings toggle, privacy page `/tr/gizlilik`. Cookieless counter unchanged.
