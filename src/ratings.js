@@ -72,7 +72,7 @@ const L = {
     boards: 'Sıralamalar', data: 'Veri', dataText: 'LMArena liderlik veri seti (Hugging Face)', changes: 'Sıralar, puanlar ve oy sayıları değiştirilmeden gösterilir; puanlar yuvarlanmıştır. Model ve kuruluş adları veri setindeki gibidir.',
     others: 'Diğer sıralamalar', othersNote: 'Aşağıdaki sıralamaların verisi bu sitede kopyalanmaz; güncel sonuçlar için kendi sayfalarına bakın.',
     tableNote: 'Tablo yatay kaydırılabilir', showAll: 'Tümünü göster', showLess: 'İlk 10’u göster',
-    timelineLink: 'Model takvimi', openOnly: 'Yalnızca açık modeller', noOpen: 'Bu sıralamada ilk 25 içinde açık lisanslı model yok.', cats: 'Kategoriye göre', catPick: 'Kategori', catNote: 'Aynı oylar, yalnızca seçilen türdeki sorular sayılarak. Her kategoride ilk 10 model.',
+    timelineLink: 'Model çıkışları', openOnly: 'Yalnızca açık modeller', noOpen: 'Bu sıralamada ilk 25 içinde açık lisanslı model yok.', cats: 'Kategoriye göre', catPick: 'Kategori', catNote: 'Aynı oylar, yalnızca seçilen türdeki sorular sayılarak. Her kategoride ilk 10 model.',
   },
   en: {
     title: 'AI ratings',
@@ -82,7 +82,7 @@ const L = {
     boards: 'Leaderboards', data: 'Data', dataText: 'LMArena leaderboard dataset (Hugging Face)', changes: 'Ranks, scores and vote counts are shown unchanged; scores are rounded. Model and organisation names are as in the dataset.',
     others: 'Other leaderboards', othersNote: 'Data from the leaderboards below is not copied to this site; see their own pages for current results.',
     tableNote: 'Table scrolls sideways', showAll: 'Show all', showLess: 'Show top 10',
-    timelineLink: 'Model timeline', openOnly: 'Open models only', noOpen: 'No openly licensed model in the top 25 of this leaderboard.', cats: 'By category', catPick: 'Category', catNote: 'The same votes, counting only prompts of the chosen kind. Top 10 models per category.',
+    timelineLink: 'Model releases', openOnly: 'Open models only', noOpen: 'No openly licensed model in the top 25 of this leaderboard.', cats: 'By category', catPick: 'Category', catNote: 'The same votes, counting only prompts of the chosen kind. Top 10 models per category.',
   },
   de: {
     title: 'KI-Ranglisten',
@@ -92,7 +92,7 @@ const L = {
     boards: 'Ranglisten', data: 'Daten', dataText: 'LMArena-Ranglisten-Datensatz (Hugging Face)', changes: 'Ränge, Werte und Stimmenzahlen werden unverändert gezeigt; die Werte sind gerundet. Modell- und Organisationsnamen wie im Datensatz.',
     others: 'Weitere Ranglisten', othersNote: 'Die Daten der folgenden Ranglisten werden nicht auf diese Website kopiert; aktuelle Ergebnisse finden Sie auf deren eigenen Seiten.',
     tableNote: 'Tabelle lässt sich seitlich scrollen', showAll: 'Alle zeigen', showLess: 'Top 10 zeigen',
-    timelineLink: 'Modell-Zeitleiste', openOnly: 'Nur offene Modelle', noOpen: 'In den Top 25 dieser Rangliste ist kein offen lizenziertes Modell.', cats: 'Nach Kategorie', catPick: 'Kategorie', catNote: 'Dieselben Stimmen, gezählt nur für Fragen der gewählten Art. Top 10 Modelle je Kategorie.',
+    timelineLink: 'Modellstarts', openOnly: 'Nur offene Modelle', noOpen: 'In den Top 25 dieser Rangliste ist kein offen lizenziertes Modell.', cats: 'Nach Kategorie', catPick: 'Kategorie', catNote: 'Dieselben Stimmen, gezählt nur für Fragen der gewählten Art. Top 10 Modelle je Kategorie.',
   },
 };
 

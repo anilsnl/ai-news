@@ -178,7 +178,7 @@ INSERT OR REPLACE INTO glossary_i18n (term_id, lang, name, match, short) VALUES
 
 ## Model timeline
 
-`/tr/model-takvimi`, `/en/model-timeline`, `/de/modell-zeitleiste` list model launches by date (`src/releases.js`, tables `model_releases` + `model_release_i18n`). When a story announces a new model (or a new version that is available to use), add a row in the same run:
+`/tr/model-cikislari`, `/en/model-releases`, `/de/modellstarts` ("Model çıkışları"; old `model-takvimi` URLs 301 here) list model launches by date (`src/releases.js`, tables `model_releases` + `model_release_i18n`). When a story announces a new model (or a new version that is available to use), add a row in the same run:
 
 ```sql
 INSERT OR IGNORE INTO model_releases (id, name, organization, released, kind, open_weights, source_url, article_slug, ratings_match)

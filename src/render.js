@@ -187,6 +187,24 @@ const icon = {
   prevSec: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 5h2.2v14H6zM19 5.6v12.8L9.4 12z"/></svg>',
   nextSec: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M15.8 5H18v14h-2.2zM5 5.6v12.8L14.6 12z"/></svg>',
   menu: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="5.5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="18.5" r="1.8" fill="currentColor"/></svg>',
+  rocket: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M14.5 4.2c2.6-1 4.6-1 5.3-.3.7.7.7 2.7-.3 5.3-1 2.6-3.4 5.4-6.4 7.4l-3.7-3.7c2-3 4.5-5.7 5.1-8.7zM9.4 12.9 6 12.5l2.5-3.2 3 .2M11.1 14.6l.4 3.4 3.2-2.5-.2-3M8.2 15.8c-1.4.2-2.6 1.3-2.9 3.9 2.6-.3 3.7-1.5 3.9-2.9"/><circle cx="15.6" cy="8.4" r="1.4" fill="currentColor"/></svg>',
+  building: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 20.5V5.2l8-3v18.3M12 8.6l8 3v8.9M2.5 20.5h19M7 8h2M7 11.6h2M7 15.2h2M15 14.2h2M15 17.2h2"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3.6" y="5" width="16.8" height="15.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3.6 10h16.8M8 3v4M16 3v4M8 14h2.5M13.5 14H16M8 17h2.5"/></svg>',
+  book: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M5 4.6A1.6 1.6 0 0 1 6.6 3H19v15H6.6A1.6 1.6 0 0 0 5 19.6zM5 19.6A1.6 1.6 0 0 0 6.6 21H19M9 7.5h6M9 11h4"/></svg>',
+  more: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3.8 12h16.4M12 3.6c2.3 2.4 3.4 5.2 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.2-3.4-8.4S9.7 6 12 3.6z"/></svg>',
+  textsize: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3 18 7.2 7l4.2 11M4.6 14.2h5.2M13.5 18l3.3-8.6 3.2 8.6M14.6 15.4h4.4"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.6" height="6.6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  pinch: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M5 5l4.5 4.5M5 5v3.6M5 5h3.6M19 19l-4.5-4.5M19 19v-3.6M19 19h-3.6M19 5l-4.5 4.5M19 5h-3.6M19 5v3.6M5 19l4.5-4.5M5 19h3.6M5 19v-3.6"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.6 1.8H4.9zM10 20.6a2.2 2.2 0 0 0 4 0"/></svg>',
+  barchart: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M5 19.5V13M10 19.5V6.5M15 19.5v-9M20 19.5V9"/></svg>',
+  info: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 11v5.4"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 3.2 19 6v5.4c0 4.3-2.9 7.6-7 9.4-4.1-1.8-7-5.1-7-9.4V6zM9 12l2.2 2.2L15.2 10"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>',
+  chevDown: '<svg class="chev-d" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M6 13l6 6 6-6"/></svg>',
+  check: '<svg class="langsw-check" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
 };
 
 // The brand mark: a spark (AI) sending out signal arcs (news). Same drawing as /favicon.svg.
@@ -262,6 +280,14 @@ function beacon(env) {
   return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${tok}"}'></script>`;
 }
 
+// Sections that can be tabs, in the default order. The first four sit in the bottom bar on a phone (the rest
+// under "More"); the header shows the first four (or six on a wide screen). The reader can reorder them in
+// Settings; public/prefs.js keeps the same list (TABS there) and applies the saved order before paint.
+export const TABS = ['news', 'dev', 'ratings', 'favs', 'timeline', 'orgs', 'weekly', 'glossary'];
+const TAB_TONE = { news: 'blue', dev: 'orange', ratings: 'violet', favs: 'yellow', timeline: 'pink', orgs: 'teal', weekly: 'green', glossary: 'slate' };
+const tabIcon = (k) => ({ news: icon.news, dev: icon.code, ratings: icon.chart, favs: icon.star24, timeline: icon.rocket, orgs: icon.building, weekly: icon.calendar, glossary: icon.book })[k];
+const tabLabel = (t, k, long) => ({ news: t.news, dev: long ? t.devShort : t.devShort, ratings: t.ratingsShort, favs: t.favs, timeline: long ? t.releases : t.releasesShort, orgs: t.orgs, weekly: long ? t.weekly : t.weeklyShort, glossary: t.glossary })[k];
+
 export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false, section: sectionHint = null }) {
   const t = T[lang];
   const site = t.siteName;
@@ -276,46 +302,76 @@ export function layout({ lang, title, description, path, body, env, canonical, a
   const ogLocales = Object.keys(alts).filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${LANG_META[l].og}">`).join('');
   const tsOpts = [['s', t.tsS], ['m', t.tsM], ['l', t.tsL], ['xl', t.tsXL]];
   const switcher = `<button type="button" class="icon-btn set-btn" aria-haspopup="dialog" aria-controls="settings-sheet" aria-label="${esc(t.settings)}" title="${esc(t.settings)}">${icon.gear}</button>`;
+  const tile = (c, ic) => `<span class="set-tile t-${c}">${ic}</span>`;
+  const tsName = { s: t.tsS, m: t.tsM, l: t.tsL, xl: t.tsXL };
   const settings = `<dialog class="sheet set-sheet" id="settings-sheet" aria-labelledby="set-h">
  <div class="sheet-card glass set-card">
-  <div class="set-head"><h2 id="set-h">${esc(t.settings)}</h2><button type="button" class="icon-btn set-x" aria-label="${esc(t.close)}" title="${esc(t.close)}">${icon.close}</button></div>
-  <section class="set-sec" aria-labelledby="set-lang-h"><h3 id="set-lang-h">${esc(t.language)}</h3>
-   <ul class="set-langs">${LANGS.map((l) => `<li><a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${flag(l)}<span>${esc(LANG_META[l].name)}</span>${l === lang ? '<svg class="langsw-check" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</a></li>`).join('')}</ul>
-  </section>
-  <fieldset class="set-sec set-ts"><legend><h3>${esc(t.textSize)}</h3></legend>
-   <div class="seg">${tsOpts.map(([v, label], k) => `<label class="seg-${v}"><input type="radio" name="ts" value="${v}"${v === 'm' ? ' checked' : ''}><span aria-hidden="true">A</span><span class="sr-only">${esc(label)}</span></label>`).join('')}</div>
-   <p class="set-sample">${esc(t.textSample)}</p>
-  </fieldset>
-  <div class="set-sec set-row set-zoom" hidden>
-   <div><label for="set-zoom-in" class="set-lbl">${esc(t.pinchZoom)}</label><p id="set-zoom-d" class="set-hint">${esc(t.pinchZoomHint)}</p></div>
-   <input type="checkbox" id="set-zoom-in" class="switch" role="switch" aria-describedby="set-zoom-d" checked>
+  <div class="set-head">
+   <button type="button" class="set-back" hidden>${icon.back}<span>${esc(t.settings)}</span></button>
+   <h2 id="set-h" tabindex="-1" data-main="${esc(t.settings)}">${esc(t.settings)}</h2>
+   <button type="button" class="icon-btn set-x" aria-label="${esc(t.close)}" title="${esc(t.close)}">${icon.close}</button>
   </div>
-  <div class="set-sec set-row set-push" hidden>
-   <div><label for="set-push-in" class="set-lbl">${esc(t.setPush)}</label><p id="set-push-d" class="set-hint">${esc(t.setPushHint)}</p></div>
-   <input type="checkbox" id="set-push-in" class="switch" role="switch" aria-describedby="set-push-d">
+  <div class="set-pane" data-pane="main">
+   <h3 class="set-gh">${esc(t.setGroupView)}</h3>
+   <ul class="set-group">
+    <li><button type="button" class="set-nav" data-go="lang" data-title="${esc(t.language)}">${tile('blue', icon.globe)}<span class="set-t">${esc(t.language)}</span><span class="set-v">${flag(lang)}${esc(LANG_META[lang].name)}</span>${icon.chev}</button></li>
+    <li><button type="button" class="set-nav" data-go="ts" data-title="${esc(t.textSize)}">${tile('violet', icon.textsize)}<span class="set-t">${esc(t.textSize)}</span><span class="set-v set-ts-v" data-names="${esc(JSON.stringify(tsName))}">${esc(t.tsM)}</span>${icon.chev}</button></li>
+    <li><button type="button" class="set-nav" data-go="tabs" data-title="${esc(t.editTabs)}">${tile('teal', icon.grid)}<span class="set-t">${esc(t.editTabs)}</span>${icon.chev}</button></li>
+   </ul>
+   <div class="set-zoom" hidden>
+    <ul class="set-group"><li class="set-row">${tile('orange', icon.pinch)}<label for="set-zoom-in" class="set-t">${esc(t.pinchZoom)}</label><input type="checkbox" id="set-zoom-in" class="switch" role="switch" aria-describedby="set-zoom-d" checked></li></ul>
+    <p id="set-zoom-d" class="set-foot">${esc(t.pinchZoomHint)}</p>
+   </div>
+   <h3 class="set-gh">${esc(t.setGroupPrivacy)}</h3>
+   <ul class="set-group">
+    <li class="set-row set-push" hidden>${tile('red', icon.bell)}<label for="set-push-in" class="set-t">${esc(t.setPush)}</label><input type="checkbox" id="set-push-in" class="switch" role="switch" aria-describedby="set-push-d"></li>
+    <li class="set-row set-ga">${tile('green', icon.barchart)}<label for="set-ga-in" class="set-t">${esc(t.setAnalytics)}</label><input type="checkbox" id="set-ga-in" class="switch" role="switch" aria-describedby="set-ga-d"></li>
+   </ul>
+   <p class="set-push-msg set-foot set-msg" role="status" data-on="${esc(t.pushOn)}" data-off="${esc(t.pushOff)}" data-denied="${esc(t.pushDenied)}" data-error="${esc(t.pushError)}" data-install="${esc(t.pushInstall)}" hidden></p>
+   <p class="set-foot"><span id="set-push-d" class="set-push-hint" hidden>${esc(t.setPushHint)} </span><span id="set-ga-d">${esc(t.setAnalyticsHint)}</span></p>
+   <h3 class="set-gh">${esc(t.setGroupInfo)}</h3>
+   <ul class="set-group">
+    <li><a class="set-nav" href="/${lang}/${SLUGS.about[lang]}">${tile('gray', icon.info)}<span class="set-t">${esc(t.about)}</span>${icon.chev}</a></li>
+    <li><a class="set-nav" href="/${lang}/${SLUGS.privacy[lang]}">${tile('slate', icon.shield)}<span class="set-t">${esc(t.privacy)}</span>${icon.chev}</a></li>
+   </ul>
+   <p class="set-note">${esc(t.settingsNote)}</p>
   </div>
-  <p class="set-push-msg set-hint" role="status" data-on="${esc(t.pushOn)}" data-off="${esc(t.pushOff)}" data-denied="${esc(t.pushDenied)}" data-error="${esc(t.pushError)}" data-install="${esc(t.pushInstall)}" hidden></p>
-  <div class="set-sec set-row set-ga">
-   <div><label for="set-ga-in" class="set-lbl">${esc(t.setAnalytics)}</label><p id="set-ga-d" class="set-hint">${esc(t.setAnalyticsHint)} <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.privacy)}</a></p></div>
-   <input type="checkbox" id="set-ga-in" class="switch" role="switch" aria-describedby="set-ga-d">
+  <div class="set-pane" data-pane="lang" hidden>
+   <ul class="set-group set-langs">${LANGS.map((l) => `<li><a class="set-nav" href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}><span class="set-flag">${flag(l)}</span><span class="set-t">${esc(LANG_META[l].name)}</span>${l === lang ? icon.check : ''}</a></li>`).join('')}</ul>
   </div>
-  <p class="set-note">${esc(t.settingsNote)}</p>
+  <div class="set-pane" data-pane="ts" hidden>
+   <fieldset class="set-ts"><legend class="sr-only">${esc(t.textSize)}</legend>
+    <div class="seg">${tsOpts.map(([v, label]) => `<label class="seg-${v}"><input type="radio" name="ts" value="${v}"${v === 'm' ? ' checked' : ''}><span aria-hidden="true">A</span><span class="sr-only">${esc(label)}</span></label>`).join('')}</div>
+    <p class="set-sample">${esc(t.textSample)}</p>
+   </fieldset>
+  </div>
+  <div class="set-pane tabs-ed" data-pane="tabs" hidden data-up="${esc(t.moveUp)}" data-down="${esc(t.moveDown)}" data-moved="${esc(t.tabsMoved)}">
+   <h3 class="set-gh">${esc(t.tabsInBar)}</h3>
+   <ol class="set-group tabs-bar">${TABS.map((k) => `<li data-k="${k}">${tile(TAB_TONE[k], tabIcon(k))}<span class="set-t">${esc(tabLabel(t, k, true))}</span><button type="button" class="icon-btn tab-up" aria-label="${esc(t.moveUp.replace('{x}', tabLabel(t, k, true)))}">${icon.up}</button><button type="button" class="icon-btn tab-down" aria-label="${esc(t.moveDown.replace('{x}', tabLabel(t, k, true)))}">${icon.down}</button></li>`).join('')}</ol>
+   <h3 class="set-gh">${esc(t.tabsInMore)}</h3>
+   <ol class="set-group tabs-more"></ol>
+   <p class="set-foot">${esc(t.tabsHint)}</p>
+   <button type="button" class="set-reset">${esc(t.tabsReset)}</button>
+   <p class="sr-only tabs-live" aria-live="polite"></p>
+  </div>
  </div>
 </dialog>`;
   // Which top-level section this page belongs to. Articles and tag pages belong to the news section.
   const home = `/${lang}/`;
   const secOf = (p) => {
-    for (const k of ['dev', 'ratings', 'search', 'favs', 'about']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
+    for (const k of ['dev', 'ratings', 'search', 'favs', 'about', 'orgs', 'weekly', 'glossary', 'timeline', 'privacy']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
     return 'news';
   };
   // A page can name its section when the path alone does not say it (a developer article lives under /a/).
   const section = sectionHint || secOf(path);
-  const isRoot = path === home || ['dev', 'ratings', 'search', 'favs'].some((k) => path === `/${lang}/${SLUGS[k][lang]}`);
+  const isRoot = path === home || ['search', ...TABS].some((k) => k !== 'news' && path === `/${lang}/${SLUGS[k][lang]}`);
   const hrefOf = (k) => (k === 'news' ? home : `/${lang}/${SLUGS[k][lang]}`);
   // aria-current="page" only on the exact page; a section that is merely active gets the class.
   const cur = (k) => (path === hrefOf(k) || (k === 'search' && section === 'search') ? ' aria-current="page"' : '') + (section === k ? ' class="on"' : '');
-  const navLink = (key, label) => `<a href="${hrefOf(key)}"${cur(key)}>${esc(label)}</a>`;
-  const tab = (key, ic, label) => `<a href="${hrefOf(key)}"${cur(key)}>${ic}<span>${esc(label)}</span></a>`;
+  // Every section that can sit in the tab bar; the reader's order (prefs.js) decides which four show there.
+  const navLink = (k) => `<a href="${hrefOf(k)}" data-k="${k}"${cur(k)}>${esc(tabLabel(t, k, false))}</a>`;
+  const tab = (k) => `<a href="${hrefOf(k)}" data-k="${k}"${cur(k)}>${tabIcon(k)}<span>${esc(tabLabel(t, k, false))}</span></a>`;
+  const moreItem = (k) => `<li data-k="${k}"><a class="set-nav${section === k ? ' on' : ''}" href="${hrefOf(k)}"${path === hrefOf(k) ? ' aria-current="page"' : ''}>${tile(TAB_TONE[k], tabIcon(k))}<span class="set-t">${esc(tabLabel(t, k, true))}</span>${icon.chev}</a></li>`;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -356,9 +412,10 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
-<script src="/prefs.js?v=1"></script>
-<link rel="stylesheet" href="/styles.css?v=28">
-<script src="/app.js?v=27" defer></script>${beacon(env)}
+<style id="tabs-css"></style>
+<script src="/prefs.js?v=2"></script>
+<link rel="stylesheet" href="/styles.css?v=29">
+<script src="/app.js?v=28" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -372,13 +429,17 @@ ${jsonld ? ldJson(jsonld) : ''}
     <button type="button" class="back-btn" hidden aria-label="${esc(t.backBtn)}">${icon.back}<span>${esc(t.backBtn)}</span></button>
     <a class="brand" href="${home}">${LOGO}<span class="brand-name">${esc(site)}</span></a>
     <nav class="nav" aria-label="${esc(t.menu)}">
-      ${navLink('news', t.news)}
-      ${navLink('dev', t.devShort)}
-      ${navLink('ratings', t.ratingsShort)}
-      ${navLink('favs', t.favs)}
+      ${TABS.map(navLink).join('\n      ')}
+      <div class="more-wrap">
+        <button type="button" class="nav-more" aria-expanded="false" aria-controls="more-menu">${esc(t.more)}${icon.chevDown}</button>
+        <div class="more-menu glass" id="more-menu" hidden>
+          <ul>${TABS.map(moreItem).join('')}</ul>
+          <button type="button" class="more-edit">${tile('teal', icon.grid)}<span class="set-t">${esc(t.editTabs)}</span></button>
+        </div>
+      </div>
     </nav>
     <div class="top-tools">
-      <a class="nav-search" href="${hrefOf('search')}"${cur('search')}>${icon.search}<span class="nav-search-t">${esc(t.search)}</span></a>
+      <a class="nav-search" href="${hrefOf('search')}"${cur('search')} aria-label="${esc(t.search)}">${icon.search}<span class="nav-search-t">${esc(t.search)}</span></a>
       <button type="button" class="install-btn" hidden aria-label="${esc(t.installShort)}" title="${esc(t.install)}">${icon.install}<span class="install-t">${esc(t.installShort)}</span></button>
       ${switcher}
     </div>
@@ -391,7 +452,7 @@ ${body}
   <div class="wrap foot-in">
     <span>${esc(site)} · ${esc(t.tagline)}</span>
     <span class="foot-langs" aria-label="${esc(t.language)}">${LANGS.map((l) => (l === lang ? `<span aria-current="true">${esc(LANG_META[l].name)}</span>` : `<a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}">${esc(LANG_META[l].name)}</a>`)).join(' · ')}</span>
-    <span class="foot-links"><a href="/${lang}/${SLUGS.weekly[lang]}">${esc(t.weekly)}</a> · <a href="/${lang}/${SLUGS.timeline[lang]}">${esc(t.timeline)}</a> · <a href="/${lang}/${SLUGS.glossary[lang]}">${esc(t.glossary)}</a> · <a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.privacy)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
+    <span class="foot-links"><a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.privacy)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
   </div>
 </footer>
 <div class="push-ask glass" role="dialog" aria-labelledby="push-ask-h" aria-describedby="push-ask-p" hidden>
@@ -404,12 +465,15 @@ ${body}
   <div class="consent-btns"><button type="button" class="btn consent-no">${esc(t.consentNo)}</button><button type="button" class="btn consent-yes">${esc(t.consentYes)}</button></div>
 </div>
 <nav class="tabbar glass" aria-label="${esc(t.tabs)}">
-  ${tab('news', icon.news, t.news)}
-  ${tab('dev', icon.code, t.devShort)}
-  ${tab('ratings', icon.chart, t.ratingsShort)}
-  ${tab('favs', icon.star24, t.favs)}
-  ${tab('search', icon.search24, t.search)}
+  ${TABS.map(tab).join('\n  ')}
+  <button type="button" class="tab-more" aria-haspopup="dialog" aria-controls="more-sheet">${icon.more}<span>${esc(t.more)}</span></button>
 </nav>
+<dialog class="sheet more-sheet" id="more-sheet" aria-labelledby="more-h">
+ <div class="sheet-card glass set-card">
+  <div class="set-head"><button type="button" class="set-back more-edit-btn">${esc(t.edit)}</button><h2 id="more-h">${esc(t.more)}</h2><button type="button" class="icon-btn more-x" aria-label="${esc(t.close)}" title="${esc(t.close)}">${icon.close}</button></div>
+  <ul class="set-group more-list">${TABS.map(moreItem).join('')}</ul>
+ </div>
+</dialog>
 <div class="install-banner glass" role="region" aria-label="${esc(t.install)}" hidden>
   <img src="/icons/icon-192.png" alt="" width="44" height="44">
   <p><strong>${esc(t.install)}</strong><span>${esc(t.installLead)}</span></p>

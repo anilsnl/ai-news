@@ -803,14 +803,15 @@ const toast = (() => {
   };
 })();
 
-// Settings sheet (gear in the header): language, text size and pinch zoom. Saved only in this browser.
+// Settings sheet (gear in the header), laid out like iOS Settings: a main list of grouped rows, and sub-pages
+// (language, text size, tab order) that slide in with a back button. Saved only in this browser.
 // public/prefs.js applies the saved values before the page is drawn; this keeps them in step when changed.
 (() => {
   const d = document.documentElement;
   const btn = document.querySelector('.set-btn');
   const sheet = document.getElementById('settings-sheet');
   const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
-  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private mode */ } };
+  const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { /* private mode */ } };
   const meta = document.querySelector('meta[name="viewport"]');
   const BASE = 'width=device-width, initial-scale=1, viewport-fit=cover';
   const zoomOff = () => d.getAttribute('data-zoom') === 'off';
@@ -824,29 +825,143 @@ const toast = (() => {
   const radios = [...sheet.querySelectorAll('input[name="ts"]')];
   const sw = sheet.querySelector('#set-zoom-in');
   const zoomRow = sheet.querySelector('.set-zoom');
+  const tsV = sheet.querySelector('.set-ts-v');
+  let tsNames = {};
+  try { tsNames = JSON.parse(tsV.dataset.names); } catch (_) { /* labels stay */ }
   const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   if (zoomRow && touch) zoomRow.hidden = false;
   const sync = () => {
     const ts = d.getAttribute('data-ts') || 'm';
     radios.forEach((r) => { r.checked = r.value === ts; });
+    if (tsV && tsNames[ts]) tsV.textContent = tsNames[ts];
     if (sw) sw.checked = !zoomOff();
   };
   radios.forEach((r) => r.addEventListener('change', () => {
     if (!r.checked) return;
     if (r.value === 'm') d.removeAttribute('data-ts'); else d.setAttribute('data-ts', r.value);
     put('pref-ts', r.value);
+    sync();
   }));
   sw && sw.addEventListener('change', () => { setZoom(sw.checked); put('pref-zoom', sw.checked ? 'on' : 'off'); });
-  const open = () => { sync(); if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', ''); };
+
+  // Panes
+  const head = sheet.querySelector('#set-h');
+  const back = sheet.querySelector('.set-back');
+  const panes = [...sheet.querySelectorAll('.set-pane')];
+  let from = null;
+  const show = (name, focusEl) => {
+    panes.forEach((p) => { p.hidden = p.dataset.pane !== name; });
+    const opener = sheet.querySelector(`.set-nav[data-go="${name}"]`);
+    head.textContent = name === 'main' ? head.dataset.main : (opener ? opener.dataset.title : head.dataset.main);
+    back.hidden = name === 'main';
+    sheet.dataset.pane = name;
+    const card = sheet.querySelector('.set-card');
+    if (card) card.scrollTop = 0;
+    if (name === 'tabs') tabs.render();
+    (focusEl || head).focus({ preventScroll: true });
+  };
+  sheet.querySelectorAll('.set-nav[data-go]').forEach((b) => b.addEventListener('click', () => { from = b; show(b.dataset.go); }));
+  back.addEventListener('click', () => { show('main', from); from = null; });
+
+  const open = (pane) => {
+    sync();
+    if (!sheet.open) { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', ''); }
+    from = pane ? sheet.querySelector(`.set-nav[data-go="${pane}"]`) : null;
+    show(pane || 'main', pane ? null : sheet.querySelector('.set-x'));
+  };
   const close = () => { if (sheet.close) sheet.close(); else sheet.removeAttribute('open'); };
-  btn.addEventListener('click', open);
+  btn.addEventListener('click', () => open());
+  document.addEventListener('open-settings', (e) => open(e.detail));
   sheet.querySelector('.set-x').addEventListener('click', close);
   // A tap on the dimmed area outside the card closes it.
   sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
   window.addEventListener('storage', (e) => {
     if (e.key === 'pref-ts') { const v = e.newValue; if (v === 's' || v === 'l' || v === 'xl') d.setAttribute('data-ts', v); else d.removeAttribute('data-ts'); }
     if (e.key === 'pref-zoom' && (e.newValue === 'on' || e.newValue === 'off')) setZoom(e.newValue === 'on');
+    if (e.key === 'tabs-v1' && window.aiTabs) { let o = null; try { o = JSON.parse(e.newValue || 'null'); } catch (_) { /* default */ } window.aiTabs.apply(o); document.dispatchEvent(new Event('tabs-changed')); }
   });
+
+  // Tab order editor: two lists ("in the tab bar", "under More"); arrows move a tab one place.
+  const ed = sheet.querySelector('.tabs-ed');
+  const tabs = {
+    render() {
+      if (!ed || !window.aiTabs) return;
+      const bar = ed.querySelector('.tabs-bar');
+      const more = ed.querySelector('.tabs-more');
+      const rows = {};
+      ed.querySelectorAll('li[data-k]').forEach((li) => { rows[li.dataset.k] = li; });
+      const o = window.aiTabs.order;
+      o.forEach((k, i) => {
+        const li = rows[k];
+        if (!li) return;
+        (i < 4 ? bar : more).append(li);
+        li.querySelector('.tab-up').disabled = i === 0;
+        li.querySelector('.tab-down').disabled = i === o.length - 1;
+      });
+    },
+  };
+  if (ed && window.aiTabs) {
+    const live = ed.querySelector('.tabs-live');
+    const save = (o) => {
+      const same = o.join() === window.aiTabs.TABS.join();
+      put('tabs-v1', same ? null : JSON.stringify(o));
+      window.aiTabs.apply(o);
+      tabs.render();
+      document.dispatchEvent(new Event('tabs-changed'));
+    };
+    ed.addEventListener('click', (e) => {
+      const b = e.target.closest('.tab-up, .tab-down');
+      if (!b || b.disabled) return;
+      const li = b.closest('li[data-k]');
+      const o = window.aiTabs.order.slice();
+      const i = o.indexOf(li.dataset.k);
+      const j = b.classList.contains('tab-up') ? i - 1 : i + 1;
+      if (j < 0 || j >= o.length) return;
+      [o[i], o[j]] = [o[j], o[i]];
+      save(o);
+      // Keep focus on the arrow the reader is using; at the end of the list use the other one.
+      const again = li.querySelector(b.classList.contains('tab-up') ? '.tab-up' : '.tab-down');
+      (again.disabled ? li.querySelector(b.classList.contains('tab-up') ? '.tab-down' : '.tab-up') : again).focus({ preventScroll: true });
+      if (live) live.textContent = ed.dataset.moved.replace('{x}', li.querySelector('.set-t').textContent).replace('{n}', String(j + 1));
+    });
+    const reset = ed.querySelector('.set-reset');
+    reset && reset.addEventListener('click', () => { save(window.aiTabs.TABS.slice()); });
+  }
+})();
+
+// "More": on a phone a sheet with the sections that are not in the bottom bar; on a wider screen a menu under
+// the header's "More" button. Both offer "Edit tabs". The More button is highlighted when the page you are on
+// is one of the sections inside it.
+(() => {
+  const sheet = document.getElementById('more-sheet');
+  const tabMore = document.querySelector('.tab-more');
+  const navMore = document.querySelector('.nav-more');
+  const menu = document.getElementById('more-menu');
+  const editTabs = () => document.dispatchEvent(new CustomEvent('open-settings', { detail: 'tabs' }));
+  const mark = () => {
+    const hidden = (sel) => { const el = document.querySelector(sel); return !!el && getComputedStyle(el).display === 'none'; };
+    if (tabMore) tabMore.classList.toggle('on', hidden('.tabbar a.on'));
+    if (navMore) navMore.classList.toggle('on', hidden('.nav > a.on'));
+  };
+  mark();
+  document.addEventListener('tabs-changed', mark);
+  if (window.matchMedia) ['(max-width:760px)', '(min-width:1100px)'].forEach((q) => { const m = window.matchMedia(q); (m.addEventListener ? m.addEventListener('change', mark) : m.addListener(mark)); });
+  if (sheet && tabMore) {
+    const close = () => { if (sheet.close) sheet.close(); else sheet.removeAttribute('open'); };
+    tabMore.addEventListener('click', () => { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', ''); });
+    sheet.querySelector('.more-x').addEventListener('click', close);
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) close(); });
+    sheet.querySelector('.more-edit-btn').addEventListener('click', () => { close(); editTabs(); });
+  }
+  if (navMore && menu) {
+    const wrap = navMore.parentElement;
+    const set = (open) => { menu.hidden = !open; navMore.setAttribute('aria-expanded', String(open)); };
+    navMore.addEventListener('click', () => set(menu.hidden));
+    document.addEventListener('click', (e) => { if (!menu.hidden && !wrap.contains(e.target)) set(false); });
+    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { set(false); navMore.focus(); } });
+    wrap.addEventListener('focusout', (e) => { if (!menu.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget)) set(false); });
+    menu.querySelector('.more-edit').addEventListener('click', () => { set(false); editTabs(); });
+  }
 })();
 
 // Favorites: kept only in this browser (localStorage), never sent anywhere. Star buttons on story pages and
@@ -1031,6 +1146,8 @@ const toast = (() => {
   const put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { /* private mode */ } };
   const say = (key) => { if (!msg) return; const t = msg.dataset[key]; msg.textContent = t || ''; msg.hidden = !t; };
   row.hidden = false;
+  const hint = document.querySelector('.set-push-hint');
+  if (hint) hint.hidden = false;
   const on = get('push-on') === '1' && Notification.permission === 'granted';
   sw.checked = on;
   if (!app) { sw.disabled = true; say('install'); }

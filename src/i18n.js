@@ -12,6 +12,9 @@ export const LANG_META = {
 export const tagName = (g, lang) => (g && (g[`name_${lang}`] || g.name_en)) || '';
 
 // Section slugs per language. Keys are stable; values are the URL segment.
+// Slugs that were renamed: still answer with a 301 to the current page.
+export const OLD_SLUGS = { 'model-takvimi': 'timeline', 'model-timeline': 'timeline', 'modell-zeitleiste': 'timeline' };
+
 export const SLUGS = {
   about: { tr: 'hakkinda', en: 'about', de: 'ueber' },
   ratings: { tr: 'siralama', en: 'ratings', de: 'rangliste' },
@@ -21,7 +24,7 @@ export const SLUGS = {
   orgs: { tr: 'firmalar', en: 'companies', de: 'firmen' },
   favs: { tr: 'favoriler', en: 'favorites', de: 'favoriten' },
   glossary: { tr: 'terimler', en: 'glossary', de: 'glossar' },
-  timeline: { tr: 'model-takvimi', en: 'model-timeline', de: 'modell-zeitleiste' },
+  timeline: { tr: 'model-cikislari', en: 'model-releases', de: 'modellstarts' },
   privacy: { tr: 'gizlilik', en: 'privacy', de: 'datenschutz' },
 };
 export const slugKey = (lang, seg) => Object.keys(SLUGS).find((k) => SLUGS[k][lang] === seg) || null;
@@ -77,7 +80,8 @@ export const T = {
     rss: 'RSS',
     weekly: 'Haftanın özeti',
     glossary: 'Terimler',
-    timeline: 'Model takvimi',
+    releases: 'Model çıkışları', releasesShort: 'Modeller', weeklyShort: 'Haftalık',
+    more: 'Daha fazla', editTabs: 'Sekmeleri düzenle', tabsInBar: 'Alt çubukta', tabsInMore: '“Daha fazla” içinde', tabsHint: 'Telefonda ilk dört sekme alt çubukta durur, geniş ekranda üst menüde ilk dördü ya da altısı görünür. Kalanlar “Daha fazla” içindedir. Sırayı oklarla değiştir.', tabsReset: 'Varsayılan sıraya dön', moveUp: '{x}: yukarı taşı', moveDown: '{x}: aşağı taşı', tabsMoved: '{x} artık {n}. sırada', setGroupView: 'Görünüm', setGroupPrivacy: 'Bildirimler ve gizlilik', setGroupInfo: 'Bilgi', done: 'Bitti', edit: 'Düzenle',
     orgs: 'Firmalar',
     orgsTitle: 'Firmalar ve laboratuvarlar',
     orgsIntro: 'Bir firmaya ya da laboratuvara dokun, onunla ilgili haberleri gör.',
@@ -184,7 +188,8 @@ export const T = {
     rss: 'RSS',
     weekly: 'Week in review',
     glossary: 'Glossary',
-    timeline: 'Model timeline',
+    releases: 'Model releases', releasesShort: 'Models', weeklyShort: 'Weekly',
+    more: 'More', editTabs: 'Edit tabs', tabsInBar: 'In the tab bar', tabsInMore: 'Under “More”', tabsHint: 'On a phone the first four tabs sit in the bottom bar; on a wide screen the top menu shows the first four or six. The rest are under “More”. Use the arrows to change the order.', tabsReset: 'Reset to default order', moveUp: '{x}: move up', moveDown: '{x}: move down', tabsMoved: '{x} is now number {n}', setGroupView: 'Display', setGroupPrivacy: 'Notifications and privacy', setGroupInfo: 'Info', done: 'Done', edit: 'Edit',
     orgs: 'Companies',
     orgsTitle: 'Companies and labs',
     orgsIntro: 'Tap a company or lab to see the news about it.',
@@ -291,7 +296,8 @@ export const T = {
     rss: 'RSS',
     weekly: 'Wochenrückblick',
     glossary: 'Glossar',
-    timeline: 'Modell-Zeitleiste',
+    releases: 'Modellstarts', releasesShort: 'Modelle', weeklyShort: 'Woche',
+    more: 'Mehr', editTabs: 'Tabs bearbeiten', tabsInBar: 'In der Leiste', tabsInMore: 'Unter „Mehr“', tabsHint: 'Auf dem Telefon stehen die ersten vier Tabs in der unteren Leiste, auf großen Bildschirmen zeigt das obere Menü die ersten vier oder sechs. Der Rest liegt unter „Mehr“. Mit den Pfeilen änderst du die Reihenfolge.', tabsReset: 'Standardreihenfolge', moveUp: '{x}: nach oben', moveDown: '{x}: nach unten', tabsMoved: '{x} ist jetzt an Stelle {n}', setGroupView: 'Darstellung', setGroupPrivacy: 'Mitteilungen und Datenschutz', setGroupInfo: 'Info', done: 'Fertig', edit: 'Bearbeiten',
     orgs: 'Firmen',
     orgsTitle: 'Firmen und Labore',
     orgsIntro: 'Tippe auf eine Firma oder ein Labor, um die Nachrichten dazu zu sehen.',

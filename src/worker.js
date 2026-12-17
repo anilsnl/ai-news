@@ -1,4 +1,4 @@
-import { LANGS, LANG_META, T, ABOUT, PRIVACY, SLUGS, slugKey, tagName } from './i18n.js';
+import { LANGS, LANG_META, T, ABOUT, PRIVACY, SLUGS, OLD_SLUGS, slugKey, tagName } from './i18n.js';
 import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR } from './render.js';
 import { ratingsPage, BOARD_NAMES } from './ratings.js';
 import { BOARDS } from './feeds.js';
@@ -16,7 +16,7 @@ const PAGE_SIZE = 12;
 const LANG_RE = LANGS.join('|');
 const DEV_TAG = 'developer'; // the "For developers" section lists articles with this tag
 const SECURITY_HEADERS = {
-  'content-security-policy': "default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self' 'sha256-ksm9Ts0g1pJZcm9CzaNUhbSU7lOL3S4K1fWuXS7lzyM='; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'content-security-policy': "default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self' 'sha256-ksm9Ts0g1pJZcm9CzaNUhbSU7lOL3S4K1fWuXS7lzyM=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
@@ -550,7 +550,7 @@ async function route(request, env, ctx) {
     if (key === 'glossary') return simplePage(env, lang, 'glossary', await glossaryPage(env, lang), TTL.ratings);
     if (key === 'timeline') return simplePage(env, lang, 'timeline', await timelinePage(env, lang, BOARD_NAMES, BOARDS), TTL.ratings);
     // Another language's slug (e.g. /en/hakkinda): send to this language's page, keeping the query.
-    const other = Object.keys(SLUGS).find((k) => Object.values(SLUGS[k]).includes(seg));
+    const other = Object.keys(SLUGS).find((k) => Object.values(SLUGS[k]).includes(seg)) || OLD_SLUGS[seg];
     if (other) return Response.redirect(`${url.origin}${sectionPath(other, lang)}${url.search}`, 301);
   }
   const first = p.split('/')[1];

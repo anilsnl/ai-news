@@ -5,13 +5,13 @@ import { SLUGS, LANG_META } from './i18n.js';
 import { esc, fmtDate } from './render.js';
 
 const L = {
-  tr: { title: 'Model takvimi', intro: 'Hangi yapay zeka modeli ne zaman çıktı? Tarihler, modeli geliştiren kuruluşun kendi duyurusundan alınır. Takvim, sitede haberi yapılan model çıkışlarıyla birlikte büyür.',
+  tr: { title: 'Model çıkışları', intro: 'Hangi yapay zeka modeli ne zaman çıktı? Tarihler, modeli geliştiren kuruluşun kendi duyurusundan alınır. Liste, sitede haberi yapılan her model çıkışıyla birlikte büyür.',
     article: 'Haberimiz', source: 'Resmi duyuru', rank: 'Sıralamada', open: 'Açık ağırlık', empty: 'Henüz kayıt yok.',
     kinds: { text: 'Dil', image: 'Görsel', video: 'Video', audio: 'Ses', science: 'Bilim ve sağlık', special: 'Özel amaçlı' }, all: 'Tümü' },
-  en: { title: 'Model timeline', intro: 'Which AI model came out when? Dates come from the maker\'s own announcement. The timeline grows with every model launch we report.',
+  en: { title: 'Model releases', intro: 'Which AI model came out when? Dates come from the maker\'s own announcement. The list grows with every model launch we report.',
     article: 'Our story', source: 'Official announcement', rank: 'In the ratings', open: 'Open weights', empty: 'No entries yet.',
     kinds: { text: 'Language', image: 'Image', video: 'Video', audio: 'Audio', science: 'Science and health', special: 'Special purpose' }, all: 'All' },
-  de: { title: 'Modell-Zeitleiste', intro: 'Welches KI-Modell erschien wann? Die Daten stammen aus der Ankündigung des Herstellers. Die Zeitleiste wächst mit jedem Modellstart, über den wir berichten.',
+  de: { title: 'Modellstarts', intro: 'Welches KI-Modell erschien wann? Die Daten stammen aus der Ankündigung des Herstellers. Die Liste wächst mit jedem Modellstart, über den wir berichten.',
     article: 'Unsere Meldung', source: 'Offizielle Ankündigung', rank: 'In den Ranglisten', open: 'Offene Gewichte', empty: 'Noch keine Einträge.',
     kinds: { text: 'Sprache', image: 'Bild', video: 'Video', audio: 'Audio', science: 'Wissenschaft und Gesundheit', special: 'Spezialmodell' }, all: 'Alle' },
 };
