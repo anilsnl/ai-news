@@ -98,6 +98,8 @@ How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (r
 
 `wrangler deploy` from a machine with a Cloudflare login works as usual (`npx wrangler d1 migrations apply ai-news --remote`, then `npx wrangler deploy`).
 
+Secrets (`FCM_SA`) are set by the owner, never committed. An API script upload must send `keep_bindings: ['secret_text']` in its metadata, or the secret is dropped.
+
 From a Claude session without wrangler auth (how it has been done so far), through the Cloudflare API:
 1. `wrangler deploy --dry-run --outdir dist --minify` to bundle; drop the `//# sourceMappingURL` line.
 2. Apply new migrations with `POST /accounts/{acct}/d1/database/{db}/query` `{sql}`.
