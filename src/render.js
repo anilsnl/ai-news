@@ -357,8 +357,8 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
 <script src="/prefs.js?v=1"></script>
-<link rel="stylesheet" href="/styles.css?v=26">
-<script src="/app.js?v=25" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=27">
+<script src="/app.js?v=26" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -394,6 +394,11 @@ ${body}
     <span class="foot-links"><a href="/${lang}/${SLUGS.weekly[lang]}">${esc(t.weekly)}</a> · <a href="/${lang}/${SLUGS.timeline[lang]}">${esc(t.timeline)}</a> · <a href="/${lang}/${SLUGS.glossary[lang]}">${esc(t.glossary)}</a> · <a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.privacy)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
   </div>
 </footer>
+<div class="push-ask glass" role="dialog" aria-labelledby="push-ask-h" aria-describedby="push-ask-p" hidden>
+  <h2 id="push-ask-h">${esc(t.pushAskTitle)}</h2>
+  <p id="push-ask-p">${esc(t.pushAskText)} <span class="push-ask-note">${esc(t.pushAskNote)}</span></p>
+  <div class="consent-btns"><button type="button" class="btn push-ask-no">${esc(t.pushAskNo)}</button><button type="button" class="btn push-ask-yes">${esc(t.pushAskYes)}</button></div>
+</div>
 <div class="consent glass" role="region" aria-label="${esc(t.consentLabel)}" hidden>
   <p>${esc(t.consentText)} <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.consentMore)}</a></p>
   <div class="consent-btns"><button type="button" class="btn consent-no">${esc(t.consentNo)}</button><button type="button" class="btn consent-yes">${esc(t.consentYes)}</button></div>

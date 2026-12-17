@@ -133,4 +133,5 @@ Site live at ai.senel.tr on Workers + D1 free tier, TR/EN, 6 seed articles, cron
 - Google Analytics G-RJM7HB46X4: cookie banner (Accept / Decline, equal), nothing loads before Accept, Settings toggle, privacy page `/tr/gizlilik`. Cookieless counter unchanged.
 - Web push via FCM prepared (docs/PUSH.md): settings toggle in the installed app, tokens + language in D1 (migration 0011), sw.js shows notifications. Sending waits for the `FCM_SA` secret, which Anıl adds himself. Rules: featured stories, max 2 a day, plus the weekly digest.
 - Epoch AI turned off in the cron: epoch.ai answers range requests with HTTP 200 (whole file).
-- Assets: styles.css v26, app.js v25, push.js v1, sw v30.
+- Assets: styles.css v27, app.js v26, push.js v1, sw v31.
+- 2026-12-17 23:20 (thread): Analytics by country: cookie banner only in consent countries (EU/EEA, UK, CH, TR per KVKK cookie guide), on by default elsewhere via /api/geo; privacy page updated. One-time notification question in the installed app after the banner. styles v27, app v26, sw v31.

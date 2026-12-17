@@ -25,6 +25,10 @@ const SECURITY_HEADERS = {
 // Caching: `edge` is how long this data centre's cache (caches.default, honours s-maxage) keeps a page,
 // so most views never reach D1. `browser` stays short so readers see new stories soon after a routine insert.
 // See CLAUDE.md "Caching and limits".
+// Countries where analytics cookies need consent first: EU and EEA, UK, Switzerland, Turkey (KVKK).
+// Unknown or anonymised locations (XX, T1 = Tor) are treated the same way.
+const CONSENT_CC = new Set(['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH','TR','XX','T1']);
+const consentNeeded = (cc) => CONSENT_CC.has(cc);
 const TTL = { list: 300, article: 1800, search: 60, searchEmpty: 3600, about: 86400, ratings: 1800, notFound: 60, weekly: 1800 };
 const cc = (edge, browser = Math.min(edge, 60)) => `public, max-age=${browser}, s-maxage=${edge}`;
 const html = (body, status = 200, edge = TTL.list) => new Response(body, {
@@ -558,6 +562,12 @@ export default {
     // Visitor beacon from public/app.js (see src/stats.js). Never cached, never blocks the page.
     if (request.method === 'POST' && new URL(request.url).pathname === '/api/hit') {
       try { return await statHit(request, env); } catch (e) { console.error(e); return new Response(null, { status: 204 }); }
+    }
+    // Whether this visitor's country needs a cookie banner before Google Analytics (app.js asks once per
+    // visit; pages are cached for everyone, so the country cannot be written into the HTML).
+    if (new URL(request.url).pathname === '/api/geo') {
+      const cc = String(request.cf?.country || 'XX').toUpperCase();
+      return new Response(JSON.stringify({ consent: consentNeeded(cc) }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     if (new URL(request.url).pathname === '/api/push') {
       try { return await pushApi(request, env); } catch (e) { console.error(e); return new Response('{"error":"server"}', { status: 500, headers: { 'content-type': 'application/json' } }); }

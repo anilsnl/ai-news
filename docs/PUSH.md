@@ -15,3 +15,7 @@
 3. The next cron run (within 15 minutes) moves waiting subscriptions onto their topics. Check `SELECT * FROM push_log` in D1 after the next featured story or weekly digest.
 
 The routine needs to do nothing extra: marking a story featured is enough, and the weekly digest is sent after it is published.
+
+## Asking the reader
+- Settings has the switch (installed app only).
+- The installed app also asks once, after the cookie banner is answered or not needed: "Evet, bildir" calls `Notification.requestPermission()` inside the tap (iOS needs a tap); "Şimdi değil" never asks again (`push-asked`=1).

@@ -955,12 +955,13 @@ const toast = (() => {
 
 // Google Analytics, only after the reader accepts in the cookie banner (or turns it on in Settings).
 // Until then gtag.js is never requested and no cookie is written. Ads storage stays denied always.
-// The cookieless counter above keeps running either way. Choice: localStorage 'consent-ga' = 'yes' | 'no'.
+// Only in countries that need consent (src/worker.js CONSENT_CC via /api/geo); elsewhere it is on by default.
+// The cookieless counter above keeps running either way. Choice: localStorage 'consent-ga' = 'yes' | 'no' | 'auto'.
 (() => {
   const GA_ID = 'G-RJM7HB46X4';
   const KEY = 'consent-ga';
   const get = () => { try { return localStorage.getItem(KEY); } catch (_) { return null; } };
-  const put = (v) => { try { localStorage.setItem(KEY, v); } catch (_) { /* private mode */ } };
+  const put = (v) => { try { if (v == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (_) { /* private mode */ } };
   let loaded = false;
   const load = () => {
     if (loaded) return; loaded = true;
@@ -981,20 +982,33 @@ const toast = (() => {
   };
   const banner = document.querySelector('.consent');
   const sw = document.getElementById('set-ga-in');
+  // Other parts (the notification question) wait until the cookie banner is answered or not needed.
+  const done = () => { window.__consentDone = true; document.dispatchEvent(new Event('consent-done')); };
   const set = (v) => {
     put(v);
     if (banner) banner.hidden = true;
-    if (sw) sw.checked = v === 'yes';
-    if (v === 'yes') load();
+    if (sw) sw.checked = v === 'yes' || v === 'auto';
+    if (v === 'yes' || v === 'auto') load();
     else { if (window.gtag) window.gtag('consent', 'update', { analytics_storage: 'denied' }); window[`ga-disable-${GA_ID}`] = true; dropCookies(); }
+    done();
   };
   const c = get();
-  if (sw) { sw.checked = c === 'yes'; sw.addEventListener('change', () => set(sw.checked ? 'yes' : 'no')); }
-  if (c === 'yes') load();
-  else if (c !== 'no' && banner) {
+  if (sw) { sw.checked = c === 'yes' || c === 'auto'; sw.addEventListener('change', () => set(sw.checked ? 'yes' : 'no')); }
+  const ask = () => {
+    if (!banner) { done(); return; }
     banner.hidden = false;
     banner.querySelector('.consent-yes').addEventListener('click', () => set('yes'));
     banner.querySelector('.consent-no').addEventListener('click', () => set('no'));
+  };
+  if (c === 'yes') { load(); done(); }
+  else if (c === 'no') done();
+  else {
+    // No choice yet (or on by default before): ask the server whether this country needs consent first.
+    // 'auto' = on by default where no banner is needed; the reader can still turn it off in Settings.
+    fetch('/api/geo', { cache: 'no-store' }).then((r) => r.json()).then((g) => {
+      if (g && g.consent === false) { put('auto'); if (sw) sw.checked = true; load(); done(); }
+      else { if (c === 'auto') put(null); ask(); }
+    }).catch(() => { if (c === 'auto') { load(); done(); } else ask(); });
   }
 })();
 
@@ -1050,6 +1064,22 @@ const toast = (() => {
     say('off'); sw.disabled = false;
   };
   sw.addEventListener('change', () => { (sw.checked ? enable : disable)(); });
+  // One-time question when the installed app is first opened (after the cookie banner, never on top of it).
+  // "Yes" is a tap, so iOS lets the page ask for permission; "Not now" never asks again.
+  const pop = document.querySelector('.push-ask');
+  if (pop && app && Notification.permission === 'default' && !get('push-asked')) {
+    const show = () => {
+      if (!pop.hidden || get('push-asked')) return;
+      pop.hidden = false;
+      pop.querySelector('.push-ask-no').focus({ preventScroll: true });
+    };
+    const close = () => { pop.hidden = true; put('push-asked', '1'); };
+    pop.querySelector('.push-ask-yes').addEventListener('click', () => { close(); sw.checked = true; enable(); });
+    pop.querySelector('.push-ask-no').addEventListener('click', close);
+    pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    const later = () => setTimeout(show, 1200);
+    if (window.__consentDone) later(); else document.addEventListener('consent-done', later, { once: true });
+  }
   // Language changed since subscribing: move the subscription to this language.
   const tok = get('push-token');
   if (on && tok && get('push-lang') !== lang) post({ token: tok, lang }).then(() => put('push-lang', lang)).catch(() => {});
