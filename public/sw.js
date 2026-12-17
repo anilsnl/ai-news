@@ -1,5 +1,5 @@
 // AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
-const VERSION = 'v26';
+const VERSION = 'v27';
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;

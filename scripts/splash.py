@@ -1,4 +1,4 @@
-# Renders the iOS launch images (apple-touch-startup-image) into public/splash/v2/.
+# Renders the iOS launch images (apple-touch-startup-image) into public/splash/v3/.
 # Usage: python3 scripts/splash.py  (needs Pillow and the Inter font).
 # The size list is read from src/splash.js (SPLASH), which render.js also uses for the <link> tags.
 # The design: the app icon, large, over a soft blue glow, with the "AI Haber" wordmark under it,
@@ -7,7 +7,7 @@ import math, re, pathlib
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / 'public' / 'splash' / 'v2'
+OUT = ROOT / 'public' / 'splash' / 'v3'
 FONT = '/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf'
 BG = (10, 12, 17)
 
@@ -102,8 +102,8 @@ def splash(W, H, ico_cache):
     bg.alpha_composite(ico, (x, top))
     d = ImageDraw.Draw(bg)
     d.text(((W - tw) / 2 - tb[0], top + size + gap - tb[1]), text, font=font, fill=(236, 240, 250, 255))
-    # 256-colour palette with dithering keeps the files small without visible banding.
-    return bg.convert('RGB').quantize(colors=256, method=Image.MEDIANCUT, dither=Image.FLOYDSTEINBERG)
+    # Plain RGB JPEG, the format most launch-image generators ship (no palette, no alpha).
+    return bg.convert('RGB')
 
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -112,5 +112,5 @@ for w, h, dpr in SPLASH:
     for landscape in (False, True):
         W, H = ((h, w) if landscape else (w, h))
         W, H = W * dpr, H * dpr
-        splash(W, H, cache).save(OUT / f'{W}x{H}.png', optimize=True)
+        splash(W, H, cache).save(OUT / f'{W}x{H}.jpg', quality=82, optimize=True)
 print('done', len(SPLASH) * 2)
