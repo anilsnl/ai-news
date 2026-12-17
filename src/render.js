@@ -295,8 +295,8 @@ ${SPLASH_LINKS}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
-<link rel="stylesheet" href="/styles.css?v=13">
-<script src="/app.js?v=13" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=16">
+<script src="/app.js?v=16" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -395,6 +395,18 @@ export function card(a, lang, featured = false, h = 'h2') {
 const chev = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
 
 // Featured stories carousel. Works without JavaScript (swipe / scroll-snap); app.js adds arrows, dots and autoplay.
+// Company or lab badge: an official image only if tags.logo names one, otherwise our own lettering
+// (tags.mark) in a circle coloured by tags.hue. Never a copy of a brand's logo. Drawn as SVG with
+// presentation attributes because the CSP has no 'unsafe-inline' for style attributes.
+export function orgBadge(g, size = 44) {
+  const sz = [22, 44, 56].includes(size) ? size : 44;
+  if (g.logo && /^\/logos\/[a-z0-9-]+\.(svg|png|webp)$/.test(g.logo)) return `<span class="org-badge has-logo s${sz}"><img src="${esc(g.logo)}" alt="" width="${sz}" height="${sz}" loading="lazy"></span>`;
+  const mark = String(g.mark || (g.name_en || g.slug || '?').slice(0, 2)).slice(0, 4);
+  const h = Number.isFinite(+g.hue) ? Math.round(+g.hue) % 360 : 260;
+  const fs = [40, 40, 32, 25, 20][mark.length] || 20;
+  return `<svg class="org-badge s${sz}" viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="hsl(${h} 58% 40%)"/><circle cx="50" cy="38" r="34" fill="hsl(${h} 75% 62%)" opacity=".45"/><circle cx="50" cy="50" r="49" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><text x="50" y="50" dy=".35em" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" letter-spacing="-1">${esc(mark)}</text></svg>`;
+}
+
 export function slider(rows, lang) {
   const t = T[lang];
   const n = rows.length;
@@ -415,7 +427,7 @@ export function slider(rows, lang) {
   const ctl = n > 1 ? `<div class="slider-ctl" hidden>
     <button type="button" class="sl-btn sl-pause" aria-pressed="false" data-pause="${esc(t.pause)}" data-play="${esc(t.play)}" aria-label="${esc(t.pause)}"><svg class="i-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><svg class="i-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button>
     <button type="button" class="sl-btn sl-prev" aria-label="${esc(t.prev)}">${chev('M15 5l-7 7 7 7')}</button>
-    <div class="dots">${dots}</div>
+    <div class="dots${n > 6 ? ' many' : ''}">${dots}</div>
     <button type="button" class="sl-btn sl-next" aria-label="${esc(t.next)}">${chev('M9 5l7 7-7 7')}</button>
   </div>` : '';
   return `<section class="slider" aria-roledescription="carousel" aria-label="${esc(t.featured)}">

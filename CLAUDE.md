@@ -37,12 +37,12 @@ One Cloudflare Worker (`src/worker.js`) renders every page on the server, plus s
 
 ### Schema (D1)
 
-`stories` · `articles` (slug, story_id, kind, is_development, primary_url UNIQUE, published_at, featured_until, featured_rank) · `article_i18n` (article_id, lang, title, summary, body; PK article_id+lang) · `tags` (slug, name_tr, name_en, name_de) · `article_tags` · `sources` (url, title, publisher, kind, lang) · `media` + `article_images` (figures with alt/caption per language, credit, licence) · `ratings` · `feed_items` + `feed_state` (breaking-news inbox) · `search_fts` (FTS5, filled by triggers on `article_i18n`) · `weekly_digests` + `weekly_digest_i18n` + `weekly_digest_items` + `weekly_digest_item_i18n` (weekly digest, see docs/WEEKLY.md).
+`stories` · `articles` (slug, story_id, kind, is_development, primary_url UNIQUE, published_at, featured_until, featured_rank) · `article_i18n` (article_id, lang, title, summary, body; PK article_id+lang) · `tags` (slug, name_tr, name_en, name_de, hue, kind 'topic'|'org', mark, logo, match; org tags = companies and labs, see EDITORIAL.md "Company and lab tags") · `article_tags` · `sources` (url, title, publisher, kind, lang) · `media` + `article_images` (figures with alt/caption per language, credit, licence) · `ratings` · `feed_items` + `feed_state` (breaking-news inbox) · `search_fts` (FTS5, filled by triggers on `article_i18n`) · `weekly_digests` + `weekly_digest_i18n` + `weekly_digest_items` + `weekly_digest_item_i18n` (weekly digest, see docs/WEEKLY.md).
 
 ### Routes
 
 - `/` -> 302 to `/tr/`, `/en/` or `/de/` by Accept-Language.
-- `/{lang}/` home (featured slider + latest), `/{lang}/tag/{slug}`, `/{lang}/a/{slug}` article.
+- `/{lang}/` home (featured slider, up to 10, + latest), `/{lang}/tag/{slug}` (topic or company), `/{lang}/a/{slug}` article, `/{lang}/firmalar|companies|firmen` companies and labs page (last chip of the tag bar).
 - Localized slugs (`SLUGS` in i18n.js): about `hakkinda|about|ueber`, ratings `siralama|ratings|rangliste`, developers `yazilimcilar|developers|entwickler` (tag `developer`), search `ara|search|suche`. Another language's slug 301s to this language's.
 - Weekly digest: `/{lang}/haftanin-ozeti|week-in-review|wochenrueckblick/` archive (12 per page) and `/{lang}/.../YYYY-wNN` digest (`src/weekly.js`). Latest digest: a slim notice above the home tag bar for 7 days after publishing, rendered `hidden` and shown by app.js unless the reader closed that week's notice (localStorage `wk-note-closed` = digest id; CSP allows no inline script); always the first chip of the tag bar; footer link.
 - `/{lang}/rss.xml`, `/sitemap.xml` (index) + `/sitemap-{lang}.xml` and `/sitemap-{lang}-N.xml` (2000 URLs each), `/robots.txt`, `/manifest.webmanifest`, `/offline`.

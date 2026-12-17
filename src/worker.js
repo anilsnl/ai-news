@@ -1,5 +1,5 @@
 import { LANGS, LANG_META, T, ABOUT, SLUGS, slugKey, tagName } from './i18n.js';
-import { layout, card, slider, md, speakable, esc, plain, fmtDate, ttsButton, shareBlock, searchForm, orgText } from './render.js';
+import { layout, card, slider, md, speakable, esc, plain, fmtDate, ttsButton, shareBlock, searchForm, orgText, orgBadge } from './render.js';
 import { ratingsPage } from './ratings.js';
 import { coverSvg } from './cover.js';
 import { search, highlight } from './search.js';
@@ -32,7 +32,7 @@ const sectionPath = (key, l) => `/${l}/${SLUGS[key][l]}`;
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
 const ARTICLE_COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.updated_at, a.primary_url, i.title, i.summary`;
-const TAG_COLS = `t.slug, t.name_tr, t.name_en, t.name_de, t.hue`;
+const TAG_COLS = `t.slug, t.name_tr, t.name_en, t.name_de, t.hue, t.kind, t.mark, t.logo`;
 
 async function attachTags(env, rows) {
   if (!rows.length) return rows;
@@ -42,7 +42,8 @@ async function attachTags(env, rows) {
   ).bind(JSON.stringify(rows.map((r) => r.id))).all();
   const by = new Map();
   for (const r of results) (by.get(r.article_id) || by.set(r.article_id, []).get(r.article_id)).push(r);
-  for (const r of rows) r.tags = by.get(r.id) || [];
+  // Topic tags and company/lab tags (kind = 'org', migrations/0008_org_tags.sql) are kept apart.
+  for (const r of rows) { const all = by.get(r.id) || []; r.tags = all.filter((g) => g.kind !== 'org'); r.orgs = all.filter((g) => g.kind === 'org'); }
   return rows;
 }
 
@@ -53,7 +54,9 @@ const NOW_SQL = `strftime('%Y-%m-%dT%H:%M:%SZ','now')`;
 const FEATURED_WINDOW_SQL = `strftime('%Y-%m-%dT%H:%M:%SZ','now','-72 hours')`;
 const IS_FEATURED = `(a.featured_until IS NOT NULL AND a.featured_until > ${NOW_SQL} AND a.published_at >= ${FEATURED_WINDOW_SQL})`;
 
-async function featuredArticles(env, lang, limit = 6) {
+// Up to 10 stories can be featured at the same time (docs/EDITORIAL.md, "Featured").
+const FEATURED_MAX = 10;
+async function featuredArticles(env, lang, limit = FEATURED_MAX) {
   const { results } = await env.DB.prepare(`SELECT ${ARTICLE_COLS} FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
     WHERE a.status = 'published' AND ${IS_FEATURED} ORDER BY a.published_at DESC, a.featured_rank DESC LIMIT ?2`).bind(lang, limit).all();
   return attachTags(env, results);
@@ -90,7 +93,35 @@ async function listArticles(env, lang, { tag, page = 1, limit = PAGE_SIZE, exclu
 }
 
 const popularTags = (env) => env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
-  JOIN articles a ON a.id = x.article_id AND a.status = 'published' GROUP BY t.slug ORDER BY n DESC LIMIT 14`).all();
+  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'topic' GROUP BY t.slug ORDER BY n DESC LIMIT 14`).all();
+
+// Companies and labs that have at least one published story, most covered first.
+const orgTags = (env) => env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n, MAX(a.published_at) last FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
+  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'org' GROUP BY t.slug ORDER BY n DESC, last DESC`).all();
+
+// The companies chip closes the topic bar on every listing; it is "on" on the companies page and on a company's tag page.
+const orgsChip = (lang, on) => `<a class="chip chip-orgs${on ? ' on' : ''}" href="${sectionPath('orgs', lang)}"${on === 'page' ? ' aria-current="page"' : ''}>${BUILDING}<span>${esc(T[lang].orgs)}</span></a>`;
+const BUILDING = '<svg class="org-glyph" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 21V5l8-3v19M12 9l8 3v9M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2"/></svg>';
+
+async function orgsPage(env, lang) {
+  const t = T[lang];
+  const [{ results: orgs }, { results: tags }] = await Promise.all([orgTags(env), popularTags(env)]);
+  const weeklyChip = `<a class="chip chip-weekly" href="${weeklyPath(lang)}">${CALENDAR}<span>${esc(t.weekly)}</span></a>`;
+  const tagBar = `<nav class="tagbar" aria-label="${esc(t.tags)}">${weeklyChip}<a class="chip" href="/${lang}/">${esc(t.all)}</a>${tags
+    .map((g) => `<a class="chip" href="/${lang}/tag/${g.slug}">${esc(tagName(g, lang))}</a>`).join('')}${orgsChip(lang, 'page')}</nav>`;
+  const tiles = orgs.map((g) => `<li><a class="org-tile glass" href="/${lang}/tag/${g.slug}">${orgBadge(g)}<span class="org-name">${esc(tagName(g, lang))}</span><span class="org-n">${esc(g.n === 1 ? t.storyOne : fill(t.storyCount, { n: g.n }))}</span></a></li>`).join('');
+  const body = `<section class="hero"><h1>${esc(t.orgsTitle)}</h1><p>${esc(t.orgsIntro)}</p></section>${tagBar}${orgs.length ? `<ul class="org-grid">${tiles}</ul>` : `<p class="empty">${esc(t.empty)}</p>`}`;
+  return html(layout({ lang, env, title: t.orgsTitle, description: t.orgsIntro, path: sectionPath('orgs', lang), body, alts: allLangs((l) => sectionPath('orgs', l)) }), 200, TTL.list);
+}
+
+// Links new stories to company/lab tags by the names in tags.match (see migrations/0008_org_tags.sql).
+// Only the last 3 days are scanned, so the cost stays flat as the archive grows. Idempotent.
+async function linkOrgTags(env) {
+  await env.DB.prepare(`INSERT OR IGNORE INTO article_tags (article_id, tag_slug, position)
+    SELECT a.id, t.slug, 10 FROM articles a JOIN tags t ON t.kind = 'org' AND t.match IS NOT NULL JOIN json_each(t.match) j
+    WHERE a.published_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-3 days')
+      AND (' · ' || TRIM(REPLACE(REPLACE(REPLACE(a.organization, ' ve diğerleri', ''), ' and others', ''), ' und weitere', '')) || ' · ') LIKE ('% · ' || j.value || ' · %')`).run();
+}
 
 function websiteLd(env, lang) {
   const base = env.SITE_URL || '';
@@ -135,7 +166,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const alts = allLangs((l) => (section ? sectionPath(section, l) : tagSlug ? `/${l}/tag/${tagSlug}` : `/${l}/`));
   const weeklyChip = `<a class="chip chip-weekly" href="${weeklyPath(lang)}">${CALENDAR}<span>${esc(t.weekly)}</span></a>`;
   const tagBar = section ? '' : `<nav class="tagbar" aria-label="${esc(t.tags)}">${weeklyChip}<a class="chip${tagSlug ? '' : ' on'}" href="/${lang}/"${tagSlug || deep ? '' : ' aria-current="page"'}>${esc(t.all)}</a>${tags
-    .map((g) => `<a class="chip${g.slug === tagSlug ? ' on' : ''}" href="/${lang}/tag/${g.slug}"${g.slug === tagSlug && !deep ? ' aria-current="page"' : ''}>${esc(tagName(g, lang))}</a>`).join('')}</nav>`;
+    .map((g) => `<a class="chip${g.slug === tagSlug ? ' on' : ''}" href="/${lang}/tag/${g.slug}"${g.slug === tagSlug && !deep ? ' aria-current="page"' : ''}>${esc(tagName(g, lang))}</a>`).join('')}${orgsChip(lang, tag?.kind === 'org')}</nav>`;
   const heading = section === 'dev' ? t.dev : tag ? tagName(tag, lang) : t.latest;
   let cards = '';
   if (!rows.length) cards = featured.length ? '' : `<p class="empty">${esc(t.empty)}</p>`;
@@ -146,11 +177,12 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const newerHref = page > 1 ? `${base}${page > 2 ? `?page=${page - 1}` : ''}` : list.prev ? q('after', list.prev) : base;
   const pager = (hasNewer || hasMore) ? `<nav class="pager">${hasNewer ? `<a href="${esc(newerHref)}" rel="prev">← ${esc(t.newer)}</a>` : '<span></span>'}${hasMore && list.next ? `<a href="${esc(q('before', list.next))}" rel="next">${esc(t.older)} →</a>` : ''}</nav>` : '';
   const heroTitle = featured.length ? t.featured : heading;
-  const intro = section === 'dev' ? t.devIntro : t.tagline;
-  const body = `<section class="hero"><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></section>${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${cards}${pager}`;
+  const isOrg = tag?.kind === 'org';
+  const intro = section === 'dev' ? t.devIntro : isOrg ? fill(t.orgIntro, { name: heading }) : t.tagline;
+  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${cards}${pager}`;
   const title = section || tag ? heading : '';
   return html(layout({
-    lang, env, title, description: section ? t.devIntro : undefined, path: url.pathname, canonical: base, body, alts,
+    lang, env, title, description: section ? t.devIntro : isOrg ? fill(t.orgIntro, { name: heading }) : undefined, path: url.pathname, canonical: base, body, alts,
     jsonld: isHome && !deep ? websiteLd(env, lang) : null, noindex: deep,
   }));
 }
@@ -213,7 +245,8 @@ async function articlePage(env, lang, slug, url) {
   const have = new Set(langs.map((r) => r.lang));
   const alts = Object.fromEntries(LANGS.filter((l) => have.has(l)).map((l) => [l, `/${l}/a/${a.slug}`]));
   const url0 = `${base}/${lang}/a/${a.slug}`;
-  const tagChips = withTags.tags.map((g) => `<a class="chip" href="/${lang}/tag/${g.slug}">${esc(tagName(g, lang))}</a>`).join('');
+  const tagChips = withTags.tags.map((g) => `<a class="chip" href="/${lang}/tag/${g.slug}">${esc(tagName(g, lang))}</a>`).join('')
+    + (withTags.orgs || []).map((g) => `<a class="chip chip-org" href="/${lang}/tag/${g.slug}">${orgBadge(g, 22)}<span>${esc(tagName(g, lang))}</span></a>`).join('');
   const srcList = sources.map((s) => `<li><a href="${esc(s.url)}" rel="noopener" target="_blank"${s.lang && s.lang !== lang ? ` lang="${esc(s.lang)}"` : ''}>${esc(s.title)}</a><span class="pub">${esc(s.publisher)}${s.kind === 'primary' ? ` · ${esc(t.primary)}` : ''}</span></li>`).join('');
   const tl = timeline.length > 1 ? `<section class="timeline"><h2>${esc(t.timeline)}</h2><ol>${timeline.map((x) => `<li class="${x.slug === a.slug ? 'here' : ''}"><time datetime="${esc(x.published_at)}">${esc(fmtDate(x.published_at, lang))}</time>${x.slug === a.slug ? `<span aria-current="page">${esc(x.title)}</span>` : `<a href="/${lang}/a/${esc(x.slug)}">${esc(x.title)}</a>`}</li>`).join('')}</ol></section>` : '';
   const isDev = withTags.tags.some((g) => g.slug === DEV_TAG);
@@ -378,6 +411,7 @@ async function sitemap(env, lang, chunk = 1) {
       entry((l) => sectionPath('dev', l), LANGS),
       entry((l) => sectionPath('ratings', l), LANGS),
       entry((l) => sectionPath('about', l), LANGS),
+      entry((l) => sectionPath('orgs', l), LANGS),
       entry((l) => weeklyPath(l), LANGS, weeks[0]?.published_at),
       ...weeks.map((w) => entry((l) => weeklyPath(l, w.id), LANGS.filter((l) => String(w.langs || '').split(',').includes(l)), w.published_at)),
       ...tags.map((g) => entry((l) => `/${l}/tag/${g.slug}`, LANGS)),
@@ -453,6 +487,7 @@ async function route(request, env) {
     if (key === 'dev') return listingPage(env, lang, url, { section: 'dev' });
     if (key === 'search') return searchPage(env, lang, url);
     if (key === 'weekly') return weeklyArchive(env, lang, url);
+    if (key === 'orgs') return orgsPage(env, lang);
     // Another language's slug (e.g. /en/hakkinda): send to this language's page, keeping the query.
     const other = Object.keys(SLUGS).find((k) => Object.values(SLUGS[k]).includes(seg));
     if (other) return Response.redirect(`${url.origin}${sectionPath(other, lang)}${url.search}`, 301);
@@ -492,6 +527,7 @@ export default {
     // The stats rollup is tiny (it only acts once per finished day), so it runs alongside.
     ctx.waitUntil((async () => {
       try { await rollupStats(env); } catch (e) { console.error('stats rollup', e); }
+      try { await linkOrgTags(env); } catch (e) { console.error('org tags', e); }
       return (await ratingsDue(env)) ? runRatings(env) : runFeeds(env);
     })());
   },

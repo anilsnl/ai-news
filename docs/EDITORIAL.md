@@ -32,7 +32,8 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
    - `title` (<= 110 chars), `summary` (1-3 sentences), `body` (light markdown: paragraphs, `## ` headings, `- ` lists, `**bold**`, `` `code` ``). Own words, no copied sentences, quotes of at most a few words, numbers exactly as the source gives them, the source's claims attributed to it.
    - The body follows "Article structure: one story, two readers" below. Do not cut stories short.
    - Same content in `tr`, `en` and `de` (three `article_i18n` rows). German: natural, formal-neutral ("Sie" is not needed in news text), own words, not a word-by-word translation.
-   - 1-3 tags from the `tags` table; the first one drives the cover.
+   - 1-3 topic tags (`tags.kind = 'topic'`) at positions 0-2; the first one drives the cover.
+   - Company/lab tags: also add one `article_tags` row per organization in `articles.organization` that has an org tag (`tags.kind = 'org'`), at `position` 10, 11, ... They never count toward the 1-3 topic tags and never sit at position 0. See "Company and lab tags" below.
    - `kind = 'breaking'` only for major releases, security incidents or policy decisions announced in the last 24 hours.
 4. Insert (one transaction via the D1 query API, all values as bound parameters): `stories` (INSERT OR IGNORE), `articles`, `article_i18n` x3 (tr, en, de), `article_tags`, `sources` (primary first). Then mark the feed item `used` with `article_id`, or `ignored` if not relevant to AI.
 5. Read the article back from D1 and check all three languages and all sources are there.
@@ -105,12 +106,23 @@ The slider shows articles with `featured_until` in the future **and** `published
 While featured, an article is left out of the date-ordered list below the slider; when it leaves the slider it returns to the list at its date.
 The "Son dakika / Breaking / Eilmeldung" badge shows on cards only for 72 hours after `published_at`.
 
-- Feature only critical stories: a major model release, a security incident, a policy decision, a result many readers will care about. Usually 0-2 per run; at most **5 featured at the same time**.
+- Feature stories that matter: a major model release, a security incident, a policy decision, a result many readers will care about. Up to **10 can be featured at the same time** (the slider shows at most 10). Feature as many per run as truly qualify; on a busy news day that can be several, on a quiet day none. Do not fill the slider for its own sake.
 - Count the time from the source date, not from now. Set it in the same transaction as the insert:
   `UPDATE articles SET featured_until = strftime('%Y-%m-%dT%H:%M:%SZ', published_at, '+48 hours'), featured_rank = ? WHERE id = ?`
 - Duration: `+48 hours` by default, `+72 hours` for `kind = 'breaking'`. If that time is already past (an older article), do not feature it.
 - `featured_rank`: 100 = breaking, 50 = major, 10 = notable.
-- If 5 are already featured, end the lowest-ranked one first: `UPDATE articles SET featured_until = NULL WHERE id = ?`.
+- If 10 are already featured, end the lowest-ranked one first: `UPDATE articles SET featured_until = NULL WHERE id = ?`.
+
+## Company and lab tags
+
+The companies page (`/tr/firmalar`, `/en/companies`, `/de/firmen`, last chip of the tag bar) lists every org tag with at least one story; tapping one opens its normal tag page. There is no separate company table: companies are rows in `tags` with `kind = 'org'` (migrations/0008_org_tags.sql).
+
+- Columns: `slug` (e.g. `openai`), `name_tr/en/de`, `hue` (badge colour), `mark` (1-4 letters drawn in the badge), `logo` (NULL; only set it to `/logos/<slug>.svg` when the owner has supplied an official file he may use, never a copy made by the routine), `match` (JSON array of names as written in `articles.organization`, e.g. `["Amazon","AWS"]`).
+- Write `articles.organization` with the exact names in `match` (e.g. "Google DeepMind", not "DeepMind (Google)"), separated by " · ".
+- The site's cron also links stories from the last 3 days to org tags by `match`, so a missed row fixes itself; adding the rows in the insert is still the routine's job.
+- New company or lab with its first story: create the tag in the same transaction, then tag the story:
+  `INSERT OR IGNORE INTO tags (slug, name_tr, name_en, name_de, hue, kind, mark, match) VALUES (?, ?, ?, ?, ?, 'org', ?, ?)`
+  Pick a hue (0-359) not too close to existing org tags, a short `mark` of 1-4 letters, and a slug in lowercase ASCII with hyphens. Only for real organizations that publish AI work (companies, labs, universities, regulators), not for products or people.
 
 ## Weekly digest
 

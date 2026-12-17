@@ -2,6 +2,15 @@
 
 Newest first. Update this file at the end of every work session so the next one can pick up without the chat history.
 
+## 2026-12-17 (featured up to 10, companies and labs)
+
+- Up to 10 stories can be featured at once (`FEATURED_MAX = 10` in src/worker.js); EDITORIAL.md says to end the lowest-ranked one first when 10 are featured. Slider dots shrink when there are more than 6.
+- Company and lab tags: migration 0008 adds `tags.kind` (`topic` or `org`), `mark`, `logo`, `match`, and 21 org tags. Articles are linked at position 10+ by matching `organization` against `match`; 49 links, every article has one.
+- `linkOrgTags` runs every cron and links stories from the last 3 days, so the daily routine needs no change.
+- `/tr/firmalar`, `/en/companies`, `/de/firmen`: grid of companies and labs with counts, chip at the end of the tag bar. Org tag pages show a badge hero; article pages show org chips after topic chips. Popular tags list topics only.
+- Badges are our own coloured lettered marks (SVG, CSP-safe). Real logos only from official files the owner supplies: put them in public/logos/ and set `tags.logo`.
+- Assets v=16, service worker v17.
+
 ## 2026-12-16 (coverage audit after the missed OpenAI Skydive story)
 
 Why stories were missed:

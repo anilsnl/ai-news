@@ -486,3 +486,13 @@ if ('serviceWorker' in navigator) {
     fetch('/api/hit', { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }).catch(() => {});
   } catch (_) { /* never break the page */ }
 })();
+
+// Tag bar: when the selected chip (a topic, or "Companies" at the very end) is off screen, scroll the bar
+// so it shows. No animation, and only the bar moves, never the page.
+(() => {
+  const bar = document.querySelector('.tagbar');
+  const on = bar && bar.querySelector('.chip.on');
+  if (!on) return;
+  const left = on.offsetLeft - bar.offsetLeft;
+  if (left + on.offsetWidth > bar.clientWidth) bar.scrollLeft = left - (bar.clientWidth - on.offsetWidth) / 2;
+})();
