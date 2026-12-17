@@ -382,7 +382,7 @@ ${body}
   <div class="wrap foot-in">
     <span>${esc(site)} · ${esc(t.tagline)}</span>
     <span class="foot-langs" aria-label="${esc(t.language)}">${LANGS.map((l) => (l === lang ? `<span aria-current="true">${esc(LANG_META[l].name)}</span>` : `<a href="${esc(alts[l] || `/${l}/`)}" hreflang="${l}" lang="${l}">${esc(LANG_META[l].name)}</a>`)).join(' · ')}</span>
-    <span class="foot-links"><a href="/${lang}/${SLUGS.weekly[lang]}">${esc(t.weekly)}</a> · <a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
+    <span class="foot-links"><a href="/${lang}/${SLUGS.weekly[lang]}">${esc(t.weekly)}</a> · <a href="/${lang}/${SLUGS.timeline[lang]}">${esc(t.timeline)}</a> · <a href="/${lang}/${SLUGS.glossary[lang]}">${esc(t.glossary)}</a> · <a href="/${lang}/${SLUGS.about[lang]}"${cur('about')}>${esc(t.about)}</a> · <a href="/${lang}/rss.xml">${esc(t.rss)}</a> · <a href="/sitemap.xml">Sitemap</a><span class="install-foot" hidden> · <button type="button" class="linkish install-open">${esc(t.installShort)}</button></span></span>
   </div>
 </footer>
 <nav class="tabbar glass" aria-label="${esc(t.tabs)}">

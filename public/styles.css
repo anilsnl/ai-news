@@ -687,3 +687,36 @@ body.has-player .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .cat-pick{display:flex;align-items:center;gap:10px;margin:10px 0 12px;font-weight:600}
 .cat-pick[hidden]{display:none}
 .cat-pick select{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--text);font:inherit;color-scheme:dark}
+/* Terms in stories: a dotted line marks a word with a short explanation; a tap opens it. */
+.prose a.term{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--accent2);text-underline-offset:3px;text-decoration-thickness:1.5px}
+.prose a.term:hover,.prose a.term[aria-expanded="true"]{color:var(--accent2)}
+.term-tip{position:absolute;z-index:60;padding:14px 16px 12px;border-radius:16px;border:1px solid var(--line);background:rgba(18,21,31,.96);box-shadow:0 18px 50px -12px rgba(0,0,0,.8);font-size:calc(14px*var(--fs,1));line-height:1.5}
+.term-tip strong{display:block;margin:0 26px 4px 0;font-size:calc(15px*var(--fs,1))}
+.term-tip p{margin:0 0 8px;color:var(--text)}
+.term-tip a{color:var(--accent2);font-weight:600}
+.term-x{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.term-x:hover{color:var(--text);background:rgba(255,255,255,.06)}
+/* Stories already opened on this device. */
+.card.is-read,.slide.is-read{opacity:.62}
+.card.is-read:hover,.slide.is-read:hover,.card.is-read:focus-within,.slide.is-read:focus-within{opacity:1}
+.read-tag{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:calc(12px*var(--fs,1));color:var(--faint)}
+.read-tag::before{content:"✓";font-weight:700}
+/* Glossary page. */
+.glossary{margin:8px 0 0;display:grid;gap:10px}
+.glossary>div{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);scroll-margin-top:90px}
+.glossary>div:target{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}
+.glossary dt{font-weight:700;font-size:calc(16px*var(--fs,1))}
+.glossary dd{margin:4px 0 0;color:var(--muted)}
+/* Model timeline. */
+.rel-month h2{font-size:calc(17px*var(--fs,1));margin:26px 0 10px;color:var(--muted);letter-spacing:.02em}
+.rels{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line);display:grid;gap:12px}
+.rel{position:relative;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);scroll-margin-top:90px}
+.rel::before{content:"";position:absolute;left:-21px;top:18px;width:10px;height:10px;border-radius:50%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.rel:target{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}
+.rel time{font-size:calc(12px*var(--fs,1));color:var(--faint)}
+.rel h3{margin:2px 0 4px;font-size:calc(17px*var(--fs,1))}
+.rel-meta,.rel-note,.rel-links{margin:4px 0 0;font-size:calc(14px*var(--fs,1));color:var(--muted)}
+.rel-meta .org{color:var(--text)}
+.rel-links a{color:var(--accent2)}
+.see-also{margin:-4px 0 14px}
+.see-also a{color:var(--accent2);font-weight:600}

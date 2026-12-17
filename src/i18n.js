@@ -20,6 +20,8 @@ export const SLUGS = {
   weekly: { tr: 'haftanin-ozeti', en: 'week-in-review', de: 'wochenrueckblick' },
   orgs: { tr: 'firmalar', en: 'companies', de: 'firmen' },
   favs: { tr: 'favoriler', en: 'favorites', de: 'favoriten' },
+  glossary: { tr: 'terimler', en: 'glossary', de: 'glossar' },
+  timeline: { tr: 'model-takvimi', en: 'model-timeline', de: 'modell-zeitleiste' },
 };
 export const slugKey = (lang, seg) => Object.keys(SLUGS).find((k) => SLUGS[k][lang] === seg) || null;
 
@@ -73,6 +75,8 @@ export const T = {
     primary: 'Birincil kaynak',
     rss: 'RSS',
     weekly: 'Haftanın özeti',
+    glossary: 'Terimler',
+    timeline: 'Model takvimi',
     orgs: 'Firmalar',
     orgsTitle: 'Firmalar ve laboratuvarlar',
     orgsIntro: 'Bir firmaya ya da laboratuvara dokun, onunla ilgili haberleri gör.',
@@ -178,6 +182,8 @@ export const T = {
     primary: 'Primary source',
     rss: 'RSS',
     weekly: 'Week in review',
+    glossary: 'Glossary',
+    timeline: 'Model timeline',
     orgs: 'Companies',
     orgsTitle: 'Companies and labs',
     orgsIntro: 'Tap a company or lab to see the news about it.',
@@ -283,6 +289,8 @@ export const T = {
     primary: 'Primärquelle',
     rss: 'RSS',
     weekly: 'Wochenrückblick',
+    glossary: 'Glossar',
+    timeline: 'Modell-Zeitleiste',
     orgs: 'Firmen',
     orgsTitle: 'Firmen und Labore',
     orgsIntro: 'Tippe auf eine Firma oder ein Labor, um die Nachrichten dazu zu sehen.',

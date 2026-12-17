@@ -500,6 +500,106 @@ if ('serviceWorker' in navigator) {
   });
 })();
 
+// Terms: a tap on a dotted term in a story opens a short explanation in place, with a link to the full glossary.
+// Read marks: stories you opened are remembered only in this browser and look dimmed in lists.
+// Timeline: chips filter the model timeline by kind.
+(() => {
+  const lang = (document.documentElement.lang || 'tr').slice(0, 2);
+  const S = {
+    tr: { all: 'Tüm terimler', close: 'Kapat', read: 'Okundu' },
+    en: { all: 'All terms', close: 'Close', read: 'Read' },
+    de: { all: 'Alle Begriffe', close: 'Schließen', read: 'Gelesen' },
+  }[lang] || { all: 'All terms', close: 'Close', read: 'Read' };
+
+  // Term bubble
+  let tip = null; let owner = null;
+  const closeTip = (focusBack) => {
+    if (!tip) return;
+    tip.remove(); tip = null;
+    if (owner) { owner.setAttribute('aria-expanded', 'false'); if (focusBack) owner.focus(); }
+    owner = null;
+  };
+  const openTip = (a) => {
+    closeTip(false);
+    owner = a;
+    tip = document.createElement('div');
+    tip.className = 'term-tip glass';
+    tip.setAttribute('role', 'dialog');
+    tip.setAttribute('aria-label', a.dataset.termName || a.textContent);
+    const h = document.createElement('strong'); h.textContent = a.dataset.termName || a.textContent;
+    const p = document.createElement('p'); p.textContent = a.dataset.termDef || '';
+    const more = document.createElement('a'); more.href = a.getAttribute('href'); more.textContent = S.all;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'term-x'; x.setAttribute('aria-label', S.close); x.textContent = '×';
+    x.addEventListener('click', () => closeTip(true));
+    tip.append(x, h, p, more);
+    document.body.append(tip);
+    const r = a.getBoundingClientRect();
+    const w = Math.min(320, window.innerWidth - 24);
+    tip.style.width = `${w}px`;
+    const left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+    tip.style.left = `${left + window.scrollX}px`;
+    const below = r.bottom + 8 + tip.offsetHeight < window.innerHeight || r.top < tip.offsetHeight + 16;
+    tip.style.top = `${(below ? r.bottom + 8 : r.top - tip.offsetHeight - 8) + window.scrollY}px`;
+    a.setAttribute('aria-expanded', 'true');
+    more.focus({ preventScroll: true });
+  };
+  document.querySelectorAll('a.term').forEach((a) => { a.setAttribute('aria-haspopup', 'dialog'); a.setAttribute('aria-expanded', 'false'); });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a.term');
+    if (a && !(e.metaKey || e.ctrlKey || e.shiftKey)) {
+      e.preventDefault();
+      if (owner === a) closeTip(false); else openTip(a);
+      return;
+    }
+    if (tip && !tip.contains(e.target)) closeTip(false);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tip) closeTip(true); });
+  window.addEventListener('resize', () => closeTip(false));
+
+  // Read marks
+  const KEY = 'read-v1';
+  const get = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((s) => typeof s === 'string') : []; } catch (_) { return []; } };
+  const art = document.querySelector('[data-read-slug]');
+  if (art) {
+    const slug = art.getAttribute('data-read-slug');
+    const list = get().filter((s) => s !== slug);
+    list.unshift(slug);
+    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 400))); } catch (_) { /* private mode */ }
+  }
+  const mark = () => {
+    const seen = new Set(get());
+    if (!seen.size) return;
+    document.querySelectorAll('.card, .slide').forEach((el) => {
+      if (el.classList.contains('is-read')) return;
+      const a = el.querySelector('a[href*="/a/"]');
+      const m = a && a.getAttribute('href').match(/\/a\/([^/?#]+)/);
+      if (!m || !seen.has(decodeURIComponent(m[1]))) return;
+      el.classList.add('is-read');
+      const meta = el.querySelector('.meta');
+      if (meta && !meta.querySelector('.read-tag')) {
+        const t = document.createElement('span'); t.className = 'read-tag'; t.textContent = S.read;
+        meta.append(t);
+      }
+    });
+  };
+  mark();
+  window.addEventListener('pageshow', (e) => { if (e.persisted) mark(); });
+
+  // Timeline filter
+  const bar = document.querySelector('.rel-filter');
+  if (bar) {
+    bar.hidden = false;
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-kind]');
+      if (!b) return;
+      const k = b.dataset.kind;
+      bar.querySelectorAll('button').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      document.querySelectorAll('li.rel').forEach((li) => { li.hidden = !!k && li.dataset.kind !== k; });
+      document.querySelectorAll('.rel-month').forEach((s) => { s.hidden = !s.querySelector('li.rel:not([hidden])'); });
+    });
+  }
+})();
+
 // Page transitions: the screen blurs and a spinner shows while the next page loads, so a tap never feels frozen.
 // iOS Safari (and the installed app) keeps the old page on screen without painting anything new once a
 // navigation starts, so for plain links we show the veil first, wait two frames for it to paint, then navigate.

@@ -1,6 +1,9 @@
 import { LANGS, LANG_META, T, ABOUT, SLUGS, slugKey, tagName } from './i18n.js';
 import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR } from './render.js';
-import { ratingsPage } from './ratings.js';
+import { ratingsPage, BOARD_NAMES } from './ratings.js';
+import { BOARDS } from './feeds.js';
+import { glossaryPage, loadTerms, linkTerms } from './glossary.js';
+import { timelinePage } from './releases.js';
 import { coverSvg } from './cover.js';
 import { orgLogo } from './logo.js';
 import { search, highlight } from './search.js';
@@ -269,7 +272,7 @@ async function articlePage(env, lang, slug, url) {
     if (other) return Response.redirect(`${url.origin}/${other.lang}/a/${slug}`, 302);
     return notFound(env, lang);
   }
-  const [[withTags], { results: sources }, { results: timeline }, { results: imgs }, { results: langs }, related] = await Promise.all([
+  const [[withTags], { results: sources }, { results: timeline }, { results: imgs }, { results: langs }, related, terms] = await Promise.all([
     attachTags(env, [a]),
     env.DB.prepare('SELECT url, title, publisher, kind, lang FROM sources WHERE article_id = ?1 ORDER BY position, id').bind(a.id).all(),
     env.DB.prepare(`SELECT a.slug, a.published_at, a.is_development, i.title FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
@@ -277,6 +280,7 @@ async function articlePage(env, lang, slug, url) {
     env.DB.prepare(`SELECT g.*, m.width, m.height FROM article_images g JOIN media m ON m.id = g.media_id WHERE g.article_id = ?1 ORDER BY g.position`).bind(a.id).all(),
     env.DB.prepare('SELECT lang FROM article_i18n WHERE article_id = ?1').bind(a.id).all(),
     relatedArticles(env, lang, a),
+    loadTerms(env, lang).catch(() => []),
   ]);
   const figs = new Map(imgs.map((g) => [g.position, g]));
   const have = new Set(langs.map((r) => r.lang));
@@ -291,7 +295,7 @@ async function articlePage(env, lang, slug, url) {
     : withTags.tags[0] ? `<li><a href="/${lang}/tag/${withTags.tags[0].slug}">${esc(tagName(withTags.tags[0], lang))}</a></li>` : '';
   const rel = related.length ? `<section class="related" aria-labelledby="rel-h"><h2 id="rel-h">${esc(t.related)}</h2><div class="grid">${related.map((r) => card(r, lang, false, 'h3')).join('')}</div></section>` : '';
   const body = `<nav class="crumbs" aria-label="${esc(t.breadcrumb)}"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li>${crumb2}</ol></nav>
-<article class="story">
+<article class="story" data-read-slug="${esc(a.slug)}">
   <div class="meta">
     ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
     ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
@@ -307,7 +311,7 @@ async function articlePage(env, lang, slug, url) {
     ${ttsButton(lang, speakSections(a.title, a.summary, a.body, figs, lang), t.listenAll, 'ghost')}
     ${favButton(a, lang)}
   </div>
-  <div class="prose">${md(a.body, figs, lang)}</div>
+  <div class="prose">${linkTerms(md(a.body, figs, lang), terms, lang)}</div>
   ${tl}
   <section class="sources"><h2>${esc(t.sources)}</h2><ol>${srcList}</ol><p class="note">${esc(t.disclaimer)}</p></section>
   <div class="chips">${tagChips}</div>
@@ -377,6 +381,10 @@ function aboutPage(env, lang) {
   const t = T[lang];
   const body = `<article class="story"><h1>${esc(t.about)}</h1><div class="prose">${md(ABOUT[lang])}</div></article>`;
   return html(layout({ lang, env, title: t.about, path: sectionPath('about', lang), body, alts: allLangs((l) => sectionPath('about', l)) }), 200, TTL.about);
+}
+
+function simplePage(env, lang, key, { title, description, body }, ttl) {
+  return html(layout({ lang, env, title, description, path: sectionPath(key, lang), body, alts: allLangs((l) => sectionPath(key, l)) }), 200, ttl);
 }
 
 async function ratings(env, lang) {
@@ -450,6 +458,8 @@ async function sitemap(env, lang, chunk = 1) {
       entry((l) => sectionPath('ratings', l), LANGS),
       entry((l) => sectionPath('about', l), LANGS),
       entry((l) => sectionPath('orgs', l), LANGS),
+      entry((l) => sectionPath('glossary', l), LANGS),
+      entry((l) => sectionPath('timeline', l), LANGS),
       entry((l) => weeklyPath(l), LANGS, weeks[0]?.published_at),
       ...weeks.map((w) => entry((l) => weeklyPath(l, w.id), LANGS.filter((l) => String(w.langs || '').split(',').includes(l)), w.published_at)),
       ...tags.map((g) => entry((l) => `/${l}/tag/${g.slug}`, LANGS)),
@@ -528,6 +538,8 @@ async function route(request, env, ctx) {
     if (key === 'weekly') return weeklyArchive(env, lang, url);
     if (key === 'orgs') return orgsPage(env, lang);
     if (key === 'favs') return favsPage(env, lang);
+    if (key === 'glossary') return simplePage(env, lang, 'glossary', await glossaryPage(env, lang), TTL.ratings);
+    if (key === 'timeline') return simplePage(env, lang, 'timeline', await timelinePage(env, lang, BOARD_NAMES, BOARDS), TTL.ratings);
     // Another language's slug (e.g. /en/hakkinda): send to this language's page, keeping the query.
     const other = Object.keys(SLUGS).find((k) => Object.values(SLUGS[k]).includes(seg));
     if (other) return Response.redirect(`${url.origin}${sectionPath(other, lang)}${url.search}`, 301);

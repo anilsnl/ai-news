@@ -155,7 +155,41 @@ Alt text and captions (accessibility, required in all three languages):
 
 ## Ratings page
 
-`/tr/siralama`, `/en/ratings` and `/de/rangliste` are filled automatically by the Worker every 12 hours from the LMArena leaderboard dataset on Hugging Face (CC BY 4.0). The routine does not write to `ratings`. Other leaderboards (Artificial Analysis, SWE-bench, Epoch AI, OpenRouter, LiveBench) are only linked; do not copy their data.
+`/tr/siralama`, `/en/ratings` and `/de/rangliste` are filled automatically by the Worker every 12 hours from the LMArena leaderboard dataset on Hugging Face (CC BY 4.0): 9 boards (text, webdev, vision, search, documents, text-to-image, image edit, text-to-video, image-to-video) plus the text board's categories (stored as board `lmarena-text~<category>`). The routine does not write to `ratings`. Other leaderboards (Artificial Analysis, SWE-bench, Epoch AI, OpenRouter, LiveBench) are only linked; do not copy their data (Artificial Analysis and OpenRouter terms forbid it).
+
+## Glossary (term explanations)
+
+Story bodies are linked to the glossary automatically: the first mention of a known term gets a dotted underline and a tap shows a short explanation (`src/glossary.js`, tables `glossary` + `glossary_i18n`). The routine never writes links or explanations into the body itself.
+
+When a story uses a technical term the glossary lacks and a general reader would stop at it (e.g. a new method, a protocol, a model type), add it in the same run:
+
+```sql
+INSERT OR IGNORE INTO glossary (id) VALUES ('speculative-decoding');
+INSERT OR REPLACE INTO glossary_i18n (term_id, lang, name, match, short) VALUES
+ ('speculative-decoding','tr','Spekülatif çözümleme','spekülatif çözümleme*|speculative decoding','<1-2 cümle>'),
+ ('speculative-decoding','en','Speculative decoding','speculative decoding','<1-2 sentences>'),
+ ('speculative-decoding','de','Spekulatives Dekodieren','spekulative* Dekodier*|speculative decoding','<1-2 Sätze>');
+```
+
+- `short`: 1-2 plain sentences in your own words, in each language; never copied from a dictionary, Wikipedia or the source. No links, no email addresses.
+- `match`: `|`-separated aliases as they appear in text. A trailing `*` allows word endings (Turkish suffixes: `token|tokenl*`). An all-caps alias (`RAG`, `MoE`) matches case-sensitively; others ignore case. Keep aliases specific so ordinary words do not light up.
+- `id`: lowercase ASCII with hyphens; it is the anchor on `/{lang}/terimler|glossary|glossar`.
+- Do not add brand or product names, people or companies; only concepts.
+
+## Model timeline
+
+`/tr/model-takvimi`, `/en/model-timeline`, `/de/modell-zeitleiste` list model launches by date (`src/releases.js`, tables `model_releases` + `model_release_i18n`). When a story announces a new model (or a new version that is available to use), add a row in the same run:
+
+```sql
+INSERT OR IGNORE INTO model_releases (id, name, organization, released, kind, open_weights, source_url, article_slug, ratings_match)
+ VALUES ('<id>', '<official model name>', '<organization>', '<YYYY-MM-DD from the official announcement>', 'text', 0, '<official announcement URL>', '<our article slug>', '<name as on LMArena, | separated, or NULL>');
+INSERT OR REPLACE INTO model_release_i18n (release_id, lang, note) VALUES ('<id>','tr','<one sentence>'),('<id>','en','<one sentence>'),('<id>','de','<one sentence>');
+```
+
+- `released`: the date the maker announced or released it, from the official source (same rule as `published_at`), not the date we wrote about it.
+- `kind`: `text`, `image`, `video`, `audio`, `science` or `special`. `open_weights` = 1 only when the weights are downloadable.
+- `ratings_match`: names as they appear on the ratings page; the ratings page then links the model to its timeline entry and the timeline shows its best rank. Leave NULL when unsure.
+- The note is one short sentence in your own words. Previews, research results and features of an existing model are not launches.
 
 ## Accessibility checklist for every article
 

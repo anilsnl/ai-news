@@ -121,3 +121,10 @@ Site live at ai.senel.tr on Workers + D1 free tier, TR/EN, 6 seed articles, cron
 - Epoch AI (CC BY 4.0) step 1: src/epoch.js lists the zip's entries with HTTP range requests (no full download) into feed_state rows "epoch-file:<name>", at most once a day. Nothing is shown on the site yet; step 2 reads only the needed entries. Only Epoch's own runs may be shown (external runs keep their own licences).
 - OpenRouter: not used. Its terms (§7.5, §12) forbid scraping/copying and grant no licence to its data.
 - Assets: styles.css v25, app.js v24, sw v29.
+
+## 2026-12-17 23:00 (Istanbul) · glossary, model timeline, read marks
+- Glossary: 27 terms written by us in tr/en/de (migration 0010). Story bodies link the first mention of each term (max 12 per story) at render time; a tap shows a bubble, `/{lang}/terimler|glossary|glossar` lists all. Routine adds new terms (EDITORIAL.md "Glossary").
+- Model timeline: `/{lang}/model-takvimi|model-timeline|modell-zeitleiste`, 16 launches Dec 1-16 with official source dates (from our articles), kind filter chips, best ratings rank; ratings page links matching models to their timeline entry. Routine adds launches (EDITORIAL.md "Model timeline").
+- Read marks: opened stories saved in localStorage `read-v1` (this device only), cards/slides dimmed with an "Okundu" label.
+- Footer: weekly · model timeline · glossary · about · RSS · sitemap.
+- Web push (Firebase) postponed by Anıl; not started.
