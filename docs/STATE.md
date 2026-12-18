@@ -4,10 +4,17 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v36, app.js v31, prefs.js v4, push.js v1, offline.html v36, service worker VERSION v41.
-- Worker version 03b1ee86-a607-42fe-b053-5268093e63be (same code as 315904a4 / main 99f8d95, plus secret `FCM_SA`; made by the owner in the dashboard). Previous for rollback: 315904a4-c6e8-4ce7-8194-01c6b7102147 (has no FCM_SA; route B deploys keep secrets).
-- Live D1: migrations 0001-0013 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 6 tagged `health`, 0 daily summaries, 0 pronunciation rows (Dec 18 09:30).
+- Assets: styles.css v37, app.js v32, prefs.js v4, push.js v1, offline.html v37, service worker VERSION v42.
+- Worker version 12d66a20-d1a2-4422-8479-75696d23f56c (main 18959fb, route B, `FCM_SA` kept). Previous for rollback: 03b1ee86-a607-42fe-b053-5268093e63be (works with migration 0014 too: the new columns only add).
+- Live D1: migrations 0001-0014 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
+
+## 2026-12-18 12:45 (Istanbul) · notification inbox and sending rules (owner's rule)
+- Owner asked for a list of received notifications with read/unread marks, without the database or Worker load, and at most 2 notifications a day: the daily summary as the default, a second only for truly breaking news (a normal model release is not enough), nothing at odd hours.
+- Sending: docs/PUSH.md "Sending rules". 09:00-21:30 per language zone (tr Istanbul, en London, de Berlin), max 2 a day, one slot kept for the daily summary, alerts only for `articles.push_alert = 1`, featuring alone no longer sends. `push_log.ref` is now `<lang>:<id>`. Migration 0014 adds `articles.push_alert` and `daily_digests.push`.
+- Decision tree for `push_alert`: docs/EDITORIAL.md "Push alerts". The routines read EDITORIAL/DAILY, so they apply it from their next run.
+- Inbox: IndexedDB `ai-inbox` written by sw.js on every push; bell with unread count in the header (shown once the list has items or notifications are on), app icon badge, page /tr/bildirimler, /en/notifications, /de/mitteilungen. Nothing reaches the server.
+- Checks: rule function 13 cases, sw inbox store tested with an in-memory IndexedDB (60-item cap, read mark kept), axe 0 violations on the inbox pages, live empty state seen at 500px.
 
 ## 2026-12-18 12:05 (Istanbul) · FCM_SA live, first push sent
 - Owner first saved `FCM_SA` under Preview settings (audit log: previews_base_config at 08:48Z), which production does not read. He then added it on production in the dashboard (versions 55 "Add variable" and 56 "Updated secret", deployed 08:55Z). Code etag unchanged, cron `*/15` kept.
