@@ -10,7 +10,8 @@ Pages (built by the Worker from the rows; nothing else is needed):
 - Day: `/tr/gunun-ozeti/2026-12-17`, `/en/daily-brief/2026-12-17`, `/de/tagesueberblick/2026-12-17`
 - Archive: the same path without the date (`/tr/gunun-ozeti`). It is also a tab ("Bugün" / "Today" / "Heute"), in the More list by default.
 - Home: the newest published summary shows as a compact tile in the summary row at the top of the home page for 30 hours after `published_at`: its title (two lines at most), a separate listen button and a link to the day page. The latest weekly digest sits beside it. Keep the title short so it reads in two lines.
-- Sitemap and structured data are added automatically. There is no notification for the daily summary.
+- Sitemap and structured data are added automatically.
+- **Notification:** the daily summary is the default notification of the day (owner's rule, 2026-12-18). `daily_digests.push`: leave it NULL and the Worker sends it when the summary has 3 or more items; set `1` to send a smaller one that still matters, `0` for a day with nothing a reader would want to be told about (then say so in the run's post). Sending happens between 09:00 and 21:30 in each language's zone; a summary published later goes out at 09:00 the next morning if it is no older than 16 hours. Rules: docs/PUSH.md "Sending rules".
 
 ## Which run writes it, and which day
 

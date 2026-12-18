@@ -8,7 +8,6 @@ import { LANGS, SLUGS } from './i18n.js';
 
 const PROJECT = 'ainews-e2450';
 const TOPIC = (lang) => `news-${lang}`;
-const MAX_ARTICLES_PER_DAY = 2;
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const TOKEN_RE = /^[A-Za-z0-9_:\-]{20,400}$/;
 
@@ -62,18 +61,53 @@ async function topicEdit(env, op, tokens, topics) {
   }
 }
 
-async function send(env, lang, { title, body, url, tag }) {
+async function send(env, lang, { title, body, url, tag, kind = '' }) {
   const at = await accessToken(env);
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
     method: 'POST',
     headers: { authorization: `Bearer ${at}`, 'content-type': 'application/json' },
     // Data only: sw.js shows the notification itself, in the reader's language, and opens url on tap.
-    body: JSON.stringify({ message: { topic: TOPIC(lang), data: { title, body, url, tag }, webpush: { headers: { Urgency: 'normal', TTL: '43200' }, fcm_options: { link: url } } } }),
+    body: JSON.stringify({ message: { topic: TOPIC(lang), data: { title, body, url, tag, kind, ts: new Date().toISOString() }, webpush: { headers: { Urgency: 'normal', TTL: '43200' }, fcm_options: { link: url } } } }),
   });
   if (!r.ok) throw new Error(`send ${lang} ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
 
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s; };
+
+// --- Which notification goes out, and when (rules in docs/PUSH.md, "Sending rules") ---
+// Each language topic has its own clock: a send happens only between 09:00 and 21:30 in the
+// zone most of its readers live in. Outside that window nothing is sent; what is due waits for
+// the next window if it is still fresh. Topics cannot know each reader's own clock.
+const ZONE = { tr: 'Europe/Istanbul', en: 'Europe/London', de: 'Europe/Berlin' };
+const WINDOW = [9 * 60, 21 * 60 + 30]; // minutes after local midnight: from 09:00 up to 21:30
+const MAX_PER_DAY = 2; // every kind together (daily summary, alert, weekly digest), per local day
+const DAILY_MIN_ITEMS = 3; // a summary with fewer items is a quiet day: no notification
+const FRESH_H = { daily: 16, alert: 12, weekly: 36 };
+
+const localParts = (zone, ms) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
+};
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString().slice(0, 19) + 'Z';
+
+// What one language topic gets on this run, if anything. Pure, so it can be tested on its own.
+// sent: rows of push_log from the last 30 hours for this language ({kind, sent_at}).
+// due: { daily, alert, weekly } candidates (or null) that are fresh and not sent yet in this language.
+export function pick({ lang, now = Date.now(), sent, due }) {
+  const { day, min } = localParts(ZONE[lang], now);
+  if (min < WINDOW[0] || min >= WINDOW[1]) return null;
+  const today = sent.filter((r) => localParts(ZONE[lang], Date.parse(r.sent_at)).day === day);
+  if (today.length >= MAX_PER_DAY) return null;
+  if (due.daily) return 'daily';
+  // One slot a day stays free for the daily summary until it has gone out, so at most one
+  // alert or weekly digest goes out on a normal day.
+  const dailyDone = today.some((r) => r.kind === 'daily');
+  if (today.length + (dailyDone ? 0 : 1) >= MAX_PER_DAY) return null;
+  if (due.alert) return 'alert';
+  if (due.weekly) return 'weekly';
+  return null;
+}
 
 // Called from the cron. Cheap when there is nothing to do.
 export async function runPush(env) {
@@ -90,30 +124,51 @@ export async function runPush(env) {
       await env.DB.batch(toks.map((t) => env.DB.prepare('UPDATE push_subs SET topic_ok = 1 WHERE token = ? AND lang = ?').bind(t, lang)));
     } catch (e) { console.error('push topics', e); }
   }
-  // 2. The weekly digest, once, after the weekly routine publishes it.
-  const wk = await env.DB.prepare(`SELECT d.id FROM weekly_digests d WHERE d.status = 'published'
-    AND d.published_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-36 hours')
-    AND NOT EXISTS (SELECT 1 FROM push_log l WHERE l.kind = 'weekly' AND l.ref = d.id) ORDER BY d.published_at DESC LIMIT 1`).first();
-  if (wk) {
-    const { results: tx } = await env.DB.prepare('SELECT lang, title, intro FROM weekly_digest_i18n WHERE digest_id = ?').bind(wk.id).all();
-    await logged(env, 'weekly', wk.id, async () => {
-      for (const t of tx) if (LANGS.includes(t.lang)) await send(env, t.lang, { title: clip(t.title, 80), body: clip(t.intro, 160), url: `${site}/${t.lang}/${SLUGS.weekly[t.lang]}/${wk.id}`, tag: `weekly-${wk.id}` });
-    });
-    return;
+  // 2. Nothing to do outside every language's window: no further queries.
+  const now = Date.now();
+  const open = LANGS.filter((l) => { const m = localParts(ZONE[l], now).min; return m >= WINDOW[0] && m < WINDOW[1]; });
+  if (!open.length) return;
+
+  // push_log.ref is '<lang>:<id>' from 2026-12-18 on; older rows (no prefix) count for every language.
+  // Skipped rows and failed sends reached nobody, so they do not count toward the limit.
+  const { results: log } = await env.DB.prepare("SELECT kind, ref, sent_at FROM push_log WHERE sent_at >= ? AND kind NOT LIKE '%-skip' AND (status = 'ok' OR status = 'sending')").bind(ago(30)).all();
+  const sentRefs = new Set((await env.DB.prepare('SELECT kind, ref FROM push_log WHERE sent_at >= ?').bind(ago(48)).all()).results.map((r) => `${r.kind}|${r.ref}`));
+  const isSent = (kind, lang, id) => sentRefs.has(`${kind}|${lang}:${id}`) || sentRefs.has(`${kind}|${id}`) || (kind === 'alert' && sentRefs.has(`article|${id}`));
+
+  // Candidates, newest first. Text comes per language below.
+  const daily = (await env.DB.prepare(`SELECT d.id FROM daily_digests d WHERE d.status = 'published' AND d.published_at >= ?
+    AND COALESCE(d.push, CASE WHEN (SELECT COUNT(*) FROM daily_digest_items i WHERE i.digest_id = d.id) >= ? THEN 1 ELSE 0 END) = 1
+    ORDER BY d.id DESC LIMIT 2`).bind(ago(FRESH_H.daily), DAILY_MIN_ITEMS).all()).results;
+  const alerts = (await env.DB.prepare(`SELECT a.id, a.slug FROM articles a WHERE a.status = 'published' AND a.push_alert = 1
+    AND a.created_at >= ? AND a.published_at >= ? ORDER BY a.created_at DESC LIMIT 3`).bind(ago(FRESH_H.alert), ago(48)).all()).results;
+  const weekly = (await env.DB.prepare(`SELECT d.id FROM weekly_digests d WHERE d.status = 'published' AND d.published_at >= ?
+    ORDER BY d.published_at DESC LIMIT 1`).bind(ago(FRESH_H.weekly)).all()).results;
+
+  for (const lang of open) {
+    const mine = log.filter((r) => !/^[a-z]{2}:/.test(r.ref) || r.ref.startsWith(`${lang}:`));
+    const due = {
+      daily: daily.find((d) => !isSent('daily', lang, d.id)) || null,
+      alert: alerts.find((a) => !isSent('alert', lang, a.id)) || null,
+      weekly: weekly.find((w) => !isSent('weekly', lang, w.id)) || null,
+    };
+    const kind = pick({ lang, now, sent: mine, due });
+    if (!kind) continue;
+    const item = due[kind];
+    let msg = null;
+    if (kind === 'daily') {
+      const t = await env.DB.prepare('SELECT title, intro FROM daily_digest_i18n WHERE digest_id = ? AND lang = ?').bind(item.id, lang).first();
+      if (t) msg = { title: clip(t.title, 80), body: clip(t.intro, 160), url: `${site}/${lang}/${SLUGS.daily[lang]}/${item.id}`, tag: `daily-${item.id}` };
+    } else if (kind === 'alert') {
+      const t = await env.DB.prepare('SELECT title, summary FROM article_i18n WHERE article_id = ? AND lang = ?').bind(item.id, lang).first();
+      if (t) msg = { title: clip(t.title, 80), body: clip(t.summary, 160), url: `${site}/${lang}/a/${item.slug}`, tag: `a-${item.id}` };
+    } else {
+      const t = await env.DB.prepare('SELECT title, intro FROM weekly_digest_i18n WHERE digest_id = ? AND lang = ?').bind(item.id, lang).first();
+      if (t) msg = { title: clip(t.title, 80), body: clip(t.intro, 160), url: `${site}/${lang}/${SLUGS.weekly[lang]}/${item.id}`, tag: `weekly-${item.id}` };
+    }
+    // No text in this language: log it as skipped so the slot is not taken and it is not tried again.
+    if (!msg) { await env.DB.prepare('INSERT OR IGNORE INTO push_log (kind, ref, status) VALUES (?, ?, ?)').bind(`${kind}-skip`, `${lang}:${item.id}`, 'no text').run(); continue; }
+    await logged(env, kind, `${lang}:${item.id}`, () => send(env, lang, { ...msg, kind }));
   }
-  // 3. A newly featured story, at most MAX_ARTICLES_PER_DAY a day (Istanbul day), never older than 12 hours.
-  const today = await env.DB.prepare(`SELECT COUNT(*) n FROM push_log WHERE kind = 'article' AND date(sent_at, '+3 hours') = date('now', '+3 hours')`).first();
-  if ((today?.n || 0) >= MAX_ARTICLES_PER_DAY) return;
-  const a = await env.DB.prepare(`SELECT a.id, a.slug FROM articles a WHERE a.status = 'published'
-    AND a.featured_until IS NOT NULL AND a.featured_until > strftime('%Y-%m-%dT%H:%M:%SZ','now')
-    AND a.created_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-12 hours') AND a.published_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-48 hours')
-    AND NOT EXISTS (SELECT 1 FROM push_log l WHERE l.kind = 'article' AND l.ref = a.id)
-    ORDER BY a.featured_rank DESC, a.published_at DESC LIMIT 1`).first();
-  if (!a) return;
-  const { results: tx } = await env.DB.prepare('SELECT lang, title, summary FROM article_i18n WHERE article_id = ?').bind(a.id).all();
-  await logged(env, 'article', a.id, async () => {
-    for (const t of tx) if (LANGS.includes(t.lang)) await send(env, t.lang, { title: clip(t.title, 80), body: clip(t.summary, 160), url: `${site}/${t.lang}/a/${a.slug}`, tag: `a-${a.id}` });
-  });
 }
 
 async function logged(env, kind, ref, fn) {

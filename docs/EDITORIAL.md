@@ -51,7 +51,7 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
 - **Several official pages for one launch:** `primary_url` is the maker's main announcement (blog or newsroom post). Docs, changelogs, model cards and developer-blog posts are extra `sources` rows. If only a docs page or changelog exists, it is the primary. If the main announcement appears after you already wrote the story from a docs page, add the announcement as an extra source; do not change `primary_url`.
 - **The same page is updated with new facts:** `primary_url` is unique, so no second article can use it. Small corrections: update the existing `article_i18n` rows in all three languages. A real development (new numbers, wider availability): write a development article (`is_development = 1`, same `story_id`) from another official page about the update if there is one, otherwise with `primary_url` = the page URL plus `#update-YYYY-MM-DD`.
 - **Model variants:** a new model name (e.g. a new "Flash" or "Mini" of a family) is a new story with its own `story_id`. A new version of the same model (new date stamp, new checkpoint, wider release) is a development of that model's story. Variants announced together are one article.
-- **Developments and push:** a development can be featured like any story when it matters on its own (e.g. general availability of a big model); it then counts toward the 2 notifications a day.
+- **Developments and push:** featuring sends no notification. A development gets a push alert only if it passes the decision tree in "Push alerts" on its own.
 - **Checking an existing article:** search before writing (`/api/search`, or `SELECT id FROM articles WHERE story_id = ?`). Never overwrite an article's `published_at` except to correct it to the source date.
 - **Hiding a story:** `UPDATE articles SET status = 'hidden' WHERE id = ?` takes it off every page, feed and the sitemap without deleting it. Do it only when the owner asks, or when a story breaks the source or copyright rules here; say so in the run's post. `status = 'published'` brings it back.
 
@@ -127,7 +127,30 @@ The "Son dakika / Breaking / Eilmeldung" badge shows on cards only for 72 hours 
 - Duration: `+48 hours` by default, `+72 hours` for `kind = 'breaking'`. If that time is already past (an older article), do not feature it.
 - `featured_rank`: 100 = breaking, 50 = major, 10 = notable.
 - If 10 are already featured, end the lowest-ranked one first: `UPDATE articles SET featured_until = NULL WHERE id = ?`.
-- Featuring also notifies: the Worker sends the newly featured stories of the last 12 hours as push notifications, at most 2 per Istanbul day (docs/PUSH.md). Nothing else is needed from the routine; on a day with more featured stories, only the first two go out.
+- Featuring does **not** send a notification (changed 2026-12-18 at the owner's request). Notifications are the daily summary and, rarely, a push alert: see the next section.
+
+## Push alerts (decision tree, owner's rule from 2026-12-18)
+
+Readers get at most **2 notifications a day**. The daily summary is the default one (docs/DAILY.md, `daily_digests.push`). The second slot is for a push alert: a story big enough to interrupt someone's day. Most days have none. A normal model release is **not** an alert, even a big one (a new Claude, GPT or Gemini version, a new open-weights model, a benchmark record): it goes in the daily summary and can be featured.
+
+Set the alert in the same write as the featured UPDATE: `UPDATE articles SET push_alert = 1 WHERE id = ?`. Only on a story written in this run, and only when every answer below leads to yes:
+
+1. **Is it fresh?** The event happened in the last 12 hours (source date). If not: no alert.
+2. **Was it a surprise?** Not a scheduled launch, keynote, earnings call or an announcement trailed in advance. If it was expected: no alert, unless step 4 (b), (c) or (d) applies anyway.
+3. **Does it reach beyond AI specialists?** Ordinary people who use AI products, most developers, or markets and governments would notice or be affected within days. If only researchers or one niche care: no alert.
+4. **Is it one of these kinds?**
+   - (a) A leadership or ownership shock at a major AI company or platform: CEO or founder leaves or is removed, merger or acquisition of a major lab, a major lab shuts down or splits, or a CEO statement that changes the company's direction or the industry's (e.g. a Cloudflare, OpenAI or Google CEO announcing a policy that changes how the web or AI works for everyone).
+   - (b) A law, court ruling or government action that takes effect and changes how a widely used AI product can be used, sold or trained (a ban, a forced shutdown, a binding ruling), not a draft or a hearing.
+   - (c) A security or safety incident affecting millions of users: a large data leak, a major outage of a top AI service lasting hours, a confirmed misuse wave.
+   - (d) A capability step that the maker's own page backs with numbers and that independent experts call a clear break from the frontier (not "better on benchmarks"), or a frontier model made free or open to everyone.
+   If none fits: no alert.
+5. **Would a reader thank us for the interruption?** If you hesitate, the answer is no.
+
+Then:
+- At most one `push_alert = 1` per Istanbul day. If two stories pass, mark the bigger one only; the other stays in the summary.
+- Name the alert in the run's post ("Push alert: <title>, because <which kind>"), so the owner can see the call.
+- Turning an alert off before it goes out: `UPDATE articles SET push_alert = 0 WHERE id = ?` (the Worker checks every 15 minutes, only between 09:00 and 21:30 in the reader's language zone, so an alert written at 08:33 goes out at 09:00).
+- The Worker enforces the limits (docs/PUSH.md "Sending rules"); the routine only decides which story qualifies.
 
 ## Company and lab tags
 

@@ -1,5 +1,5 @@
 import { LANGS, LANG_META, T, ABOUT, PRIVACY, SLUGS, OLD_SLUGS, slugKey, tagName } from './i18n.js';
-import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR } from './render.js';
+import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR, BELL } from './render.js';
 import { ratingsPage, BOARD_NAMES } from './ratings.js';
 import { BOARDS } from './feeds.js';
 import { glossaryPage, loadTerms, linkTerms } from './glossary.js';
@@ -145,6 +145,26 @@ async function favsPage(env, lang) {
   <noscript><p class="empty">${esc(t.favsNoJs)}</p></noscript>
 </div>`;
   return html(layout({ lang, env, title: t.favs, description: t.favsIntro, path: sectionPath('favs', lang), body, alts: allLangs((l) => sectionPath('favs', l)), noindex: true }), 200, TTL.about);
+}
+
+// Notification inbox: filled in the browser from IndexedDB, which public/sw.js writes when a notification
+// arrives (opened or not). Nothing about it reaches the server; this page is the same for everyone.
+async function inboxPage(env, lang) {
+  const t = T[lang];
+  const body = `<section class="hero"><h1>${esc(t.inbox)}</h1><p>${esc(t.inboxIntro)}</p></section>
+<div class="inbox" data-lang="${lang}" data-count="${esc(t.inboxCount)}" data-allread="${esc(t.inboxAllRead)}" data-new="${esc(t.inboxNewLabel)}" data-removed="${esc(t.inboxRemoved)}"
+  data-k-daily="${esc(t.inboxDaily)}" data-k-alert="${esc(t.inboxAlert)}" data-k-weekly="${esc(t.inboxWeekly)}" data-k-news="${esc(t.inboxNews)}">
+  <div class="inbox-bar" hidden><p class="inbox-count" role="status"></p><button type="button" class="btn inbox-all">${esc(t.inboxMarkAll)}</button></div>
+  <ol class="inbox-list"></ol>
+  <div class="favs-empty inbox-empty glass" hidden>
+    <span class="favs-empty-ic">${BELL}</span>
+    <h2>${esc(t.inboxEmptyTitle)}</h2>
+    <p>${esc(t.inboxEmpty)}</p>
+  </div>
+  <p class="inbox-foot" hidden><button type="button" class="linkish inbox-clear">${esc(t.inboxClear)}</button></p>
+  <noscript><p class="empty">${esc(t.inboxNoJs)}</p></noscript>
+</div>`;
+  return html(layout({ lang, env, title: t.inbox, description: t.inboxIntro, path: sectionPath('inbox', lang), body, alts: allLangs((l) => sectionPath('inbox', l)), noindex: true }), 200, TTL.about);
 }
 
 // Links new stories to company/lab tags by the names in tags.match (see migrations/0008_org_tags.sql).
@@ -605,6 +625,7 @@ async function route(request, env, ctx) {
     if (key === 'daily') return dailyArchive(env, lang, url);
     if (key === 'orgs') return orgsPage(env, lang);
     if (key === 'favs') return favsPage(env, lang);
+    if (key === 'inbox') return inboxPage(env, lang);
     if (key === 'privacy') {
       const t = T[lang];
       return simplePage(env, lang, 'privacy', { title: t.privacy, description: t.privacy, body: `<article class="story"><h1>${esc(t.privacy)}</h1><div class="prose">${md(PRIVACY[lang])}</div></article>` }, TTL.about);

@@ -40,7 +40,7 @@ Every deploy adds a docs/STATE.md entry with the `main` commit it was built from
 | Database | D1 `ai-news` `b3185182-2b91-4e23-be59-7456c47f1e1d`, binding `DB` | all content and state |
 | Web Analytics | Cloudflare, site `ai.senel.tr` | cookieless |
 | Google Analytics | `G-RJM7HB46X4` | only after consent in consent countries (CLAUDE.md, Routes, privacy) |
-| Notifications | Firebase project `ainews-e2450` (FCM topics `news-tr/en/de`) | sending waits for secret `FCM_SA` |
+| Notifications | Firebase project `ainews-e2450` (FCM topics `news-tr/en/de`) | secret `FCM_SA` set on production (2026-12-18) |
 | Code | GitHub `anilsnl/ai-news` (public), branch `main`; orphan branch `deploy-tmp` holds only the last deploy payload | |
 | Writers | two Claude routines (docs/ROUTINES.md) | write D1 rows only |
 
@@ -79,7 +79,7 @@ Column-by-column definitions with comments: the files in `migrations/` (each tab
 | First-party sources only; own words; no copied text; images only with an explicit reuse licence | EDITORIAL.md "Allowed sources", "Images and figures"; CLAUDE.md hard rules |
 | `published_at` = the source's time, never the run time | EDITORIAL.md "Publication date" |
 | Featured (slider): up to 10 at once, as many per run as truly qualify (often 0-2), 48 h / 72 h for breaking, counted from the source date | EDITORIAL.md "Featured" |
-| Notifications: automatic from featured stories (max 2 per Istanbul day; highest `featured_rank` first) and the weekly digest; one per language topic | docs/PUSH.md; code `src/push.js` |
+| Notifications: max 2 a day per language, daily summary first, push alerts only for stories that pass the decision tree (docs/EDITORIAL.md), weekly digest; quiet hours outside 09:00-21:30 local; inbox kept on the device | docs/PUSH.md; code `src/push.js`, `public/sw.js`, `public/app.js` |
 | New technical term in a story that the glossary lacks → add it in the same run, tr/en/de, own words | EDITORIAL.md "Glossary" |
 | New model or available version announced → add to `model_releases` in the same run | EDITORIAL.md "Model timeline" |
 | New company or lab with its first story → create its org tag | EDITORIAL.md "Company and lab tags" |
@@ -122,7 +122,7 @@ Run them with the Cloudflare connector: `POST /accounts/{acct}/d1/database/{db}/
 
 ## Open items (2026-12-17)
 
-- `FCM_SA` not set yet: notifications are built but silent.
+- `FCM_SA` is set on production (2026-12-18).
 - No alert before a free-tier limit is reached; watching is manual (CLAUDE.md "Caching and limits").
 - `feed_items` is never pruned (a few hundred rows a week; fine for years at 500 MB).
 - The daily routine's prompt was aligned on 2026-12-17 (reads HANDOFF/ROUTINES too, featuring per EDITORIAL.md); it still says 7 stories per run vs 8 in EDITORIAL.md, and EDITORIAL.md wins. The weekly prompt was aligned the same day (reads HANDOFF/ROUTINES/WEEKLY, featuring per the docs).

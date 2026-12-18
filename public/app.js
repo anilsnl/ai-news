@@ -1189,6 +1189,97 @@ const toast = (() => {
   window.addEventListener('pageshow', (e) => { if (e.persisted) { refresh(); draw(); } });
 })();
 
+// Notification inbox: public/sw.js saves every notification that arrives (opened or not) in IndexedDB
+// 'ai-inbox' on this device; nothing is sent anywhere. Here: the bell in the header with the unread count,
+// the inbox page, "read" marks (opening the page a notification points to marks it read) and the app badge.
+(() => {
+  if (!('indexedDB' in window)) return;
+  const bell = document.querySelector('.nav-inbox');
+  const root = document.querySelector('.inbox');
+  const idb = () => new Promise((res, rej) => {
+    const r = indexedDB.open('ai-inbox', 1);
+    r.onupgradeneeded = () => { const st = r.result.createObjectStore('items', { keyPath: 'tag' }); st.createIndex('ts', 'ts'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const run = async (mode, fn) => {
+    const db = await idb();
+    try { return await new Promise((res, rej) => { const tx = db.transaction('items', mode); const out = fn(tx.objectStore('items')); tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); }); } finally { db.close(); }
+  };
+  const all = () => run('readonly', (st) => { const box = []; st.index('ts').openCursor(null, 'prev').onsuccess = (e) => { const c = e.target.result; if (c) { box.push(c.value); c.continue(); } }; return box; });
+  const markRead = (tags) => run('readwrite', (st) => { for (const t of tags) st.get(t).onsuccess = (e) => { const x = e.target.result; if (x && !x.read) { x.read = true; st.put(x); } }; });
+  const local = (u) => { try { const x = new URL(u, location.origin); return x.origin === location.origin ? x : null; } catch (_) { return null; } };
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+
+  const paintBell = (items) => {
+    const n = items.filter((x) => !x.read).length;
+    try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (_) { /* not supported */ }
+    if (!bell) return;
+    bell.hidden = !(items.length || get('push-on') === '1');
+    const badge = bell.querySelector('.inbox-n');
+    badge.hidden = !n;
+    badge.textContent = n > 9 ? '9+' : String(n);
+    const label = n ? bell.dataset.unread.replace('{n}', n) : bell.dataset.label;
+    bell.setAttribute('aria-label', label); bell.title = label;
+  };
+
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const draw = (items) => {
+    if (!root) return;
+    const lang = root.dataset.lang;
+    const list = root.querySelector('.inbox-list');
+    const n = items.filter((x) => !x.read).length;
+    list.textContent = '';
+    root.querySelector('.inbox-empty').hidden = items.length > 0;
+    root.querySelector('.inbox-bar').hidden = items.length === 0;
+    root.querySelector('.inbox-foot').hidden = items.length === 0;
+    root.querySelector('.inbox-count').textContent = n ? root.dataset.count.replace('{n}', n) : root.dataset.allread;
+    root.querySelector('.inbox-all').hidden = !n;
+    const when = new Intl.DateTimeFormat(document.documentElement.lang || lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    for (const x of items) {
+      const u = local(x.url);
+      const li = el('li');
+      const a = el('a', `inbox-item glass${x.read ? '' : ' unread'}`);
+      a.href = u ? u.pathname + u.search : '/';
+      const meta = el('span', 'inbox-meta');
+      if (!x.read) { const dot = el('span', 'inbox-dot'); meta.append(dot, el('span', 'sr-only', `${root.dataset.new}: `)); }
+      meta.append(el('span', 'inbox-kind', root.dataset[`k${(x.kind || 'news').replace(/^./, (c) => c.toUpperCase())}`] || root.dataset.kNews));
+      const tm = el('time', null, when.format(new Date(x.ts))); tm.dateTime = new Date(x.ts).toISOString();
+      meta.append(el('span', 'dot', '·'), tm);
+      a.append(meta, el('strong', 'inbox-title', x.title));
+      if (x.body) a.append(el('span', 'inbox-body', x.body));
+      a.addEventListener('click', () => { if (!x.read) markRead([x.tag]).catch(() => {}); });
+      li.append(a);
+      list.append(li);
+    }
+  };
+
+  const refresh = async () => {
+    let items = [];
+    try { items = await all(); } catch (_) { /* private mode or blocked */ }
+    // The page a notification points to counts as read once it is open.
+    const here = items.filter((x) => !x.read && (local(x.url) || {}).pathname === location.pathname);
+    if (here.length) { try { await markRead(here.map((x) => x.tag)); here.forEach((x) => { x.read = true; }); } catch (_) { /* ignore */ } }
+    paintBell(items);
+    draw(items);
+  };
+  if (root) {
+    root.querySelector('.inbox-all').addEventListener('click', async () => {
+      try { await markRead((await all()).map((x) => x.tag)); } catch (_) { /* ignore */ }
+      await refresh();
+      const first = root.querySelector('.inbox-item'); if (first) first.focus();
+    });
+    root.querySelector('.inbox-clear').addEventListener('click', async () => {
+      try { await run('readwrite', (st) => { st.clear(); }); } catch (_) { /* ignore */ }
+      await refresh();
+      toast(root.dataset.removed);
+    });
+  }
+  refresh();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'inbox') refresh(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+})();
+
 // Google Analytics, only after the reader accepts in the cookie banner (or turns it on in Settings).
 // Until then gtag.js is never requested and no cookie is written. Ads storage stays denied always.
 // Only in countries that need consent (src/worker.js CONSENT_CC via /api/geo); elsewhere it is on by default.

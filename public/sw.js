@@ -1,9 +1,9 @@
 // AI Haber service worker: offline fallback, cached pages you visited, fast static assets.
-const VERSION = 'v41';
+const VERSION = 'v42';
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const IMAGES = `images-${VERSION}`;
-const PRECACHE = ['/offline', '/styles.css?v=36', '/app.js?v=31', '/prefs.js?v=4', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
+const PRECACHE = ['/offline', '/styles.css?v=37', '/app.js?v=32', '/prefs.js?v=4', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 const MAX_PAGES = 40;
 const MAX_IMAGES = 80;
 const SLOW_MS = 2500;
@@ -87,23 +87,60 @@ self.addEventListener('fetch', (e) => {
   }
 });
 
-// Web push (Firebase Cloud Messaging, data-only messages from src/push.js): show the notification
-// ourselves and open the story on tap.
+// Notification inbox, kept only on this device (IndexedDB 'ai-inbox', store 'items', key = tag).
+// public/app.js reads the same store for the inbox page and the unread count. Same small helper in both files.
+const INBOX_MAX = 60;
+const idb = () => new Promise((res, rej) => {
+  const r = indexedDB.open('ai-inbox', 1);
+  r.onupgradeneeded = () => { const st = r.result.createObjectStore('items', { keyPath: 'tag' }); st.createIndex('ts', 'ts'); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const inboxDo = async (fn) => {
+  const db = await idb();
+  try {
+    return await new Promise((res, rej) => { const tx = db.transaction('items', 'readwrite'); const out = fn(tx.objectStore('items')); tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); });
+  } finally { db.close(); }
+};
+const inboxAll = () => inboxDo((st) => { const box = []; st.index('ts').openCursor(null, 'prev').onsuccess = (e) => { const c = e.target.result; if (c) { box.push(c.value); c.continue(); } }; return box; });
+async function inboxBadge() {
+  const n = (await inboxAll()).filter((x) => !x.read).length;
+  try { if (self.navigator.setAppBadge) { if (n) await self.navigator.setAppBadge(n); else await self.navigator.clearAppBadge(); } } catch (_) { /* not supported */ }
+  for (const w of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) w.postMessage({ type: 'inbox' });
+}
+async function inboxSave(d) {
+  const item = { tag: String(d.tag || `n-${Date.now()}`).slice(0, 120), kind: String(d.kind || 'news').slice(0, 20), title: String(d.title || '').slice(0, 200), body: String(d.body || '').slice(0, 400), url: String(d.url || '/').slice(0, 400), ts: Date.parse(d.ts) || Date.now(), read: false };
+  await inboxDo((st) => { st.get(item.tag).onsuccess = (e) => { const old = e.target.result; if (old && old.read) item.read = true; st.put(item); }; });
+  const all = await inboxAll();
+  if (all.length > INBOX_MAX) await inboxDo((st) => { for (const x of all.slice(INBOX_MAX)) st.delete(x.tag); });
+}
+async function inboxRead(tag) {
+  if (!tag) return;
+  await inboxDo((st) => { st.get(tag).onsuccess = (e) => { const x = e.target.result; if (x && !x.read) { x.read = true; st.put(x); } }; });
+}
+
+// Web push (Firebase Cloud Messaging, data-only messages from src/push.js): save it in the inbox first
+// (so it is there even if the notification is never opened), then show it and update the app badge.
 self.addEventListener('push', (e) => {
   let d = {};
   try { const j = e.data ? e.data.json() : {}; d = j.data || j.notification || j; } catch (_) { d = { title: e.data ? e.data.text() : '' }; }
   const title = d.title || 'AI Haber';
-  e.waitUntil(self.registration.showNotification(title, {
-    body: d.body || '', tag: d.tag || undefined, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
-    data: { url: d.url || '/' },
-  }));
+  e.waitUntil((async () => {
+    try { await inboxSave(d); } catch (_) { /* storage full or blocked: still show it */ }
+    await self.registration.showNotification(title, {
+      body: d.body || '', tag: d.tag || undefined, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
+      data: { url: d.url || '/', tag: d.tag || '' },
+    });
+    try { await inboxBadge(); } catch (_) { /* ignore */ }
+  })());
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   let url = '/';
   try { const u = new URL(e.notification.data && e.notification.data.url || '/', self.location.origin); if (u.origin === self.location.origin) url = u.href; } catch (_) { /* stay on home */ }
+  const tag = e.notification.data && e.notification.data.tag;
   e.waitUntil((async () => {
+    try { await inboxRead(tag); await inboxBadge(); } catch (_) { /* ignore */ }
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const w of wins) { if ('focus' in w) { await w.navigate(url).catch(() => {}); return w.focus(); } }
     return self.clients.openWindow(url);

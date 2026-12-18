@@ -912,3 +912,31 @@ a.dsw-d:hover{background:rgba(255,255,255,.07)}
 .dsw-cal:hover{color:var(--text)}
 .dsw-cal .wk-glyph{width:20px;height:20px}
 .hs-dsw .hs-btn{width:30px;height:30px}
+
+/* Notification inbox (header bell + /tr/bildirimler page). Kept on the device by sw.js and app.js. */
+.nav-inbox{position:relative;border:1px solid rgba(255,255,255,.14);text-decoration:none}
+.nav-inbox[hidden]{display:none}
+.nav-inbox[aria-current="page"]{color:var(--text);border-color:rgba(139,123,255,.6)}
+.inbox-n{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--hot);color:#fff;font-size:11.5px;font-weight:700;line-height:19px;text-align:center;box-shadow:0 0 0 2px #0a0c11}
+.inbox-n[hidden]{display:none}
+.inbox{max-width:720px;margin:0 auto}
+.inbox-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.inbox-bar[hidden]{display:none}
+.inbox-count{margin:0;color:var(--muted)}
+.inbox-all[hidden]{display:none}
+.inbox-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.inbox-item{display:grid;gap:5px;padding:14px 16px;border-radius:18px;color:var(--muted);text-decoration:none;min-height:44px}
+.inbox-item:hover .inbox-title{text-decoration:underline;text-underline-offset:3px}
+.inbox-item:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.inbox-meta{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--faint)}
+.inbox-kind{font-weight:600;color:var(--muted)}
+.inbox-dot{width:9px;height:9px;border-radius:50%;background:var(--accent2);flex:none}
+.inbox-title{font-size:17px;line-height:1.35;color:var(--muted);font-weight:600}
+.inbox-item.unread .inbox-title{color:var(--text);font-weight:700}
+.inbox-item.unread .inbox-kind{color:var(--accent2)}
+.inbox-body{font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.inbox-empty .favs-empty-ic{background:rgba(61,214,245,.12);color:var(--accent2)}
+.inbox-foot{margin:18px 0 0;text-align:center;color:var(--faint);font-size:14px}
+.inbox-foot[hidden]{display:none}
+@media (max-width:560px){.top-tools .nav-inbox{width:40px;height:40px}}
+.inbox-all{margin:0;border:0;font:inherit;font-weight:700;min-height:44px;cursor:pointer;flex:none}

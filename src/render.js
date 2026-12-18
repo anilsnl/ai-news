@@ -145,6 +145,7 @@ export function ttsButton(lang, text, label, extraClass = '') {
   return `<button class="tts ${extraClass}" type="button" data-tts="${esc(sayable(text, lang))}" data-lang="${(LANG_META[lang] || LANG_META.en).voice}" data-label="${esc(label)}" data-stop="${esc(t.stop)}" aria-label="${esc(label)}" hidden>${speaker}<span>${esc(label)}</span></button>`;
 }
 
+export const BELL = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.6 1.8H4.9zM10 20.6a2.2 2.2 0 0 0 4 0"/></svg>';
 export const STAR = '<svg class="star" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" fill-opacity="0" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
 
 // Star button for favorites. Hidden until app.js runs; the data it stores is only what a card needs.
@@ -374,7 +375,7 @@ export function layout({ lang, title, description, path, body, env, canonical, a
   // Which top-level section this page belongs to. Articles and tag pages belong to the news section.
   const home = `/${lang}/`;
   const secOf = (p) => {
-    for (const k of ['dev', 'health', 'ratings', 'search', 'favs', 'about', 'orgs', 'daily', 'weekly', 'glossary', 'timeline', 'privacy']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
+    for (const k of ['dev', 'health', 'ratings', 'search', 'favs', 'inbox', 'about', 'orgs', 'daily', 'weekly', 'glossary', 'timeline', 'privacy']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
     return 'news';
   };
   // A page can name its section when the path alone does not say it (a developer article lives under /a/).
@@ -429,8 +430,8 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 ${SPLASH_LINKS}
 <style id="tabs-css"></style>
 <script src="/prefs.js?v=4"></script>
-<link rel="stylesheet" href="/styles.css?v=36">
-<script src="/app.js?v=31" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=37">
+<script src="/app.js?v=32" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -456,6 +457,7 @@ ${jsonld ? ldJson(jsonld) : ''}
     <div class="top-tools">
       <a class="nav-search" href="${hrefOf('search')}"${cur('search')} aria-label="${esc(t.search)}">${icon.search}<span class="nav-search-t">${esc(t.search)}</span></a>
       <button type="button" class="install-btn" hidden aria-label="${esc(t.installShort)}" title="${esc(t.install)}">${icon.install}<span class="install-t">${esc(t.installShort)}</span></button>
+      <a class="icon-btn nav-inbox" href="/${lang}/${SLUGS.inbox[lang]}"${path === `/${lang}/${SLUGS.inbox[lang]}` ? ' aria-current="page"' : ''} aria-label="${esc(t.inbox)}" title="${esc(t.inbox)}" data-label="${esc(t.inbox)}" data-unread="${esc(t.inboxUnread)}" hidden>${BELL}<span class="inbox-n" aria-hidden="true" hidden></span></a>
       ${switcher}
     </div>
   </div>
