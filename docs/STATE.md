@@ -4,11 +4,17 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v32, app.js v29, prefs.js v4, push.js v1, offline.html v32, service worker VERSION v37.
+- Assets: styles.css v33, app.js v30, prefs.js v4, push.js v1, offline.html v33, service worker VERSION v38.
 - Worker version 731dc704-6ff8-4ce7-bdaa-17ac82c2c10a (main 8ce387d). Previous for rollback: 109a2153-ffe1-4c81-bd5e-33c28e460332.
 - Live D1: migrations 0001-0013 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 6 tagged `health`, 0 daily summaries, 0 pronunciation rows (Dec 18 09:30).
 - `FCM_SA` not set; notifications silent.
 
+## 2026-12-18 10:10 (Istanbul) · home and story UX review, quieter notes
+- Owner asked for an independent UX review (Apple HIG plus news-site habits) of the home top, the featured slider and the share position, and for calmer AI/voice notes.
+- Home: the big daily card and the weekly notice are replaced by one summary row of compact tiles (daily: icon, date, two-line title, own listen button; weekly: latest digest, "Yeni" badge for 7 days). They open the full page directly; no popup, because a preview sheet would add a step and repeat the page. One tile spans the full width; tiles stack below 360 px or at the largest text size. Order: hero, summary row, featured slider, company strip, tag bar, list. The weekly chip is left out of the home tag bar (the tile covers it).
+- Featured slider on phones (max-width 520 px): slides 88% wide with a 10 px gap so the next one peeks, height clamp(360px, 92vw, 440px), no autoplay and no pause button (WCAG 2.2.2). app.js measures the slide step instead of the track width.
+- Story page: the full share block stays at the end; a round share button (system share sheet, else copy link with a status line) sits in the listen/favorite row, and the favorite button there is icon-only.
+- Notes: the cover note is a small pill on the image ("Otomatik üretilmiş görsel"), the AI note under sources is one short line with an info icon and still names Claude, and the daily page's device-voice tip is shorter and hides once a voice is chosen. All three stay visible; only their weight changed.
 ## 2026-12-18 09:35 (Istanbul) · health and medicine section
 
 - New topic tag `health` ("Sağlık ve tıp" / "Health & medicine" / "Gesundheit & Medizin", migration 0013) with its own section page `/tr/saglik`, `/en/health`, `/de/gesundheit`, built like the developer section (`SECTION_TAGS` in src/worker.js). Articles with the tag get the section in their breadcrumb (developer wins if both).

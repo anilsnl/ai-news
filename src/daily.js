@@ -72,7 +72,7 @@ export function dailyBody({ d, items, prev, next }, lang, base) {
     <p class="wk-dek">${esc(d.title)}</p>
     <p class="wk-meta">${esc(fill(t.weeklyCount, { n: items.length }))}<span class="dot">·</span>${esc(fill(t.readMin, { n: minutes }))}</p>
     <div class="tts-row">${ttsButton(lang, d.speech, t.dailyListen)}</div>
-    <p class="day-voice-tip">${esc(t.dailyVoiceTip)} <button type="button" class="linkish voice-open">${esc(t.readAloudSettings)}</button></p>
+    <p class="day-voice-tip info-note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>${esc(t.dailyVoiceTip)}</span> <button type="button" class="linkish voice-open">${esc(t.readAloudSettings)}</button></p>
   </header>
   <p class="wk-intro">${esc(d.intro)}</p>
   <h2 class="sr-only">${esc(d.title)}</h2>

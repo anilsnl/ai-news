@@ -9,7 +9,7 @@ Once a day the site publishes a short summary of that day's AI news in Turkish, 
 Pages (built by the Worker from the rows; nothing else is needed):
 - Day: `/tr/gunun-ozeti/2026-12-17`, `/en/daily-brief/2026-12-17`, `/de/tagesueberblick/2026-12-17`
 - Archive: the same path without the date (`/tr/gunun-ozeti`). It is also a tab ("Bugün" / "Today" / "Heute"), in the More list by default.
-- Home: the newest published summary shows as a card at the top of the home page for 30 hours after `published_at`, with a listen button and a link to the day page.
+- Home: the newest published summary shows as a compact tile in the summary row at the top of the home page for 30 hours after `published_at`: its title (two lines at most), a separate listen button and a link to the day page. The latest weekly digest sits beside it. Keep the title short so it reads in two lines.
 - Sitemap and structured data are added automatically. There is no notification for the daily summary.
 
 ## Which run writes it, and which day

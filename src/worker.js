@@ -10,9 +10,9 @@ import { orgLogo } from './logo.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
 import { hit as statHit, statsPage, rollupStats } from './stats.js';
-import { latestDaily, dailyCard, dailyData, dailyBody, dailyLd, dailyArchiveData, dailyArchiveBody, dailyPath, dayLabel } from './daily.js';
+import { latestDaily, SUN, dailyData, dailyBody, dailyLd, dailyArchiveData, dailyArchiveBody, dailyPath, dayLabel } from './daily.js';
 import { loadPron } from './pronounce.js';
-import { latestDigest, weeklyNote, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
+import { latestDigest, digestData, digestBody, digestLd, archiveData, archiveBody, weeklyPath, weekRange, CALENDAR } from './weekly.js';
 
 const PAGE_SIZE = 12;
 const LANG_RE = LANGS.join('|');
@@ -186,6 +186,26 @@ function orgStrip(orgs, lang) {
   return `<nav class="stories" aria-label="${esc(t.orgsTitle)}"><ul>${items}${more}</ul></nav>`;
 }
 
+// Home page: one row of compact tiles for the latest daily summary (30 h) and the latest weekly digest.
+// Each tile is one link to the full page; the daily tile has its own listen button beside the link.
+// With one summary the tile spans the row; with none the row is left out.
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+const INFO_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+const NEW_WEEKLY_MS = 7 * 86400e3;
+function summaryRow(day, digest, lang, now = Date.now()) {
+  const t = T[lang];
+  const tiles = [];
+  if (day) {
+    tiles.push(`<div class="sum-tile glass"><a class="sum-link" href="${dailyPath(lang, day.id)}"><span class="sum-ic sum-sun">${SUN}</span><span class="sum-txt"><span class="sum-eye">${esc(t.daily)} · <time datetime="${esc(day.id)}">${esc(dayLabel(day.id, lang, false))}</time></span><span class="sum-title">${esc(day.title)}</span></span></a>${ttsButton(lang, day.speech, t.dailyListen, 'small sum-tts')}</div>`);
+  }
+  if (digest) {
+    const fresh = now - Date.parse(digest.published_at) <= NEW_WEEKLY_MS;
+    tiles.push(`<div class="sum-tile glass"><a class="sum-link" href="${weeklyPath(lang, digest.id)}"><span class="sum-ic sum-cal">${CALENDAR}</span><span class="sum-txt"><span class="sum-eye">${esc(t.weekly)}${fresh ? ` <span class="sum-new">${esc(t.newBadge)}</span>` : ''}</span><span class="sum-title">${esc(digest.title)}</span><span class="sum-sub">${esc(weekRange(digest.week_start, digest.week_end, lang))}</span></span></a></div>`);
+  }
+  if (!tiles.length) return '';
+  return `<section class="sum-row${tiles.length === 1 ? ' one' : ''}" aria-labelledby="sum-h"><h2 id="sum-h" class="sr-only">${esc(t.summaries)}</h2>${tiles.join('')}</section>`;
+}
+
 async function listingPage(env, lang, url, { tagSlug = null, section = null } = {}) {
   const t = T[lang];
   const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
@@ -215,7 +235,8 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   if (after && !hasNewer) return Response.redirect(`${url.origin}${base}`, 302);
   const alts = allLangs((l) => (section ? sectionPath(section, l) : tagSlug ? `/${l}/tag/${tagSlug}` : `/${l}/`));
   const weeklyChip = `<a class="chip chip-weekly" href="${weeklyPath(lang)}">${CALENDAR}<span>${esc(t.weekly)}</span></a>`;
-  const tagBar = section ? '' : `<nav class="tagbar" aria-label="${esc(t.tags)}">${weeklyChip}<a class="chip${tagSlug ? '' : ' on'}" href="/${lang}/"${tagSlug || deep ? '' : ' aria-current="page"'}>${esc(t.all)}</a>${tags
+  // The home page has the weekly tile in the summary row, so its tag bar leaves the weekly chip out.
+  const tagBar = section ? '' : `<nav class="tagbar" aria-label="${esc(t.tags)}">${isHome && !deep ? '' : weeklyChip}<a class="chip${tagSlug ? '' : ' on'}" href="/${lang}/"${tagSlug || deep ? '' : ' aria-current="page"'}>${esc(t.all)}</a>${tags
     .map((g) => `<a class="chip${g.slug === tagSlug ? ' on' : ''}" href="/${lang}/tag/${g.slug}"${g.slug === tagSlug && !deep ? ' aria-current="page"' : ''}>${esc(tagName(g, lang))}</a>`).join('')}${orgsChip(lang, tag?.kind === 'org')}</nav>`;
   const heading = SECTION_TEXT[section] ? t[SECTION_TEXT[section][0]] : tag ? tagName(tag, lang) : t.latest;
   let cards = '';
@@ -229,7 +250,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const heroTitle = featured.length ? t.featured : heading;
   const isOrg = tag?.kind === 'org';
   const intro = SECTION_TEXT[section] ? t[SECTION_TEXT[section][1]] : isOrg ? fill(t.orgIntro, { name: heading }) : t.tagline;
-  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${isHome && !deep ? dailyCard(day, lang) : ''}${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${orgStrip(orgs, lang)}${cards}${pager}`;
+  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${isHome && !deep ? summaryRow(day, digest, lang) + (featured.length ? slider(featured, lang) : '') + orgStrip(orgs, lang) + tagBar : tagBar}${cards}${pager}`;
   const title = section || tag ? heading : '';
   return html(layout({
     lang, env, title, description: SECTION_TEXT[section] ? t[SECTION_TEXT[section][1]] : isOrg ? fill(t.orgIntro, { name: heading }) : undefined, path: url.pathname, canonical: base, body, alts,
@@ -336,18 +357,19 @@ async function articlePage(env, lang, slug, url) {
     <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}" title="${esc(t.published)}">${esc(fmtDate(a.published_at, lang))}</time>
   </div>
   <h1>${esc(a.title)}</h1>
-  <figure class="hero-cover"><img src="/cover/${esc(a.id)}.svg" alt="" width="1200" height="630"><figcaption>${esc(t.coverNote)}</figcaption></figure>
+  <figure class="hero-cover"><img src="/cover/${esc(a.id)}.svg" alt="" width="1200" height="630"><figcaption class="ai-pill">${INFO_ICON}<span>${esc(t.coverNote)}</span></figcaption></figure>
   <div class="lead-row">
     <p class="lead">${esc(a.summary)}</p>
   </div>
   <div class="tts-row">
     ${ttsButton(lang, `${plain(a.title)}. ${plain(a.summary)}`, t.listen)}
     ${ttsButton(lang, speakSections(a.title, a.summary, a.body, figs, lang), t.listenAll, 'ghost')}
-    ${favButton(a, lang)}
+    ${favButton(a, lang, 'small')}
+    <button type="button" class="sh-quick" data-url="${esc(url0)}" data-title="${esc(a.title)}" data-done="${esc(t.copied)}" aria-label="${esc(t.share)}" hidden>${SHARE_ICON}<span class="sh-tip" aria-hidden="true">${esc(t.share)}</span></button>
   </div>
   <div class="prose">${linkTerms(md(a.body, figs, lang), terms, lang)}</div>
   ${tl}
-  <section class="sources"><h2>${esc(t.sources)}</h2><ol>${srcList}</ol><p class="note">${esc(t.disclaimer)}</p></section>
+  <section class="sources"><h2>${esc(t.sources)}</h2><ol>${srcList}</ol><p class="note info-note">${INFO_ICON}<span>${esc(t.disclaimer)}</span></p></section>
   <div class="chips">${tagChips}</div>
   ${shareBlock(lang, url0, a.title)}
 </article>

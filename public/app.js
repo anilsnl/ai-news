@@ -282,7 +282,10 @@
   const DELAY = 7000;
   let index = 0, timer = null, userPaused = reduce.matches, hover = false;
 
-  const current = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+  // Slide step: on phones slides are 88% wide with a gap so the next one peeks, so measure it.
+  const step = () => (slides.length > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : track.clientWidth) || track.clientWidth || 1;
+  const phone = window.matchMedia('(max-width:520px)');
+  const current = () => Math.min(slides.length - 1, Math.round(track.scrollLeft / step()));
   const mark = (i) => {
     index = i;
     dots.forEach((d, k) => (k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
@@ -293,14 +296,15 @@
   };
   const go = (i, smooth = true) => {
     const n = (i + slides.length) % slides.length;
-    track.scrollTo({ left: n * track.clientWidth, behavior: smooth && !reduce.matches ? 'smooth' : 'auto' });
+    track.scrollTo({ left: n * step(), behavior: smooth && !reduce.matches ? 'smooth' : 'auto' });
     mark(n);
   };
   const speaking = () => (window.ttsActive ? window.ttsActive() : false);
   const stop = () => { clearInterval(timer); timer = null; };
   const start = () => {
     stop();
-    if (userPaused || hover || document.hidden) return;
+    // No autoplay on phones: the next slide peeks, people swipe themselves (WCAG 2.2.2).
+    if (userPaused || hover || document.hidden || phone.matches) return;
     timer = setInterval(() => { if (!speaking()) go(index + 1); }, DELAY);
   };
   const setPaused = (p) => {
@@ -444,6 +448,38 @@ if ('serviceWorker' in navigator) {
   if (q) sw.querySelectorAll('ul a').forEach((a) => { const u = new URL(a.href); u.searchParams.set('q', q); a.href = u.pathname + u.search; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sw.open) { sw.open = false; sw.querySelector('summary').focus(); } });
   document.addEventListener('click', (e) => { if (sw.open && !sw.contains(e.target)) sw.open = false; });
+})();
+
+// Quick share in the story's action row: system share sheet where it exists, otherwise copy the link
+// and announce it in a polite status line. Hidden when neither is possible.
+(() => {
+  const b = document.querySelector('.sh-quick');
+  if (!b) return;
+  const canCopy = !!(navigator.clipboard && navigator.clipboard.writeText);
+  if (!navigator.share && !canCopy) return;
+  const st = document.createElement('p');
+  st.className = 'quick-status';
+  st.setAttribute('role', 'status');
+  b.after(st);
+  b.hidden = false;
+  let t;
+  b.addEventListener('click', () => {
+    if (navigator.share) { navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(() => {}); return; }
+    navigator.clipboard.writeText(b.dataset.url).then(() => {
+      b.classList.add('done');
+      st.textContent = b.dataset.done || '';
+      clearTimeout(t);
+      t = setTimeout(() => { b.classList.remove('done'); st.textContent = ''; }, 3000);
+    }).catch(() => {});
+  });
+})();
+
+// Daily page: the device-voice tip only shows until a voice has been chosen for this language.
+(() => {
+  const tip = document.querySelector('.day-voice-tip');
+  if (!tip) return;
+  const l = (document.documentElement.lang || 'tr').slice(0, 2).toLowerCase();
+  try { if (localStorage.getItem(`tts-voice-${l}`)) tip.hidden = true; } catch (_) { /* private mode */ }
 })();
 
 // Share: the system share sheet and copy-link only appear where the browser supports them.
