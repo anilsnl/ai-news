@@ -5,7 +5,7 @@ Two routes. Both end with the same checks.
 ## Before any deploy
 
 - Code and docs committed and pushed to `main` (the repo is the record; a deploy from uncommitted files is lost on the next one).
-- Changed any file in `public/`? Bump its `?v=` everywhere it is referenced (`src/render.js`, `public/sw.js`, `public/offline.html`) and bump `VERSION` in `public/sw.js`. The service worker serves CSS/JS cache-first, so without the bump phones keep the old file. Current values are in the newest entry of docs/STATE.md.
+- Changed any file in `public/`? Bump its `?v=` everywhere it is referenced (`src/render.js`, `public/sw.js`, `public/offline.html`, and `public/app.js` for `push.js?v=`; `grep -rn 'name.js?v=' src public` finds them all) and bump `VERSION` in `public/sw.js`. The service worker serves CSS/JS cache-first, so without the bump phones keep the old file. Current values are in the newest entry of docs/STATE.md.
 - New table or column? Write `migrations/00NN_name.sql` (idempotent where SQLite allows: `IF NOT EXISTS`) and apply it before the code that needs it (see "Migrations").
 - axe: 0 violations on every page type: `npm install` once, then `npx wrangler dev --local` in one terminal and `node scripts/axe_check.mjs` in another (contrast is checked by hand on the glass surfaces).
 
@@ -15,7 +15,7 @@ Two routes. Both end with the same checks.
 npx wrangler deploy
 ```
 
-Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-0011 were applied through the D1 query API, so D1 has no `d1_migrations` table, and wrangler would try to run all of them again (0002's `ALTER TABLE` fails on the existing column). Apply a new migration file with `npx wrangler d1 execute ai-news --remote --file migrations/00NN_x.sql` instead, and record it in the table below.
+Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-0015 were applied through the D1 query API, so D1 has no `d1_migrations` table, and wrangler would try to run all of them again (0002's `ALTER TABLE` fails on the existing column). Apply a new migration file with `npx wrangler d1 execute ai-news --remote --file migrations/00NN_x.sql` instead, and record it in the migrations table in this file.
 
 ## Route B: Claude session without wrangler auth (how every deploy so far was done)
 
@@ -64,11 +64,11 @@ Browser Rendering's free tier rate-limits: wait at least 13 seconds between call
 | 0014_push_rules.sql | articles.push_alert, daily_digests.push (notification rules) | yes (2026-12-18) |
 | 0015_profiles.sql | articles.audience, weekly_digest_profiles, audience for the 64 existing stories | yes (2026-12-18 10:10Z) |
 
-Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists. Add a row here whenever you apply a new file.
+Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists; 0014 and 0015 were checked by reading back their columns and rows on 2026-12-18. Add a row here whenever you apply a new file.
 
 
 Writing a new migration:
-- Number it after the last one in the table below and apply it to the live database **before** deploying code that needs it.
+- Number it after the last one in the table above and apply it to the live database **before** deploying code that needs it.
 - SQLite has no `ADD COLUMN IF NOT EXISTS`: check with `PRAGMA table_info(articles)` before running an `ALTER TABLE ... ADD COLUMN`, and give a `NOT NULL` column a `DEFAULT`.
 - Avoid the routine windows (08:30-09:30 and 20:30-21:30 Istanbul, Sundays 17:45-18:45).
 - Note the Time Travel bookmark for "now" before running it.

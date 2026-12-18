@@ -108,10 +108,12 @@ The week page has a "Kimin için özet?" switcher (docs/PROFILES.md). General is
 
 - Write one for a profile only when at least one of the week's items has that key in `articles.audience` (read it in step 1: `SELECT id, audience FROM articles WHERE id IN (...)`). Skip a profile with no stories; its button then does not show.
 - `title`: one line, up to about 90 characters, the two or three things that matter most to that reader.
-- `body`: 3-5 sentences, up to about 600 characters, plain text (no links, markdown or line breaks needed; blank lines become paragraphs). What the week meant for that reader and what to look at below. Built only from the week's articles that fit the profile; same rules as the intro: own words, no new facts, numbers exactly as the articles give them, claims attributed.
+- `body`: **at most 5 sentences, aim for 4** (owner's rule 2026-12-18: "Max 4-5 cümle"), up to about 650 characters, plain text (no links, markdown or line breaks needed; blank lines become paragraphs). What the week meant for that reader and what to look at below. Built only from the week's articles that fit the profile; same rules as the intro: own words, no new facts, numbers exactly as the articles give them, claims attributed.
 - The list under it is filtered on the page by `articles.audience`; you do not choose items per profile.
 - With the repo script, add them to the JSON as `"profiles": {"dev": {"tr": {"title": "...", "body": "..."}, "en": {...}, "de": {...}}, ...}`; `scripts/weekly_to_statements.py` emits the DELETE and INSERTs.
 - If a week's stories have no `audience` yet (older weeks), set it first as EDITORIAL.md "Audience" says.
+- Where it shows: right under the "Kimin için özet?" buttons, before the story list; `title` as a heading, `body` as the paragraph. It is in the same cached HTML as the rest of the page (one parallel query on an uncached render), and switching profiles makes no request.
+- Examples with all four profiles: `data/weekly/2026-w49.json` and `data/weekly/2026-w50.json` (`"profiles"`).
 
 ## Step 5: check
 
@@ -133,15 +135,13 @@ Post one short message in the main chat: the Turkish title, the number of items 
 
 ## Fixing or hiding a digest
 
-- Fix text or items: run step 4 again with the corrected content (same `id`).
+- Fix text, items or interest summaries: update the rows in place (`weekly_digest_i18n`, `weekly_digest_items`, `weekly_digest_item_i18n`, `weekly_digest_profiles`), or run step 4 again with the same `id` **and the same `published_at`**. Never give a published digest a new `published_at`: that restarts the 7-day home notice and can send the digest notification again (push_log only remembers 48 hours).
 - Hide: `UPDATE weekly_digests SET status = 'hidden' WHERE id = ?`. Pages then return 404 and the archive skips it.
 
 ## Schema
 
 `migrations/0005_weekly.sql`: `weekly_digests` (id, week_start, week_end, published_at, status draft/published/hidden), `weekly_digest_i18n` (digest_id, lang, title, intro), `weekly_digest_items` (digest_id, article_id, position, theme), `weekly_digest_item_i18n` (digest_id, article_id, lang, blurb). `migrations/0015_profiles.sql`: `weekly_digest_profiles` (digest_id, profile dev/ai/health/biz, lang, title, body).
 
-## Fixing a published digest
-
-To correct text or items, update the rows in place (`weekly_digest_i18n`, `weekly_digest_items`) and leave `published_at` as it is. Re-running the insert step with a new `published_at` restarts the 7-day home notice and can send the digest notification again.
+## Page layout
 
 - Week pages open with a week strip (`nav.dsw`, last 8 ISO weeks, "Bu hafta"/"Geçen hafta", empty weeks dimmed) and a calendar button to the archive. Logic: `weekStrip` in src/weekly.js.

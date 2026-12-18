@@ -1,6 +1,6 @@
 # CLAUDE.md · ai-news (ai.senel.tr)
 
-Read this first when you pick up work on this repo after a context loss. Taking over the whole system (map, who writes which table, scheduled jobs, health checks): `docs/HANDOFF.md`. Scheduled jobs and the Claude routines' IDs and prompts: `docs/ROUTINES.md`. Deploy, rollback, migrations, secrets: `docs/DEPLOY.md`. Current state and history: `docs/STATE.md`. Writing rules for the news routine: `docs/EDITORIAL.md`. Daily and weekly summaries: `docs/DAILY.md`, `docs/WEEKLY.md`. Notifications: `docs/PUSH.md`. Interest profiles: `docs/PROFILES.md`.
+Read this first when you pick up work on this repo after a context loss (it holds the hard rules), then `docs/HANDOFF.md` and the files it lists in its read order. Taking over the whole system (map, who writes which table, scheduled jobs, health checks): `docs/HANDOFF.md`. Scheduled jobs and the Claude routines' IDs and prompts: `docs/ROUTINES.md`. Deploy, rollback, migrations, secrets: `docs/DEPLOY.md`. Current state and history: `docs/STATE.md`. Writing rules for the news routine: `docs/EDITORIAL.md`. Daily and weekly summaries: `docs/DAILY.md`, `docs/WEEKLY.md`. Notifications: `docs/PUSH.md`. Interest profiles: `docs/PROFILES.md`.
 
 ## Hard rules
 
@@ -42,7 +42,7 @@ One Cloudflare Worker (`src/worker.js`) renders every page on the server, plus s
 - Account `79e99b4e97555f88f9e93c353e1d0ff9`, zone `senel.tr` `d3e84800be386b7486b9ddd1598f1cb1`, custom domain `ai.senel.tr`, `workers_dev: false`.
 - Worker `ai-news`; D1 binding `DB` -> database `ai-news` `b3185182-2b91-4e23-be59-7456c47f1e1d`; assets binding `ASSETS`.
 - Vars: `SITE_NAME` "AI Haber", `SITE_URL` "https://ai.senel.tr", `CF_BEACON_TOKEN` = `360921bfc1534003ba675ee896c904fa` (the beacon token, public by design). The Web Analytics site `ai.senel.tr` also has a separate site tag `28c3281c183045bda067ec8eb232d172`, used only by the analytics API; it is not the token.
-- Cron `*/15 * * * *`: one job per run (feeds, or the ratings refresh when 12 h old) to stay inside 10 ms CPU.
+- Cron `*/15 * * * *`: every run does the small steps (stats rollup, org-tag linking, push) and then one heavy job (feeds, or the ratings refresh when 12 h old) to stay inside 10 ms CPU. Details: docs/ROUTINES.md.
 
 ### Schema (D1)
 
@@ -87,7 +87,7 @@ Free limits in the order they would bite:
 1. **Workers: 100,000 requests/day** (resets 00:00 UTC). Static assets in `public/` do not count; cache hits still do. One page view costs more than one request: the page itself, `POST /api/hit` (counter), `/api/geo` on the first visit, one `/cover/<id>.svg` per card or slide shown, and up to 16 `/logo/<slug>` on the home page. Plan for about 5-20 Worker requests per page view, so roughly 5,000-20,000 page views a day before the limit. Over the limit, requests get an error page until the reset; nothing is charged.
 2. **D1: 5M rows read/day, 100k rows written/day.** Caching keeps reads low; one uncached home render reads a few hundred rows at most. Writes: the visitor counter writes 2-3 rows (plus index rows) per page view, so writes reach the limit at about 30,000-50,000 page views a day, close behind requests.
 3. **D1 storage 500 MB per database.** About 10 KB per article in three languages, so roughly 50,000 articles. Figures (`media`, base64 up to 1 MB) use it fastest.
-4. 10 ms CPU per request: keep pages small; the cron does one job per run.
+4. 10 ms CPU per request: keep pages small; the cron does only one heavy job per run.
 
 How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (requests, errors, CPU); Storage & Databases -> D1 -> `ai-news` -> Metrics (rows read/written, size); Analytics & Logs -> Web Analytics -> `ai.senel.tr` (visits, page views, Core Web Vitals). Daily unique devices: https://ai.senel.tr/stats (owner page, unlisted). `?sayma` on any page excludes that browser from the counter. The Worker has observability logs on. There is no automatic alert before a limit is hit; check the dashboard when traffic grows. If requests get close, move covers to static files first (they are the biggest share).
 
@@ -103,7 +103,7 @@ How to watch: Cloudflare dashboard -> Workers & Pages -> `ai-news` -> Metrics (r
 - Apple HIG review (Dec 16): the install banner waits for a second visit or a long scroll and never shows over the player; the player shows the article title; one label per section everywhere (Yazılımcı / Developers / Entwickler, Sıralama / Ratings / Rangliste); section headings in sentence case; the language menu ticks the current language and keeps the search query; ratings show the top 10 with a "show all" button and hide votes/license columns under 600px.
 - iOS install: a web page cannot open Safari's own Share menu (`navigator.share` opens a different sheet without "Add to Home Screen"; tested on an iPhone Dec 16), so the install button only opens the steps sheet. On iPhone the card sits at the top and an arrow points down to Safari's bottom bar (with a hint to tap ••• first); on iPad the arrow points to the top right. Preview the layout in any browser with `?ios-guide=phone` or `?ios-guide=pad`. Current asset and service-worker versions: docs/STATE.md "Current values".
 - Page transitions: on a same-origin link tap (tab bar too) or the search form, `app.js` shows `.nav-veil` (screen blurs, a spinner and 'loading' text in a glass box), waits two frames so iOS Safari paints it, then navigates with `location.assign`. `pageshow` hides it (bfcache / swipe back); a 15 s safety timer gives the page back. A polite status line announces it and `main` gets `aria-busy`. Reduce Motion: no spin, a slow pulse. Reduce Transparency: no blur. Add `data-no-veil` to a link to skip it.
-- Splash: Android builds it from the manifest (`background_color`/`theme_color` #0a0c11 and the 512 icon). iOS uses `apple-touch-startup-image` links (portrait + landscape for 22 iPhone/iPad sizes, list in `src/splash.js`); PNGs in `public/splash/` come from `node scripts/splash.mjs` (sharp). Add new device sizes to `SPLASH` and rerun.
+- Splash: Android builds it from the manifest (`background_color`/`theme_color` #0a0c11 and the 512 icon). iOS uses one unconditional `apple-touch-startup-image` link to `public/splash/v3/1290x2796.jpg` (`src/splash.js`; sized media-query links did not show on a real iPhone, STATE 2026-12-17). The JPG comes from `python3 scripts/splash.py` (Pillow + Inter). A changed image needs a new folder name (v4) so iOS fetches it again, and only shows after the app is removed and re-added. The inline `#boot` screen covers the cold start.
 - i18n: `back` is the 404 link text, `backBtn` the header back button. Keys must stay unique per language (esbuild warns on duplicates).
 
 ## Deploy

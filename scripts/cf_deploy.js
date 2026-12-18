@@ -31,6 +31,8 @@ async () => {
   const ext = (p) => p.split('.').pop().toLowerCase();
   const manifest = {}; const byHash = {};
   for (const [path, data] of Object.entries(files)) {
+    // Asset hash = sha256(base64 data + extension + 'ct3'), first 32 hex chars. The 'ct3' salt was added when
+    // content types were fixed, so every asset got a new hash once; keep it, or all assets upload again.
     const hash = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data + ext(path) + 'ct3'))).slice(0, 32);
     manifest[path] = { hash, size: atob(data).length };
     byHash[hash] = { data, type: TYPES[ext(path)] || 'application/octet-stream' };

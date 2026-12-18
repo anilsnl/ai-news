@@ -42,6 +42,27 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
    3. `articles` with `status = 'draft'`.
    4. `article_i18n` x3 (tr, en, de), `article_tags`, `sources` (primary first), the featured UPDATE, then `glossary` / `model_releases` rows and `media` before `article_images` when needed.
    5. Mark the feed item `used` with `article_id`, or `ignored` if not relevant to AI.
+
+   Exact statements (one per call, values as `params`). Always write `status = 'draft'` yourself: the column's default is `'published'`, so an INSERT that leaves it out publishes at once.
+   ```sql
+   INSERT OR IGNORE INTO stories (id) VALUES (?);
+   INSERT INTO articles (id, slug, story_id, kind, is_development, primary_url, organization, published_at, status, audience)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?);            -- id = slug; audience e.g. 'dev ai'
+   INSERT INTO article_i18n (article_id, lang, title, summary, body) VALUES (?, 'tr', ?, ?, ?);   -- then 'en', 'de'
+   INSERT INTO article_tags (article_id, tag_slug, position) VALUES (?, ?, ?);                    -- topics 0..2, org tags 10+
+   INSERT INTO sources (article_id, url, title, publisher, kind, position, lang) VALUES (?, ?, ?, ?, 'primary', 0, ?);
+   UPDATE articles SET featured_until = strftime('%Y-%m-%dT%H:%M:%SZ', published_at, '+48 hours'), featured_rank = ? WHERE id = ?;  -- only if featured
+   UPDATE articles SET push_alert = 1 WHERE id = ?;          -- only if "Push alerts" says yes (max one a day)
+   UPDATE feed_items SET status = 'used', article_id = ? WHERE id = ?;
+   ```
+   Read-back check before publishing (expect langs=3, tags≥1, sources≥1, audience not NULL):
+   ```sql
+   SELECT a.id, a.status, a.audience, a.push_alert, a.featured_until,
+     (SELECT COUNT(*) FROM article_i18n WHERE article_id = a.id) AS langs,
+     (SELECT COUNT(*) FROM article_tags WHERE article_id = a.id) AS tags,
+     (SELECT COUNT(*) FROM sources WHERE article_id = a.id) AS sources
+   FROM articles a WHERE a.id = ?;
+   ```
 5. Read the article back from D1 and check all three languages, tags and sources are there. Then publish: `UPDATE articles SET status = 'published' WHERE id = ?`. If a write failed, fix it and retry before publishing; a draft you cannot finish stays a draft (routines never delete rows) and the run's post names it.
    Search needs no extra step: triggers on `article_i18n` keep the `search_fts` index in sync (see "Search index").
 6. Notify: post the day's list (title + site link) in the owner's project chat (docs/ROUTINES.md says where). Breaking news reaches the site at the next run (08:33 or 20:33 Istanbul); the Worker's feed reader only collects candidates in between, it does not write articles. In that run, list `breaking` stories first in the post.
@@ -161,7 +182,8 @@ The companies page (`/tr/firmalar`, `/en/companies`, `/de/firmen`, last chip of 
 - Write `articles.organization` with the exact names in `match` (e.g. "Google DeepMind", not "DeepMind (Google)"), separated by " · ".
 - The site's cron also links stories from the last 3 days to org tags by `match`, so a missed row fixes itself; adding the rows in the insert is still the routine's job.
 - New company or lab with its first story: create the tag in the same transaction, then tag the story:
-  `INSERT OR IGNORE INTO tags (slug, name_tr, name_en, name_de, hue, kind, mark, match) VALUES (?, ?, ?, ?, ?, 'org', ?, ?)`
+  `INSERT OR IGNORE INTO tags (slug, name_tr, name_en, name_de, hue, kind, mark, match, site) VALUES (?, ?, ?, ?, ?, 'org', ?, ?, ?)`
+  `site` is the organization's own domain (e.g. `openai.com`, migrations/0009_org_sites.sql); the companies page and the story bar use it for the icon, so a row without it shows letters only.
   Pick a hue (0-359) not too close to existing org tags, a short `mark` of 1-4 letters, and a slug in lowercase ASCII with hyphens. Only for real organizations that publish AI work (companies, labs, universities, regulators), not for products or people.
 
 ## Daily summary (20:33 run)
@@ -205,7 +227,7 @@ Alt text and captions (accessibility, required in all three languages):
 
 Story bodies are linked to the glossary automatically: the first mention of a known term gets a dotted underline and a tap shows a short explanation (`src/glossary.js`, tables `glossary` + `glossary_i18n`). The routine never writes links or explanations into the body itself.
 
-When a story uses a technical term the glossary lacks and a general reader would stop at it (e.g. a new method, a protocol, a model type), add it in the same run:
+When a story uses a technical term the glossary lacks and a general reader would stop at it (e.g. a new method, a protocol, a model type), add it in the same run (two statements, two API calls: the API runs one statement per call):
 
 ```sql
 INSERT OR IGNORE INTO glossary (id) VALUES ('speculative-decoding');
@@ -226,7 +248,7 @@ INSERT OR REPLACE INTO glossary_i18n (term_id, lang, name, match, short) VALUES
 
 ## Model timeline
 
-`/tr/model-cikislari`, `/en/model-releases`, `/de/modellstarts` ("Model çıkışları"; old `model-takvimi` URLs 301 here) list model launches by date (`src/releases.js`, tables `model_releases` + `model_release_i18n`). When a story announces a new model (or a new version that is available to use), add a row in the same run:
+`/tr/model-cikislari`, `/en/model-releases`, `/de/modellstarts` ("Model çıkışları"; old `model-takvimi` URLs 301 here) list model launches by date (`src/releases.js`, tables `model_releases` + `model_release_i18n`). When a story announces a new model (or a new version that is available to use), add a row in the same run (two statements, two API calls):
 
 ```sql
 INSERT OR IGNORE INTO model_releases (id, name, organization, released, kind, open_weights, source_url, article_slug, ratings_match)

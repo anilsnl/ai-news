@@ -18,37 +18,135 @@
     }
   },
   "items": [
-    {"article_id": "2026-12-05-anthropic-openai-crypto-weaknesses", "theme": "safety", "blurb": {
-      "tr": "İki şirketin araştırmacıları, test ettikleri yayımlanmamış modellerle internetin bir kısmını koruyan şifrelemenin matematiğinde zayıflıklar buldu ve bunları ABD hükümetine bildirdi.",
-      "en": "Researchers at both companies, working with unreleased models, found weaknesses in the maths behind some of the cryptography that protects the internet and reported them to the US government.",
-      "de": "Forschende beider Firmen fanden mit unveröffentlichten Modellen Schwächen in der Mathematik hinter Teilen der Kryptografie, die das Internet schützt, und meldeten sie der US-Regierung."}},
-    {"article_id": "2026-12-02-joint-statement-post-quantum", "theme": "safety", "blurb": {
-      "tr": "Amazon, Anthropic, Apple, Google, Microsoft ve OpenAI'nin de aralarında olduğu dokuz şirket, kurumları NIST'in kuantum sonrası standartlarına bir an önce geçmeye çağırdı.",
-      "en": "Nine companies, among them Amazon, Anthropic, Apple, Google, Microsoft and OpenAI, asked organizations to adopt NIST's post-quantum standards as soon as they can.",
-      "de": "Neun Unternehmen, darunter Amazon, Anthropic, Apple, Google, Microsoft und OpenAI, rufen Organisationen auf, die Post-Quanten-Standards des NIST so bald wie möglich einzuführen."}},
-    {"article_id": "2026-12-01-amazon-ergo-open-weights", "theme": "models", "blurb": {
-      "tr": "Amazon, yazılım mühendisliği ve kurumsal ajanlar için geliştirdiği 1,1 trilyon parametreli Ergo'nun ağırlıklarını ücretsiz lisansla açtı; model 1 milyon token bağlam destekliyor.",
-      "en": "Amazon opened the weights of Ergo, a 1.1-trillion-parameter model for software engineering and enterprise agents, under a free licence, with a 1-million-token context.",
-      "de": "Amazon gibt die Gewichte von Ergo frei, einem Modell mit 1,1 Billionen Parametern für Softwareentwicklung und Unternehmensagenten, mit 1 Million Token Kontext und freier Lizenz."}},
-    {"article_id": "2026-12-02-eu-ai-act-nudification-ban", "theme": "policy", "blurb": {
-      "tr": "AB Yapay Zeka Yasası kapsamında, tanınabilir kişilerin rızası olmadan gerçekçi mahrem görüntü üreten uygulamalara yasak 2 Aralık'ta yürürlüğe girdi.",
-      "en": "Under the AI Act, the ban on apps that make realistic intimate images of identifiable people without consent has applied since December 2.",
-      "de": "Seit dem 2. Dezember gilt nach der KI-Verordnung das Verbot von Apps, die ohne Einwilligung realistische intime Bilder erkennbarer Personen erzeugen."}},
-    {"article_id": "2026-12-03-google-medgemma-2", "theme": "models", "blurb": {
-      "tr": "Gemma 4 tabanlı açık sağlık modeli MedGemma 2, sunucu için 26B ve cihaz için E4B olmak üzere iki boyutta geldi; hasta kayıtlarını FHIR üzerinden sorgulayabiliyor.",
-      "en": "MedGemma 2, an open healthcare model built on Gemma 4, comes in a 26B server size and an E4B on-device size and can query patient records over FHIR.",
-      "de": "MedGemma 2, ein offenes Gesundheitsmodell auf Basis von Gemma 4, gibt es als 26B für Server und als E4B fürs Gerät; es kann Patientenakten über FHIR abfragen."}},
-    {"article_id": "2026-12-03-openai-how-we-measure-alignment", "theme": "safety", "blurb": {
-      "tr": "OpenAI hizalamayı sabit testler, eğitim ve kullanım sırasında gözlem ve hata arayan denetçi ajanlarla ölçüyor; şirkete göre tek bir yöntem yetmiyor.",
-      "en": "OpenAI measures alignment with fixed tests, observation during training and use, and auditor agents that hunt for failures, and says no single method is enough.",
-      "de": "OpenAI misst Alignment mit festen Tests, Beobachtung in Training und Einsatz sowie Prüfagenten, die gezielt nach Fehlern suchen; keine Methode allein reiche aus."}},
-    {"article_id": "2026-12-02-mistral-watermark-c2pa", "theme": "safety", "blurb": {
-      "tr": "Mistral, ürünlerinde üretilen içeriğe görünmez filigran ve C2PA meta verisi ekliyor; Vibe'da her zaman açık, API ve Studio'da varsayılan olarak kapalı.",
-      "en": "Mistral now adds an invisible watermark and C2PA metadata to generated content; it is always on in Vibe and off by default in the API and Studio.",
-      "de": "Mistral versieht erzeugte Inhalte mit unsichtbarem Wasserzeichen und C2PA-Metadaten; in Vibe immer aktiv, in API und Studio standardmäßig aus."}},
-    {"article_id": "2026-12-02-bair-frontiercs-2", "theme": "research", "blurb": {
-      "tr": "Berkeley'nin yeni ölçütünde ajanlar, bir makalenin kodundan silinen ana katkıyı yeniden yazıp yazarları geçmeye çalışıyor; 20 model içinde en iyi sonuç 48 görevden 28'i oldu.",
-      "en": "In Berkeley's new benchmark, agents rewrite the main contribution removed from a paper's code and try to beat the authors; the best of 20 models passed 28 of 48 tasks.",
-      "de": "Im neuen Berkeley-Benchmark schreiben Agenten den aus dem Code eines Papers entfernten Kernbeitrag neu und sollen die Autoren übertreffen; das beste von 20 Modellen schaffte 28 von 48 Aufgaben."}}
-  ]
+    {
+      "article_id": "2026-12-05-anthropic-openai-crypto-weaknesses",
+      "theme": "safety",
+      "blurb": {
+        "tr": "İki şirketin araştırmacıları, test ettikleri yayımlanmamış modellerle internetin bir kısmını koruyan şifrelemenin matematiğinde zayıflıklar buldu ve bunları ABD hükümetine bildirdi.",
+        "en": "Researchers at both companies, working with unreleased models, found weaknesses in the maths behind some of the cryptography that protects the internet and reported them to the US government.",
+        "de": "Forschende beider Firmen fanden mit unveröffentlichten Modellen Schwächen in der Mathematik hinter Teilen der Kryptografie, die das Internet schützt, und meldeten sie der US-Regierung."
+      }
+    },
+    {
+      "article_id": "2026-12-02-joint-statement-post-quantum",
+      "theme": "safety",
+      "blurb": {
+        "tr": "Amazon, Anthropic, Apple, Google, Microsoft ve OpenAI'nin de aralarında olduğu dokuz şirket, kurumları NIST'in kuantum sonrası standartlarına bir an önce geçmeye çağırdı.",
+        "en": "Nine companies, among them Amazon, Anthropic, Apple, Google, Microsoft and OpenAI, asked organizations to adopt NIST's post-quantum standards as soon as they can.",
+        "de": "Neun Unternehmen, darunter Amazon, Anthropic, Apple, Google, Microsoft und OpenAI, rufen Organisationen auf, die Post-Quanten-Standards des NIST so bald wie möglich einzuführen."
+      }
+    },
+    {
+      "article_id": "2026-12-01-amazon-ergo-open-weights",
+      "theme": "models",
+      "blurb": {
+        "tr": "Amazon, yazılım mühendisliği ve kurumsal ajanlar için geliştirdiği 1,1 trilyon parametreli Ergo'nun ağırlıklarını ücretsiz lisansla açtı; model 1 milyon token bağlam destekliyor.",
+        "en": "Amazon opened the weights of Ergo, a 1.1-trillion-parameter model for software engineering and enterprise agents, under a free licence, with a 1-million-token context.",
+        "de": "Amazon gibt die Gewichte von Ergo frei, einem Modell mit 1,1 Billionen Parametern für Softwareentwicklung und Unternehmensagenten, mit 1 Million Token Kontext und freier Lizenz."
+      }
+    },
+    {
+      "article_id": "2026-12-02-eu-ai-act-nudification-ban",
+      "theme": "policy",
+      "blurb": {
+        "tr": "AB Yapay Zeka Yasası kapsamında, tanınabilir kişilerin rızası olmadan gerçekçi mahrem görüntü üreten uygulamalara yasak 2 Aralık'ta yürürlüğe girdi.",
+        "en": "Under the AI Act, the ban on apps that make realistic intimate images of identifiable people without consent has applied since December 2.",
+        "de": "Seit dem 2. Dezember gilt nach der KI-Verordnung das Verbot von Apps, die ohne Einwilligung realistische intime Bilder erkennbarer Personen erzeugen."
+      }
+    },
+    {
+      "article_id": "2026-12-03-google-medgemma-2",
+      "theme": "models",
+      "blurb": {
+        "tr": "Gemma 4 tabanlı açık sağlık modeli MedGemma 2, sunucu için 26B ve cihaz için E4B olmak üzere iki boyutta geldi; hasta kayıtlarını FHIR üzerinden sorgulayabiliyor.",
+        "en": "MedGemma 2, an open healthcare model built on Gemma 4, comes in a 26B server size and an E4B on-device size and can query patient records over FHIR.",
+        "de": "MedGemma 2, ein offenes Gesundheitsmodell auf Basis von Gemma 4, gibt es als 26B für Server und als E4B fürs Gerät; es kann Patientenakten über FHIR abfragen."
+      }
+    },
+    {
+      "article_id": "2026-12-03-openai-how-we-measure-alignment",
+      "theme": "safety",
+      "blurb": {
+        "tr": "OpenAI hizalamayı sabit testler, eğitim ve kullanım sırasında gözlem ve hata arayan denetçi ajanlarla ölçüyor; şirkete göre tek bir yöntem yetmiyor.",
+        "en": "OpenAI measures alignment with fixed tests, observation during training and use, and auditor agents that hunt for failures, and says no single method is enough.",
+        "de": "OpenAI misst Alignment mit festen Tests, Beobachtung in Training und Einsatz sowie Prüfagenten, die gezielt nach Fehlern suchen; keine Methode allein reiche aus."
+      }
+    },
+    {
+      "article_id": "2026-12-02-mistral-watermark-c2pa",
+      "theme": "safety",
+      "blurb": {
+        "tr": "Mistral, ürünlerinde üretilen içeriğe görünmez filigran ve C2PA meta verisi ekliyor; Vibe'da her zaman açık, API ve Studio'da varsayılan olarak kapalı.",
+        "en": "Mistral now adds an invisible watermark and C2PA metadata to generated content; it is always on in Vibe and off by default in the API and Studio.",
+        "de": "Mistral versieht erzeugte Inhalte mit unsichtbarem Wasserzeichen und C2PA-Metadaten; in Vibe immer aktiv, in API und Studio standardmäßig aus."
+      }
+    },
+    {
+      "article_id": "2026-12-02-bair-frontiercs-2",
+      "theme": "research",
+      "blurb": {
+        "tr": "Berkeley'nin yeni ölçütünde ajanlar, bir makalenin kodundan silinen ana katkıyı yeniden yazıp yazarları geçmeye çalışıyor; 20 model içinde en iyi sonuç 48 görevden 28'i oldu.",
+        "en": "In Berkeley's new benchmark, agents rewrite the main contribution removed from a paper's code and try to beat the authors; the best of 20 models passed 28 of 48 tasks.",
+        "de": "Im neuen Berkeley-Benchmark schreiben Agenten den aus dem Code eines Papers entfernten Kernbeitrag neu und sollen die Autoren übertreffen; das beste von 20 Modellen schaffte 28 von 48 Aufgaben."
+      }
+    }
+  ],
+  "profiles": {
+    "dev": {
+      "tr": {
+        "title": "Kriptografide bulunan zayıflıklar, kuantum sonrası çağrı ve açık ağırlıklı Ergo",
+        "body": "Güvenlik ekipleri için haftanın haberi, Anthropic ve OpenAI araştırmacılarının yayımlanmamış modellerle interneti koruyan bazı kriptografinin matematiğinde ayrı ayrı zayıflık bulup ABD hükümetine bildirmesiydi. Büyük teknoloji şirketleri de kurumları NIST'in kuantum sonrası kriptografi standartlarını bir an önce benimsemeye çağırdı. Amazon, yazılım mühendisliği ve kurumsal ajanlar için akıl yürütme modeli Ergo'nun ağırlıklarını ücretsiz lisansla açtı. Mistral, ürünlerinde üretilen içeriği görünmez filigran ve C2PA meta verisiyle işaretlemeye başladı; API'de bu varsayılan olarak kapalı."
+      },
+      "en": {
+        "title": "Weaknesses found in cryptography, a post-quantum call and open-weights Ergo",
+        "body": "For security teams, the week's story was that researchers at Anthropic and OpenAI, testing unreleased models, separately found weaknesses in the mathematics behind some cryptography that protects the internet and reported them to the US government. Major tech companies also urged organizations to adopt NIST's post-quantum cryptography standards as soon as possible. Amazon opened the weights of Ergo, a reasoning model for software engineering and enterprise agents, under a free licence. Mistral now marks content generated in its products with an invisible watermark and C2PA metadata; in the API this is off by default."
+      },
+      "de": {
+        "title": "Schwächen in der Kryptografie, ein Post-Quanten-Appell und das offene Modell Ergo",
+        "body": "Für Sicherheitsteams war die Nachricht der Woche, dass Forscher von Anthropic und OpenAI mit unveröffentlichten Modellen unabhängig voneinander Schwächen in der Mathematik hinter Teilen der Kryptografie des Internets fanden und sie der US-Regierung meldeten. Große Tech-Konzerne riefen zudem dazu auf, die Post-Quanten-Standards des NIST so bald wie möglich einzuführen. Amazon gab die Gewichte von Ergo, einem Reasoning-Modell für Softwareentwicklung und Unternehmensagenten, unter freier Lizenz frei. Mistral kennzeichnet in seinen Produkten erzeugte Inhalte nun mit unsichtbarem Wasserzeichen und C2PA-Metadaten; in der API ist das standardmäßig aus."
+      }
+    },
+    "ai": {
+      "tr": {
+        "title": "Açık ağırlıklı Ergo, MedGemma 2 ve OpenAI'ın hizalamayı ölçme yöntemi",
+        "body": "Amazon, Bedrock'ta saniyede 400'den fazla çıktı token'ı üreten akıl yürütme modeli Ergo'nun ağırlıklarını açtı; Google Research ise Gemma 4 üzerine kurulan MedGemma 2'yi iki boyutta yayımladı. OpenAI, model hizalamasını sabit değerlendirmeler, eğitim ve kullanımda gözlem ve hata arayan denetçi ajanlarla ölçtüğünü anlattı. Berkeley BAIR'in FrontierCS 2 testinde 20 model arasında en iyi sonucu 48 görevin 28'ini geçen Claude Opus 5.5 aldı. Anthropic ve OpenAI araştırmacıları da yayımlanmamış modellerle kriptografide zayıflıklar buldu."
+      },
+      "en": {
+        "title": "Open-weights Ergo, MedGemma 2 and how OpenAI measures alignment",
+        "body": "Amazon opened the weights of Ergo, a reasoning model that runs at more than 400 output tokens per second on Bedrock, and Google Research released MedGemma 2, built on Gemma 4, in two sizes. OpenAI described how it measures alignment: fixed evaluations, observation during training and deployment, and auditor agents that hunt for failures. In Berkeley BAIR's FrontierCS 2 benchmark, Claude Opus 5.5 did best of 20 models, passing 28 of 48 tasks. Researchers at Anthropic and OpenAI also found weaknesses in cryptography while testing unreleased models."
+      },
+      "de": {
+        "title": "Das offene Modell Ergo, MedGemma 2 und wie OpenAI Alignment misst",
+        "body": "Amazon gab die Gewichte von Ergo frei, einem Reasoning-Modell mit mehr als 400 Ausgabe-Tokens pro Sekunde auf Bedrock, und Google Research veröffentlichte MedGemma 2 auf Basis von Gemma 4 in zwei Größen. OpenAI beschrieb, wie es Alignment misst: mit festen Evaluierungen, Beobachtung in Training und Einsatz und Prüfagenten, die nach Fehlern suchen. Im Benchmark FrontierCS 2 von Berkeley BAIR schnitt Claude Opus 5.5 unter 20 Modellen am besten ab und bestand 28 von 48 Aufgaben. Forscher von Anthropic und OpenAI fanden zudem beim Testen unveröffentlichter Modelle Schwächen in der Kryptografie."
+      }
+    },
+    "health": {
+      "tr": {
+        "title": "MedGemma 2: hasta kayıtlarını FHIR üzerinden sorgulayabilen açık model",
+        "body": "Bu hafta sağlık ve tıp için öne çıkan haber Google Research'ten geldi. Gemma 4 üzerine kurulan MedGemma 2, sunucular için 26B uzman karışımı ve cihazlar için E4B olmak üzere iki boyutta çıktı. Model hasta kayıtlarını FHIR üzerinden sorgulayabiliyor, araç çağırabiliyor ve tıbbi literatürde kaynak göstererek arama yapabiliyor. Ayrıntılar aşağıdaki haberde."
+      },
+      "en": {
+        "title": "MedGemma 2: an open model that can query patient records over FHIR",
+        "body": "This week's health and medicine story came from Google Research. MedGemma 2, built on Gemma 4, comes in two sizes: a 26B mixture-of-experts model for servers and E4B for devices. It can query patient records over FHIR, call tools and search medical literature with citations. The story below has the details."
+      },
+      "de": {
+        "title": "MedGemma 2: ein offenes Modell, das Patientenakten über FHIR abfragen kann",
+        "body": "Die Gesundheits- und Medizinnachricht der Woche kam von Google Research. MedGemma 2 baut auf Gemma 4 auf und erscheint in zwei Größen: als 26B-Mixture-of-Experts-Modell für Server und als E4B für Geräte. Es kann Patientenakten über FHIR abfragen, Tools aufrufen und medizinische Literatur mit Quellenangaben durchsuchen. Die Einzelheiten stehen in der Meldung unten."
+      }
+    },
+    "biz": {
+      "tr": {
+        "title": "AB Yapay Zeka Yasası'nda yeni yasak, kuantum sonrası çağrı ve içerik işaretleme",
+        "body": "Avrupa Komisyonu'na göre Yapay Zeka Yasası'nın, tanınabilir kişilerin rızası olmadan gerçekçi mahrem görüntüler üreten uygulamaları yasaklayan maddesi 2 Aralık 2026'da yürürlüğe girdi; yasak hem sağlayıcıları hem kullanıcıları kapsıyor. Amazon, Apple, Google, Microsoft ve OpenAI'ın da aralarında olduğu dokuz şirket, kurumları NIST'in kuantum sonrası kriptografi standartlarını bir an önce benimsemeye çağırdı. Mistral, ürünlerinde üretilen içeriği görünmez filigran ve C2PA meta verisiyle işaretlemeye başladı."
+      },
+      "en": {
+        "title": "A new ban under the EU AI Act, a post-quantum call and content marking",
+        "body": "According to the European Commission, the AI Act ban on apps that create realistic intimate imagery of identifiable people without consent started applying on December 2, 2026, and it covers both providers and users. Nine companies, including Amazon, Apple, Google, Microsoft and OpenAI, urged organizations to adopt NIST's post-quantum cryptography standards as soon as possible. Mistral now marks content generated in its products with an invisible watermark and C2PA-based metadata."
+      },
+      "de": {
+        "title": "Ein neues Verbot im EU-KI-Gesetz, ein Post-Quanten-Appell und Inhaltskennzeichnung",
+        "body": "Laut der Europäischen Kommission gilt seit dem 2. Dezember 2026 das Verbot des KI-Gesetzes für Apps, die ohne Einwilligung realistische intime Bilder erkennbarer Personen erzeugen; es betrifft Anbieter und Nutzer. Neun Unternehmen, darunter Amazon, Apple, Google, Microsoft und OpenAI, riefen dazu auf, die Post-Quanten-Standards des NIST so bald wie möglich einzuführen. Mistral kennzeichnet in seinen Produkten erzeugte Inhalte nun mit unsichtbarem Wasserzeichen und C2PA-basierten Metadaten."
+      }
+    }
+  }
 }

@@ -41,7 +41,7 @@ First make sure it really did not run, so two runs do not race: `list_triggers` 
 
 ### Known differences between the prompts and the repo (repo wins)
 
-- The daily prompt (updated Dec 17) defers to these files for featuring. It still says "at most 7 stories per run"; EDITORIAL.md says at most 8. Follow EDITORIAL.md. Notifications are capped separately at 2 featured stories a day by the Worker, so featuring more does not send more.
+- The daily prompt (updated Dec 17) defers to these files for featuring. It still says "at most 7 stories per run"; EDITORIAL.md says at most 8. Follow EDITORIAL.md. Featuring sends no notification at all (since 2026-12-18); notifications are the daily summary and at most one push alert a day (EDITORIAL.md "Push alerts", PUSH.md).
 - The weekly prompt (updated Dec 17) leaves featuring to the docs. There is no featured flag for digests: the home page shows the latest digest as a tile with a "Yeni" badge for 7 days on its own (WEEKLY.md).
 - The daily prompt does not name the daily summary by itself; it reaches it through EDITORIAL.md ("Daily summary") and HANDOFF.md, which point to docs/DAILY.md. Every 20:33 run writes it.
 - Added after the prompts were last changed, reached only through the docs (no prompt change needed, both prompts say the files win): `articles.audience` on every new story (EDITORIAL.md "Audience"), `push_alert` (EDITORIAL.md "Push alerts"), and the weekly per-profile summaries (WEEKLY.md "Interest summaries"). If a run is seen skipping them, the owner may approve adding one line to the prompt that names those sections; a handover session asks first and never edits a routine on its own.

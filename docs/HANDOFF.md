@@ -70,7 +70,7 @@ All of it runs on free tiers with no payment method. Never add R2, Workers AI, V
 | `stat_*` | Worker (`/api/hit`) and cron `rollupStats` | cookieless counter; ids deleted daily |
 | `push_subs`, `push_log` | Worker (`/api/push`) and cron `runPush` | token + language only |
 
-Nothing about a single reader is stored on the server beyond `push_subs` (token + language) and the day's hashed visitor ids. Reader choices live in their browser's `localStorage`: `profile-v1` (interests), `prof-strip-x`, `tabs-v1` (tab order), `read-v1` (read marks), `favs-v1` (favorites), `pref-*` (text size, zoom), `tts-voice-<lang>`, `consent-ga`, `push-asked`, `install-dismissed`; the notification inbox is IndexedDB `ai-inbox`. Never move any of these to the server (cost rule, CLAUDE.md).
+Nothing about a single reader is stored on the server beyond `push_subs` (token + language) and the day's hashed visitor ids. Reader choices live in their browser's `localStorage`: `profile-v1` (interests), `prof-strip-x` (strip closed), `tabs-v1` (tab order), `read-v1` (read marks), `favs-v1` (favorites), `favs-hint`, `pref-ts` and `pref-zoom` (text size, zoom), `tts-voice-<lang>` and `tts-rate` (read-aloud), `consent-ga`, `no-stat` (opted out of the cookieless counter), `visits`, `ratings-open`, `wk-note-closed`, `install-dismissed`, and `push-asked`, `push-on`, `push-lang`, `push-token` (notifications); the notification inbox is IndexedDB `ai-inbox`. Never move any of these to the server (cost rule, CLAUDE.md).
 
 Column-by-column definitions with comments: the files in `migrations/` (each table is commented where it is created). Live check: `SELECT name FROM sqlite_master WHERE type='table'`.
 

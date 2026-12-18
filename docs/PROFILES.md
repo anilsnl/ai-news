@@ -66,7 +66,7 @@ With several profiles, each tab scores (list length − its index) per profile a
 ## Weekly digest ("Kimin için özet?")
 
 - The week page shows buttons: Genel plus each profile that has its own summary text or at least one matching story that week.
-- General shows the digest intro and all stories. A profile shows its own short summary (`weekly_digest_profiles`), then only the stories whose audience includes it; empty themes and their chips are hidden, counts update, a status line says "Bu ilgi alanına uyan N haber", and "Haftanın tüm haberleri (N)" goes back to General.
+- General shows the digest intro and all stories. A profile shows its own short summary (`weekly_digest_profiles`: a heading and at most 5 sentences, owner's rule 2026-12-18) right under the buttons, then only the stories whose audience includes it; empty themes and their chips are hidden, counts update, a status line says "Bu ilgi alanına uyan N haber", and "Haftanın tüm haberleri (N)" goes back to General.
 - It opens on the reader's first chosen profile. All profiles' texts are in the same cached page, so switching makes no request.
 - A profile with matching stories but no text yet shows just the filtered list. The weekly routine writes the texts (docs/WEEKLY.md "Interest summaries").
 
