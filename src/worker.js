@@ -196,11 +196,11 @@ function summaryRow(day, digest, lang, now = Date.now()) {
   const t = T[lang];
   const tiles = [];
   if (day) {
-    tiles.push(`<div class="sum-tile glass"><a class="sum-link" href="${dailyPath(lang, day.id)}"><span class="sum-ic sum-sun">${SUN}</span><span class="sum-txt"><span class="sum-eye">${esc(t.daily)} · <time datetime="${esc(day.id)}">${esc(dayLabel(day.id, lang, false))}</time></span><span class="sum-title">${esc(day.title)}</span></span></a>${ttsButton(lang, day.speech, t.dailyListen, 'small sum-tts')}</div>`);
+    tiles.push(`<div class="sum-tile glass"><a class="sum-link" href="${dailyPath(lang, day.id)}"><span class="sum-ic sum-sun">${SUN}</span><span class="sum-txt"><span class="sum-eye"><span class="sum-mini sum-sun" aria-hidden="true">${SUN}</span>${esc(t.daily)}</span><span class="sum-title">${esc(day.title)}</span><span class="sum-sub"><time datetime="${esc(day.id)}">${esc(dayLabel(day.id, lang, false))}</time></span></span></a>${ttsButton(lang, day.speech, t.dailyListen, 'small sum-tts')}</div>`);
   }
   if (digest) {
     const fresh = now - Date.parse(digest.published_at) <= NEW_WEEKLY_MS;
-    tiles.push(`<div class="sum-tile glass"><a class="sum-link" href="${weeklyPath(lang, digest.id)}"><span class="sum-ic sum-cal">${CALENDAR}</span><span class="sum-txt"><span class="sum-eye">${esc(t.weekly)}${fresh ? ` <span class="sum-new">${esc(t.newBadge)}</span>` : ''}</span><span class="sum-title">${esc(digest.title)}</span><span class="sum-sub">${esc(weekRange(digest.week_start, digest.week_end, lang))}</span></span></a></div>`);
+    tiles.push(`<div class="sum-tile glass"><a class="sum-link" href="${weeklyPath(lang, digest.id)}"><span class="sum-ic sum-cal">${CALENDAR}</span><span class="sum-txt"><span class="sum-eye"><span class="sum-mini sum-cal" aria-hidden="true">${CALENDAR}</span>${esc(t.weekly)}${fresh ? ` <span class="sum-new">${esc(t.newBadge)}</span>` : ''}</span><span class="sum-title">${esc(digest.title)}</span><span class="sum-sub">${esc(weekRange(digest.week_start, digest.week_end, lang))}</span></span></a></div>`);
   }
   if (!tiles.length) return '';
   return `<section class="sum-row${tiles.length === 1 ? ' one' : ''}" aria-labelledby="sum-h"><h2 id="sum-h" class="sr-only">${esc(t.summaries)}</h2>${tiles.join('')}</section>`;

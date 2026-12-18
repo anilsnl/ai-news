@@ -4,7 +4,7 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v33, app.js v30, prefs.js v4, push.js v1, offline.html v33, service worker VERSION v38.
+- Assets: styles.css v34, app.js v30, prefs.js v4, push.js v1, offline.html v34, service worker VERSION v39.
 - Worker version 731dc704-6ff8-4ce7-bdaa-17ac82c2c10a (main 8ce387d). Previous for rollback: 109a2153-ffe1-4c81-bd5e-33c28e460332.
 - Live D1: migrations 0001-0013 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 6 tagged `health`, 0 daily summaries, 0 pronunciation rows (Dec 18 09:30).
 - `FCM_SA` not set; notifications silent.

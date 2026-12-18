@@ -883,3 +883,11 @@ html[data-ts="xl"] .sum-row{grid-template-columns:1fr}
 .day-voice-tip.info-note{margin:6px 0 0;align-items:center;flex-wrap:wrap}
 .day-voice-tip .linkish{font-size:inherit}
 .info-note[hidden]{display:none}
+.sum-mini{display:none}
+@media (max-width:520px){
+  .sum-tile{padding-right:4px}
+  .sum-link{padding:10px 4px 10px 12px;gap:0}
+  .sum-ic{display:none}
+  .sum-mini{display:inline-flex;background:none}
+  .sum-mini svg{width:15px;height:15px}
+}
