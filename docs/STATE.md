@@ -4,10 +4,15 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v38, app.js v34, prefs.js v5, push.js v1, offline.html v38, service worker VERSION v44.
+- Assets: styles.css v38, app.js v35, prefs.js v5, push.js v1, offline.html v38, service worker VERSION v45.
 - Worker version: 1da016c7-cc3a-4d6e-b966-af3f9c95e83e (main 8a8edf1, 2026-12-18 10:31Z, route B, `FCM_SA` kept). Previous for rollback: ca844a54-b871-415b-9a17-4b21fe39a6c6 (profiles, app.js v33), before it 12d66a20-d1a2-4422-8479-75696d23f56c (inbox; works with migration 0015 too: the new column and table only add).
 - Live D1: migrations 0001-0015 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
+
+## 2026-12-18 18:30 (Istanbul) · read aloud after screen lock
+- Owner's report: in the installed app on iPhone, a long read-aloud stopped when the screen locked by itself, and Continue did not pick up where it stopped. Cause: iOS cuts Web Speech on lock; the player took the cut as a finished chunk (or its watchdog did on return) and moved on, so the place was lost.
+- Fix (app.js v35, SW v45): screen wake lock while reading; an outside stop pauses at the start of the cut sentence; the place is saved in `tts-spot-v1` for a reload. iOS cannot keep Web Speech going with the screen locked; see HANDOFF "Read aloud".
+- Checks: jsdom test with a fake engine, 17 cases (cut by error, early end, silent engine, engine left paused, reload restore, normal hidden playback on desktop still advances, close forgets the place, short sentences inside one chunk).
 
 ## 2026-12-18 13:30 (Istanbul) · interest profiles
 - Owner asked for interest profiles: chosen at first launch of the app and from a small strip on the website, default General, multi-select; they order the featured stories and the bottom tabs, and the weekly digest gets a short summary per profile with an easy switch, stories listed below. No duplicates when several profiles match; a story matching more chosen profiles ranks higher. No caching or cost problems.

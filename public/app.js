@@ -5,6 +5,12 @@
 // again from a word position. Web Speech cannot seek by time, so "10 seconds" is turned into a number of
 // words (about 2.6 words a second at 1×, times the speed) and the position inside a chunk comes from the
 // engine's word events where it sends them, otherwise from the time since the chunk started.
+// Screen lock (docs/HANDOFF.md, "Read aloud"): iOS stops Web Speech when the screen locks or the app goes to the
+// background, and nothing in a web page can keep it speaking. So while reading we hold a screen wake lock (the
+// screen does not dim by itself; iOS 18.4+ also in the installed app), and when the engine is stopped from outside
+// anyway, the player pauses at the start of the sentence it was saying instead of skipping ahead. Resume starts
+// there. The place is also kept in localStorage 'tts-spot-v1' (one entry, 12 h), so pressing Listen again after
+// iOS reloaded the page continues from it. Nothing is sent to the server.
 (() => {
   const synth = window.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
@@ -28,6 +34,9 @@
   // secs: index of the first chunk of each section. idx/off: chunk and char offset the current utterance started at.
   let active = null, list = [], words = [], cum = [0], secs = [0], idx = 0, off = 0, paused = false, voice = null, lang = 'tr-TR', gen = 0;
   let startedAt = 0, boundary = -1, watch = null;
+  // hid: the page was hidden while the current utterance was meant to be speaking. wake: the screen wake lock.
+  let hid = false, wake = null, spotKey = '';
+  const SPOT = 'tts-spot-v1', SPOT_MS = 12 * 3600 * 1000;
 
   // Voices: the reader's own pick (Settings > Read aloud, saved as tts-voice-<language>) wins; otherwise the
   // best-sounding voice the device offers for the language. Premium/Enhanced (iOS, macOS), Natural/Neural (Edge)
@@ -151,6 +160,41 @@
     if (status) status.textContent = `${paused ? toggle.dataset.pausedText : toggle.dataset.readingText} · ${where}`;
   };
 
+  // Keep the screen on while the voice is reading; let it go when paused or closed.
+  const holdScreen = async () => {
+    if (wake || document.hidden || !navigator.wakeLock) return;
+    try {
+      const w = await navigator.wakeLock.request('screen');
+      if (!active || paused || wake) { w.release().catch(() => {}); return; }
+      wake = w;
+      w.addEventListener('release', () => { if (wake === w) wake = null; });
+    } catch (_) { /* not allowed or not supported: the screen may lock and the pause below takes over */ }
+  };
+  const freeScreen = () => { const w = wake; wake = null; if (w) w.release().catch(() => {}); };
+  // A chunk can hold several short sentences (up to 220 characters). Where the engine reported words, the cut
+  // point is the start of the sentence it was saying; otherwise where the current utterance started.
+  const cutOff = () => {
+    if (boundary < 0) return off;
+    const s = list[idx] || '', c = off + boundary, re = /[.!?…]+\s+/g;
+    let best = 0, m;
+    while ((m = re.exec(s)) && m.index + m[0].length <= c) best = m.index + m[0].length;
+    return Math.max(off, best);
+  };
+  const saveSpot = () => {
+    if (!active || !spotKey || !list.length) return;
+    const g = cum[idx] + wordAt(idx, paused ? off : cutOff());
+    try { localStorage.setItem(SPOT, JSON.stringify({ k: spotKey, g, t: Date.now() })); } catch (_) { /* private mode */ }
+  };
+  const forgetSpot = () => { try { localStorage.removeItem(SPOT); } catch (_) { /* private mode */ } };
+  const takeSpot = (k) => {
+    try {
+      const s = JSON.parse(localStorage.getItem(SPOT) || 'null');
+      localStorage.removeItem(SPOT);
+      if (s && s.k === k && Date.now() - s.t < SPOT_MS && s.g > 0) return s.g;
+    } catch (_) { /* private mode or bad value */ }
+    return 0;
+  };
+
   // iOS Safari keeps a paused engine paused across cancel(), and sometimes never fires onend.
   const hardCancel = () => {
     try { if (synth.paused) synth.resume(); } catch (_) { /* ignore */ }
@@ -162,7 +206,8 @@
     stopWatch();
     watch = setInterval(() => {
       if (!active) { stopWatch(); return; }
-      if (paused || synth.speaking || synth.pending || Date.now() - startedAt < 1500) return;
+      if (paused || document.hidden || synth.speaking || synth.pending || Date.now() - startedAt < 1500) return;
+      if (hid) { interrupted(); return; }
       speakFrom(idx + 1);
     }, 1000);
   };
@@ -170,19 +215,32 @@
   const speakFrom = (i, o = 0) => {
     const my = ++gen;
     hardCancel();
-    idx = i; off = o; boundary = -1;
-    if (idx >= list.length) { finish(); return; }
+    idx = i; off = o; boundary = -1; hid = document.hidden;
+    if (idx >= list.length) { forgetSpot(); finish(); return; }
     const u = new SpeechSynthesisUtterance(list[idx].slice(off));
     u.lang = lang;
     if (voice) u.voice = voice;
     u.rate = rate;
     u.onboundary = (e) => { if (my === gen && e.name !== 'sentence' && typeof e.charIndex === 'number') boundary = e.charIndex; };
-    u.onend = () => { if (my === gen && !paused) speakFrom(idx + 1); };
-    u.onerror = (e) => { if (my === gen && e.error !== 'interrupted' && e.error !== 'canceled') finish(); };
+    u.onend = () => {
+      if (my !== gen || paused) return;
+      // Ended far too early after the page was hidden: the system cut it off (screen lock). Stay on this sentence.
+      const n = (words[idx] || [0]).length - wordAt(idx, off);
+      if (hid && Date.now() - startedAt < (n / (WPS * rate)) * 600) { interrupted(); return; }
+      speakFrom(idx + 1);
+    };
+    // Our own cancels always bump gen first, so an 'interrupted'/'canceled' for the current utterance came from
+    // outside (iOS screen lock, a call, another app's audio): pause here instead of losing the place.
+    u.onerror = (e) => {
+      if (my !== gen) return;
+      if (e.error === 'interrupted' || e.error === 'canceled') { if (!paused) interrupted(); return; }
+      finish();
+    };
     setToggle();
     startedAt = Date.now();
     synth.speak(u);
     startWatch();
+    holdScreen();
   };
 
   // Close the player: hide the bar first, so it always goes away even if the engine misbehaves.
@@ -191,9 +249,10 @@
     stopWatch();
     showBar(false);
     const b = active;
-    active = null; list = []; idx = 0; off = 0; paused = false; shownSec = -1;
+    active = null; list = []; idx = 0; off = 0; paused = false; shownSec = -1; hid = false; spotKey = '';
     try { setBtn(b, false); } catch (_) { /* ignore */ }
     hardCancel();
+    freeScreen();
   };
 
   const play = (btn) => {
@@ -203,9 +262,11 @@
     build(btn.dataset.tts || '');
     active = btn;
     paused = false;
+    spotKey = `${location.pathname}|${lang}|${(btn.dataset.tts || '').length}`;
     setBtn(btn, true);
     showBar(true);
-    speakFrom(0);
+    const g = takeSpot(spotKey);
+    if (g > 0 && g < cum[cum.length - 1]) { const [i, c] = locate(g); speakFrom(i, c); } else speakFrom(0);
   };
 
   // Move to a global word number. While paused the place is kept and speech starts there on resume.
@@ -238,14 +299,27 @@
     paused = true; gen++; hardCancel();
     [idx, off] = locate(g); boundary = -1; startedAt = 0;
     setToggle();
+    freeScreen();
+    saveSpot();
   };
+  // The engine was stopped from outside. Resume repeats the cut sentence from its start rather than guessing a
+  // word inside it.
+  function interrupted() {
+    if (!active || paused) return;
+    off = cutOff();
+    paused = true; gen++; hardCancel();
+    boundary = -1; startedAt = 0; hid = false;
+    setToggle();
+    freeScreen();
+    saveSpot();
+  }
   const resume = () => { if (!active || !paused) return; paused = false; speakFrom(idx, off); };
 
   buttons.forEach((btn) => {
     btn.hidden = false;
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      if (active === btn) finish(); else play(btn);
+      if (active === btn) { forgetSpot(); finish(); } else play(btn);
     });
   });
   toggle && toggle.addEventListener('click', () => (paused ? resume() : pause()));
@@ -253,7 +327,7 @@
   fwdBtn && fwdBtn.addEventListener('click', () => seek(10));
   prevBtn && prevBtn.addEventListener('click', () => jumpSection(-1));
   nextBtn && nextBtn.addEventListener('click', () => jumpSection(1));
-  stopBtn && stopBtn.addEventListener('click', () => { const b = active; finish(); b && b.focus(); });
+  stopBtn && stopBtn.addEventListener('click', () => { const b = active; forgetSpot(); finish(); b && b.focus(); });
   speedSel && speedSel.addEventListener('change', () => {
     const g = active ? position() : 0;
     rate = Number(speedSel.value) || 1;
@@ -264,7 +338,15 @@
   window.ttsActive = () => !!active && !paused;
   synth.getVoices();
   if ('onvoiceschanged' in synth) synth.onvoiceschanged = () => { synth.getVoices(); if (active && !voice) voice = pickVoice(lang); };
-  window.addEventListener('pagehide', () => finish());
+  document.addEventListener('visibilitychange', () => {
+    if (!active || paused) return;
+    if (document.hidden) { hid = true; saveSpot(); return; }
+    // Back on screen: the wake lock was dropped while hidden, take it again. If the engine went quiet meanwhile,
+    // show the player as paused at the cut sentence.
+    holdScreen();
+    if (hid && (synth.paused || (!synth.speaking && !synth.pending))) interrupted();
+  });
+  window.addEventListener('pagehide', () => { if (active) saveSpot(); finish(); });
 })();
 
 // Interest profiles (docs/PROFILES.md). The choice is a JSON list in localStorage 'profile-v1' ([] = General),

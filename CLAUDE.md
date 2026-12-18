@@ -32,7 +32,7 @@ One Cloudflare Worker (`src/worker.js`) renders every page on the server, plus s
 | `src/glossary.js`, `src/releases.js`, `src/pronounce.js` | glossary page and term links, model releases page, read-aloud pronunciation |
 | `src/cover.js`, `src/logo.js`, `src/splash.js` | generated SVG covers, company logos, iOS splash list |
 | `public/prefs.js` | runs before paint: text size, zoom, tab order (from `tabs-v1` or the interest profile) |
-| `public/app.js` | read-aloud player (Web Speech API, close button, iOS watchdog), slider, language menu, share, service worker registration, install-as-app flow, back button in the installed app, settings sheet, interest profiles (`window.aiProfile`), weekly switcher, notification inbox, favorites |
+| `public/app.js` | read-aloud player (Web Speech API, close button, iOS watchdog, screen wake lock and resume after screen lock, HANDOFF "Read aloud"), slider, language menu, share, service worker registration, install-as-app flow, back button in the installed app, settings sheet, interest profiles (`window.aiProfile`), weekly switcher, notification inbox, favorites |
 | `public/sw.js` | PWA service worker (offline page, visited pages, images). Bump `VERSION` and the `?v=` of CSS/JS together |
 | `migrations/` | D1 schema, applied in order |
 | `docs/EDITORIAL.md` | rules the daily Claude routine follows when writing articles |
