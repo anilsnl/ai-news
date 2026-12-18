@@ -2,6 +2,7 @@
 // Data model: migrations/0012_daily.sql. How a summary is written (and its speech script): docs/DAILY.md.
 import { T, LANG_META, SLUGS } from './i18n.js';
 import { esc, ttsButton, orgText, shareBlock } from './render.js';
+import { CALENDAR } from './weekly.js';
 
 const g = (d) => `<svg class="wk-glyph" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
 export const SUN = g('M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4');
@@ -36,6 +37,17 @@ export function dailyCard(d, lang) {
 </section>`;
 }
 
+// Top day strip: 21 calendar days. It ends today (Istanbul) unless the page's day is older than that window.
+const DAY_MS = 864e5;
+const STRIP_DAYS = 21;
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+export const istanbulToday = (now = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date(now));
+function dayWindow(id, today) {
+  const t = Date.parse(`${today}T00:00:00Z`), s = Date.parse(`${id}T00:00:00Z`);
+  const end = t - s > (STRIP_DAYS - 1) * DAY_MS ? Math.min(t, s + Math.floor(STRIP_DAYS / 2) * DAY_MS) : t;
+  return { from: isoDay(end - (STRIP_DAYS - 1) * DAY_MS), to: isoDay(end), today };
+}
+
 export async function dailyData(env, lang, id) {
   const d = await env.DB.prepare(`SELECT ${COLS} FROM daily_digests d JOIN daily_digest_i18n i ON i.digest_id = d.id AND i.lang = ?1
     WHERE d.id = ?2 AND d.status = 'published'`).bind(lang, id).first();
@@ -50,10 +62,37 @@ export async function dailyData(env, lang, id) {
     env.DB.prepare(`SELECT id FROM daily_digests WHERE status = 'published' AND id > ?1 ORDER BY id ASC LIMIT 1`).bind(id).first(),
     env.DB.prepare('SELECT lang FROM daily_digest_i18n WHERE digest_id = ?1').bind(id).all(),
   ]);
-  return { d, items, prev, next, langs: langs.map((r) => r.lang) };
+  const win = dayWindow(id, istanbulToday());
+  const { results: have } = await env.DB.prepare(`SELECT d.id FROM daily_digests d JOIN daily_digest_i18n i ON i.digest_id = d.id AND i.lang = ?1
+    WHERE d.status = 'published' AND d.id BETWEEN ?2 AND ?3`).bind(lang, win.from, win.to).all();
+  const strip = { ...win, have: have.map((r) => r.id) };
+  return { d, items, prev, next, strip, langs: langs.map((r) => r.lang) };
 }
 
-export function dailyBody({ d, items, prev, next }, lang, base) {
+// Horizontal day picker above the header. Days without a summary in this language are shown dimmed and are not links.
+function dayStrip(strip, id, lang) {
+  if (!strip) return '';
+  const t = T[lang];
+  const loc = (LANG_META[lang] || LANG_META.en).locale;
+  const wd = new Intl.DateTimeFormat(loc, { weekday: 'short', timeZone: 'UTC' });
+  const have = new Set(strip.have);
+  const yday = isoDay(Date.parse(`${strip.today}T00:00:00Z`) - DAY_MS);
+  const cells = [];
+  for (let ms = Date.parse(`${strip.from}T00:00:00Z`), end = Date.parse(`${strip.to}T00:00:00Z`); ms <= end; ms += DAY_MS) {
+    const day = isoDay(ms);
+    const top = day === strip.today ? t.today : day === yday ? t.yesterday : wd.format(new Date(ms));
+    const inner = `<span class="dsw-w">${esc(top)}</span><span class="dsw-n">${Number(day.slice(8))}</span>`;
+    if (day === id) cells.push(`<li><a class="dsw-d on" href="${dailyPath(lang, day)}" aria-current="page" aria-label="${esc(dayLabel(day, lang))}">${inner}</a></li>`);
+    else if (have.has(day)) cells.push(`<li><a class="dsw-d" href="${dailyPath(lang, day)}" aria-label="${esc(dayLabel(day, lang))}">${inner}</a></li>`);
+    else cells.push(`<li aria-hidden="true"><span class="dsw-d off">${inner}</span></li>`);
+  }
+  // Leading empty days before the first summary are dropped, keeping at least 7 cells.
+  const first = cells.findIndex((c) => !c.startsWith('<li aria-hidden'));
+  cells.splice(0, Math.max(0, Math.min(first, cells.length - 7)));
+  return `<nav class="dsw" aria-label="${esc(t.dayStrip)}"><ol class="dsw-list">${cells.join('')}</ol><a class="dsw-cal" href="${dailyPath(lang)}" aria-label="${esc(t.dailyArchive)}" title="${esc(t.dailyArchive)}">${CALENDAR}</a></nav>`;
+}
+
+export function dailyBody({ d, items, prev, next, strip }, lang, base) {
   const t = T[lang];
   const words = `${d.intro} ${items.map((r) => `${r.title} ${r.blurb || ''}`).join(' ')}`.split(/\s+/).length;
   const minutes = Math.max(1, Math.round(words / 200));
@@ -66,6 +105,7 @@ export function dailyBody({ d, items, prev, next }, lang, base) {
   const url0 = `${base}${dailyPath(lang, d.id)}`;
   return `<nav class="crumbs" aria-label="${esc(t.breadcrumb)}"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li><li><a href="${dailyPath(lang)}">${esc(t.daily)}</a></li></ol></nav>
 <article class="wk day">
+  ${dayStrip(strip, d.id, lang)}
   <header class="wk-hero glass">
     <p class="wk-eyebrow">${SUN}<span>${esc(t.daily)}</span></p>
     <h1><time datetime="${esc(d.id)}">${esc(dayLabel(d.id, lang))}</time></h1>

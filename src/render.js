@@ -429,8 +429,8 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 ${SPLASH_LINKS}
 <style id="tabs-css"></style>
 <script src="/prefs.js?v=4"></script>
-<link rel="stylesheet" href="/styles.css?v=34">
-<script src="/app.js?v=30" defer></script>${beacon(env)}
+<link rel="stylesheet" href="/styles.css?v=35">
+<script src="/app.js?v=31" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">

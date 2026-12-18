@@ -891,3 +891,24 @@ html[data-ts="xl"] .sum-row{grid-template-columns:1fr}
   .sum-mini{display:inline-flex;background:none}
   .sum-mini svg{width:15px;height:15px}
 }
+
+/* Day and week strips at the top of the summary pages */
+.dsw{display:flex;align-items:center;gap:6px;margin:2px 0 10px}
+.dsw>.hs-wrap{flex:1;min-width:0}
+.dsw-list{flex:1;min-width:0;display:flex;gap:4px;list-style:none;margin:0;padding:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
+.dsw-list::-webkit-scrollbar{display:none}
+.dsw-list li{flex:0 0 auto;scroll-snap-align:center}
+.dsw-d{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:48px;min-height:50px;padding:4px 8px;border-radius:14px;color:var(--text);text-decoration:none;transition:background .15s}
+.dsw-wk{min-width:96px}
+.dsw-w{font-size:calc(11px*var(--fs,1));color:var(--muted);line-height:1.25;white-space:nowrap}
+.dsw-n{font-size:calc(17px*var(--fs,1));font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsw-wk .dsw-n{font-size:calc(13px*var(--fs,1));font-weight:500}
+a.dsw-d:hover{background:rgba(255,255,255,.07)}
+.dsw-d.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0a0c11}
+.dsw-d.on .dsw-w{color:#0a0c11;font-weight:600}
+.dsw-d.off{opacity:.38}
+.dsw-d:focus-visible,.dsw-cal:focus-visible{outline:2px solid #8b7bff;outline-offset:1px}
+.dsw-cal{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted)}
+.dsw-cal:hover{color:var(--text)}
+.dsw-cal .wk-glyph{width:20px;height:20px}
+.hs-dsw .hs-btn{width:30px;height:30px}

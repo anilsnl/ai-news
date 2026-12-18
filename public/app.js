@@ -787,6 +787,16 @@ if ('serviceWorker' in navigator) {
 // Horizontal strips (company stories, tag bar) on a computer with a mouse: arrow buttons at each end
 // (hidden when that end is reached), the mouse wheel scrolls sideways while over the strip, and the
 // strip can be dragged. Touch screens keep their own swipe and get none of this.
+// Day and week strips on the summary pages: start with the open day or week in the middle.
+(() => {
+  document.querySelectorAll('.dsw-list').forEach((el) => {
+    const on = el.querySelector('.on');
+    if (!on) return;
+    const a = el.getBoundingClientRect(), b = on.getBoundingClientRect();
+    el.scrollLeft += b.left - a.left - (el.clientWidth - b.width) / 2;
+  });
+})();
+
 (() => {
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
   if (!fine.matches) return;
@@ -794,9 +804,9 @@ if ('serviceWorker' in navigator) {
   const labels = L[(document.documentElement.lang || 'en').slice(0, 2)] || L.en;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const icon = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  document.querySelectorAll('.stories, .tagbar').forEach((el) => {
+  document.querySelectorAll('.stories, .tagbar, .dsw-list').forEach((el) => {
     const wrap = document.createElement('div');
-    wrap.className = `hs-wrap ${el.classList.contains('stories') ? 'hs-stories' : 'hs-tags'}`;
+    wrap.className = `hs-wrap ${el.classList.contains('stories') ? 'hs-stories' : el.classList.contains('dsw-list') ? 'hs-dsw' : 'hs-tags'}`;
     el.parentNode.insertBefore(wrap, el);
     wrap.appendChild(el);
     const mk = (cls, label, d) => {

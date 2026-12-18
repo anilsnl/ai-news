@@ -57,6 +57,18 @@ export function weeklyNote(w, lang, now = Date.now()) {
   return `<div class="wk-note glass" data-wk="${esc(w.id)}" hidden><a class="wk-note-link" href="${weeklyPath(lang, w.id)}">${CALENDAR}<span><strong>${esc(t.weeklyOut)}</strong> <span class="wk-slim-range">${esc(range)}</span></span>${CHEVRON}</a><button type="button" class="wk-note-x" aria-label="${esc(t.weeklyHide)}">${x}</button></div>`;
 }
 
+// Top week strip: 8 ISO weeks (Monday starts). It ends at this week (Istanbul) unless the page's week is older.
+const DAY_MS = 864e5, WEEK_MS = 7 * DAY_MS, STRIP_WEEKS = 8;
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+const weekNoOf = (mondayMs) => { const th = new Date(mondayMs + 3 * DAY_MS); const y0 = Date.UTC(th.getUTCFullYear(), 0, 1); return Math.floor((th - y0) / WEEK_MS) + 1; };
+const mondayOf = (day) => { const ms = Date.parse(`${day}T00:00:00Z`); return ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY_MS; };
+function weekWindow(start, now = Date.now()) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date(now));
+  const cur = mondayOf(today), s = mondayOf(start);
+  const end = cur - s > (STRIP_WEEKS - 1) * WEEK_MS ? Math.min(cur, s + 3 * WEEK_MS) : cur;
+  return { from: isoDay(end - (STRIP_WEEKS - 1) * WEEK_MS), to: isoDay(end), current: isoDay(cur) };
+}
+
 export async function digestData(env, lang, id) {
   const w = await env.DB.prepare(`SELECT ${DIGEST_COLS} FROM weekly_digests w JOIN weekly_digest_i18n d ON d.digest_id = w.id AND d.lang = ?1
     WHERE w.id = ?2 AND w.status = 'published'`).bind(lang, id).first();
@@ -71,10 +83,41 @@ export async function digestData(env, lang, id) {
     env.DB.prepare(`SELECT w.id, w.week_start, w.week_end FROM weekly_digests w WHERE w.status = 'published' AND w.week_start > ?1 ORDER BY w.week_start ASC LIMIT 1`).bind(w.week_start).first(),
     env.DB.prepare('SELECT lang FROM weekly_digest_i18n WHERE digest_id = ?1').bind(id).all(),
   ]);
-  return { w, items, prev, next, langs: langs.map((r) => r.lang) };
+  const win = weekWindow(w.week_start);
+  const { results: have } = await env.DB.prepare(`SELECT w.id, w.week_start FROM weekly_digests w JOIN weekly_digest_i18n d ON d.digest_id = w.id AND d.lang = ?1
+    WHERE w.status = 'published' AND w.week_start BETWEEN ?2 AND ?3`).bind(lang, win.from, win.to).all();
+  const strip = { ...win, have };
+  return { w, items, prev, next, strip, langs: langs.map((r) => r.lang) };
 }
 
-export function digestBody({ w, items, prev, next }, lang, base) {
+// Horizontal week picker above the header. Weeks without a digest in this language are dimmed and are not links.
+function weekStrip(strip, w, lang) {
+  if (!strip) return '';
+  const t = T[lang];
+  const loc = (LANG_META[lang] || LANG_META.en).locale;
+  const short = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const rng = (a, b) => { try { return short.formatRange(a, b); } catch (_) { return `${short.format(a)} – ${short.format(b)}`; } };
+  const byStart = new Map(strip.have.map((r) => [r.week_start, r.id]));
+  const last = isoDay(Date.parse(`${strip.current}T00:00:00Z`) - WEEK_MS);
+  const cells = [];
+  for (let ms = Date.parse(`${strip.from}T00:00:00Z`), end = Date.parse(`${strip.to}T00:00:00Z`); ms <= end; ms += WEEK_MS) {
+    const start = isoDay(ms), endDay = isoDay(ms + 6 * DAY_MS);
+    const range = rng(new Date(ms), new Date(ms + 6 * DAY_MS));
+    const top = start === strip.current ? t.thisWeekStrip : start === last ? t.lastWeek : fill(t.weekNo, { n: weekNoOf(ms) });
+    const id = start === w.week_start ? w.id : byStart.get(start);
+    const inner = `<span class="dsw-w">${esc(top)}</span><span class="dsw-n wk-n">${esc(range)}</span>`;
+    const label = esc(weekRange(start, endDay, lang));
+    if (start === w.week_start) cells.push(`<li><a class="dsw-d dsw-wk on" href="${weeklyPath(lang, w.id)}" aria-current="page" aria-label="${label}">${inner}</a></li>`);
+    else if (id) cells.push(`<li><a class="dsw-d dsw-wk" href="${weeklyPath(lang, id)}" aria-label="${label}">${inner}</a></li>`);
+    else cells.push(`<li aria-hidden="true"><span class="dsw-d dsw-wk off">${inner}</span></li>`);
+  }
+  // Leading empty days before the first summary are dropped, keeping at least 4 cells.
+  const first = cells.findIndex((c) => !c.startsWith('<li aria-hidden'));
+  cells.splice(0, Math.max(0, Math.min(first, cells.length - 4)));
+  return `<nav class="dsw" aria-label="${esc(t.weekStrip)}"><ol class="dsw-list">${cells.join('')}</ol><a class="dsw-cal" href="${weeklyPath(lang)}" aria-label="${esc(t.weeklyArchive)}" title="${esc(t.weeklyArchive)}">${CALENDAR}</a></nav>`;
+}
+
+export function digestBody({ w, items, prev, next, strip }, lang, base) {
   const t = T[lang];
   const range = weekRange(w.week_start, w.week_end, lang);
   // themes in the order they first appear, so the most important item's theme comes first
@@ -100,6 +143,7 @@ export function digestBody({ w, items, prev, next }, lang, base) {
   const url0 = `${base}${weeklyPath(lang, w.id)}`;
   return `<nav class="crumbs" aria-label="${esc(t.breadcrumb)}"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li><li><a href="${weeklyPath(lang)}">${esc(t.weekly)}</a></li></ol></nav>
 <article class="wk">
+  ${weekStrip(strip, w, lang)}
   <header class="wk-hero glass">
     <p class="wk-eyebrow">${CALENDAR}<span>${esc(t.weekly)} · ${esc(fill(t.weekNo, { n: weekNum(w.id) }))}</span></p>
     <h1><time datetime="${esc(isoWeek(w.id))}">${esc(range)}</time></h1>
