@@ -56,9 +56,34 @@
       return true;
     } catch (e) { return false; }
   };
-  var saved = null;
+  // Interest profiles (docs/PROFILES.md, localStorage 'profile-v1', a JSON list such as ["dev","health"]) give the
+  // default order when the reader has not arranged the tabs by hand. A hand-made order ('tabs-v1') always wins.
+  // Each profile lists its sections best first; with several profiles, a section scores more the higher it sits
+  // in each list it is on, and the news tab is always first. Worked out here on the device: no request.
+  var PROF_TABS = {
+    dev: ['news', 'dev', 'timeline', 'favs'],
+    ai: ['news', 'timeline', 'ratings', 'dev'],
+    health: ['news', 'health', 'daily', 'favs'],
+    biz: ['news', 'orgs', 'weekly', 'favs']
+  };
+  var baseFor = function (prof) {
+    var score = {};
+    (Array.isArray(prof) ? prof : []).forEach(function (p) {
+      var l = PROF_TABS[p];
+      if (l) l.forEach(function (k, i) { score[k] = (score[k] || 0) + (l.length - i); });
+    });
+    var picked = TABS.filter(function (k) { return k !== 'news' && score[k]; });
+    picked.sort(function (a, b) { return (score[b] - score[a]) || (TABS.indexOf(a) - TABS.indexOf(b)); });
+    return clean(['news'].concat(picked));
+  };
+  var prof = null, saved = null;
+  try { prof = JSON.parse(window.localStorage.getItem('profile-v1') || 'null'); } catch (e) { /* none */ }
   try { saved = JSON.parse(window.localStorage.getItem('tabs-v1') || 'null'); } catch (e) { /* none */ }
-  var order = clean(saved);
-  window.aiTabs = { TABS: TABS, order: order, clean: clean, apply: function (o) { window.aiTabs.order = clean(o); return apply(window.aiTabs.order); } };
+  var base = baseFor(prof);
+  var order = saved ? clean(saved) : base;
+  window.aiTabs = {
+    TABS: TABS, base: base, baseFor: baseFor, order: order, clean: clean, custom: !!saved,
+    apply: function (o) { window.aiTabs.order = clean(o); return apply(window.aiTabs.order); }
+  };
   apply(order);
 })();

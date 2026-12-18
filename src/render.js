@@ -1,6 +1,7 @@
 import { splashLinks } from './splash.js';
 import { T, LANGS, LANG_META, SLUGS, tagName } from './i18n.js';
 import { sayable } from './pronounce.js';
+import { audienceOf, PROFILES } from './profiles.js';
 const SPLASH_LINKS = splashLinks();
 // Shown by the installed app until styles.css arrives (styles.css hides it), so a cold start never sits on a
 // blank screen. Its CSS is inline, allowed by its sha256 in the CSP style-src (worker.js); change one, recompute the other.
@@ -183,6 +184,7 @@ const icon = {
   back: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>',
   plusbox: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 8.5v7M8.5 12h7"/></svg>',
   gear: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M10.3 3.2h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.6l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6v-1.6L4.2 8.6l1.7-2.9 2.3.8 1.6-.9z"/><circle cx="12" cy="12" r="2.9" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
+  sliders: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
   star24: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
   back10: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4.6 9.2A8 8 0 1 1 4 12M4.2 4.6v4.8H9"/><text x="12.6" y="15.4" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" font-family="system-ui,-apple-system,sans-serif">10</text></svg>',
   fwd10: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19.4 9.2A8 8 0 1 0 20 12M19.8 4.6v4.8H15"/><text x="11.4" y="15.4" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" font-family="system-ui,-apple-system,sans-serif">10</text></svg>',
@@ -291,6 +293,19 @@ function beacon(env) {
 export const TABS = ['news', 'dev', 'ratings', 'favs', 'health', 'timeline', 'orgs', 'daily', 'weekly', 'glossary'];
 const TAB_TONE = { news: 'blue', dev: 'orange', ratings: 'violet', favs: 'yellow', health: 'red', timeline: 'pink', orgs: 'teal', daily: 'yellow', weekly: 'green', glossary: 'slate' };
 const tabIcon = (k) => ({ news: icon.news, dev: icon.code, ratings: icon.chart, favs: icon.star24, health: icon.health, timeline: icon.rocket, orgs: icon.building, daily: icon.sun, weekly: icon.calendar, glossary: icon.book })[k];
+// Profiles (docs/PROFILES.md): one checklist used by the first-run sheet and by Settings > Interests.
+// Its state lives only in localStorage 'profile-v1' on the device (public/app.js); nothing is sent anywhere.
+const PROF_ICON = { general: 'news', dev: 'dev', ai: 'timeline', health: 'health', biz: 'orgs' };
+const PROF_TONE = { general: 'blue', dev: 'orange', ai: 'pink', health: 'red', biz: 'teal' };
+// Home page: a small strip that offers the picker on the website. Hidden until public/app.js sees that the reader
+// has never chosen and never dismissed it; it opens the same sheet as the app's first launch.
+export function profStrip(lang) {
+  const t = T[lang];
+  return `<div class="prof-strip glass" hidden><button type="button" class="prof-strip-go" aria-haspopup="dialog" aria-controls="prof-sheet"><span class="set-tile t-orange">${icon.sliders}</span><span class="prof-strip-t">${esc(t.profStrip)}</span><span class="prof-strip-b">${esc(t.profStripBtn)}</span></button><button type="button" class="icon-btn prof-strip-x" aria-label="${esc(t.profStripHide)}" title="${esc(t.profStripHide)}">${icon.close}</button></div>`;
+}
+export function profList(t, idp) {
+  return `<fieldset class="prof-list"><legend class="sr-only">${esc(t.prof)}</legend>${PROFILES.map((k) => `<label class="prof-opt" for="${idp}-${k}"><span class="set-tile t-${PROF_TONE[k]}">${tabIcon(PROF_ICON[k])}</span><span class="prof-txt"><span class="prof-n">${esc(t.profNames[k])}</span><span class="prof-d">${esc(t.profDesc[k])}</span></span><input type="checkbox" class="prof-ck" id="${idp}-${k}" name="prof" value="${k}"${k === 'general' ? ' checked' : ''}></label>`).join('')}</fieldset>`;
+}
 const tabLabel = (t, k, long) => ({ news: t.news, dev: long ? t.devShort : t.devShort, ratings: t.ratingsShort, favs: t.favs, health: long ? t.health : t.healthShort, timeline: long ? t.releases : t.releasesShort, orgs: t.orgs, daily: long ? t.daily : t.dailyShort, weekly: long ? t.weekly : t.weeklyShort, glossary: t.glossary })[k];
 
 export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false, section: sectionHint = null }) {
@@ -322,6 +337,7 @@ export function layout({ lang, title, description, path, body, env, canonical, a
     <li><button type="button" class="set-nav" data-go="lang" data-title="${esc(t.language)}">${tile('blue', icon.globe)}<span class="set-t">${esc(t.language)}</span><span class="set-v">${flag(lang)}${esc(LANG_META[lang].name)}</span>${icon.chev}</button></li>
     <li><button type="button" class="set-nav" data-go="ts" data-title="${esc(t.textSize)}">${tile('violet', icon.textsize)}<span class="set-t">${esc(t.textSize)}</span><span class="set-v set-ts-v" data-names="${esc(JSON.stringify(tsName))}">${esc(t.tsM)}</span>${icon.chev}</button></li>
     <li><button type="button" class="set-nav" data-go="voice" data-title="${esc(t.readAloud)}">${tile('pink', icon.speaker18)}<span class="set-t">${esc(t.readAloud)}</span><span class="set-v set-voice-v"></span>${icon.chev}</button></li>
+    <li><button type="button" class="set-nav" data-go="prof" data-title="${esc(t.prof)}">${tile('orange', icon.sliders)}<span class="set-t">${esc(t.prof)}</span><span class="set-v set-prof-v" data-names="${esc(JSON.stringify(t.profNames))}">${esc(t.profNames.general)}</span>${icon.chev}</button></li>
     <li><button type="button" class="set-nav" data-go="tabs" data-title="${esc(t.editTabs)}">${tile('teal', icon.grid)}<span class="set-t">${esc(t.editTabs)}</span>${icon.chev}</button></li>
    </ul>
    <div class="set-zoom" hidden>
@@ -360,6 +376,11 @@ export function layout({ lang, title, description, path, body, env, canonical, a
    <p class="set-foot">${esc(t.voiceNote)}</p>
    <h3 class="set-gh">${esc(t.voiceGuideTitle)}</h3>
    <ul class="set-guide">${t.voiceGuide.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+  </div>
+  <div class="set-pane prof-pane" data-pane="prof" hidden data-saved="${esc(t.profSaved)}" data-general="${esc(t.profGeneralSaved)}">
+   <p class="set-foot prof-lead">${esc(t.profLead)}</p>
+   ${profList(t, 'pset')}
+   <p class="set-foot">${esc(t.profNote)}</p>
   </div>
   <div class="set-pane tabs-ed" data-pane="tabs" hidden data-up="${esc(t.moveUp)}" data-down="${esc(t.moveDown)}" data-moved="${esc(t.tabsMoved)}">
    <h3 class="set-gh">${esc(t.tabsInBar)}</h3>
@@ -429,9 +450,9 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
 <style id="tabs-css"></style>
-<script src="/prefs.js?v=4"></script>
-<link rel="stylesheet" href="/styles.css?v=37">
-<script src="/app.js?v=32" defer></script>${beacon(env)}
+<script src="/prefs.js?v=5"></script>
+<link rel="stylesheet" href="/styles.css?v=38">
+<script src="/app.js?v=33" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -477,6 +498,15 @@ ${body}
   <p id="push-ask-p">${esc(t.pushAskText)} <span class="push-ask-note">${esc(t.pushAskNote)}</span></p>
   <div class="consent-btns"><button type="button" class="btn push-ask-no">${esc(t.pushAskNo)}</button><button type="button" class="btn push-ask-yes">${esc(t.pushAskYes)}</button></div>
 </div>
+<dialog class="sheet prof-sheet" id="prof-sheet" aria-labelledby="prof-h" aria-describedby="prof-p">
+ <form class="sheet-card glass prof-card" method="dialog">
+  <h2 id="prof-h">${esc(t.profTitle)}</h2>
+  <p id="prof-p">${esc(t.profLead)}</p>
+  ${profList(t, 'pfirst')}
+  <p class="prof-note">${esc(t.profNote)}</p>
+  <div class="consent-btns"><button type="submit" class="btn" value="skip">${esc(t.profSkip)}</button><button type="submit" class="btn prof-go" value="save">${esc(t.profSave)}</button></div>
+ </form>
+</dialog>
 <div class="consent glass" role="region" aria-label="${esc(t.consentLabel)}" hidden>
   <p>${esc(t.consentText)} <a href="/${lang}/${SLUGS.privacy[lang]}">${esc(t.consentMore)}</a></p>
   <div class="consent-btns"><button type="button" class="btn consent-no">${esc(t.consentNo)}</button><button type="button" class="btn consent-yes">${esc(t.consentYes)}</button></div>
@@ -577,10 +607,20 @@ export function orgBadge(g, size = 44) {
   return letters;
 }
 
-export function slider(rows, lang) {
+export function slider(rowsIn, lang) {
   const t = T[lang];
-  const n = rows.length;
-  const slides = rows.map((a, i) => `<div class="slide" id="slide-${i + 1}" role="group" aria-roledescription="${esc(t.slide)}" aria-label="${i + 1} / ${n}">
+  const n = rowsIn.length;
+  // Profiles (docs/PROFILES.md): every reader gets this same cached HTML. data-aud says who a story is for and
+  // data-top marks the day's biggest stories (see below), which stay first for everyone.
+  // public/app.js reorders the rest on the device for the reader's interests; the server never sees the choice.
+  // The two top stories also come first here, so the page reads the same with or without JavaScript.
+  // "Biggest" = featured_rank 50 or more (major or breaking, docs/EDITORIAL.md), at most two; on a day with none,
+  // the newest featured story is the one that stays first.
+  const big = rowsIn.map((a, i) => [Number(a.featured_rank) || 0, i]).filter((x) => x[0] >= 50).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, 2).map((x) => x[1]);
+  const topIdx = new Set(big.length ? big : n ? [0] : []);
+  const rows = rowsIn.filter((a, i) => topIdx.has(i)).concat(rowsIn.filter((a, i) => !topIdx.has(i)));
+  const top = new Set([...Array(topIdx.size).keys()]);
+  const slides = rows.map((a, i) => `<div class="slide" id="slide-${i + 1}" role="group" aria-roledescription="${esc(t.slide)}" aria-label="${i + 1} / ${n}" data-aud="${esc(audienceOf(a))}"${top.has(i) ? ' data-top="1"' : ''}>
     <a class="slide-cover" href="/${lang}/a/${esc(a.slug)}" tabindex="-1" aria-hidden="true"><img src="/cover/${esc(a.id)}.svg" alt="" width="1200" height="630" loading="${i === 0 ? 'eager' : 'lazy'}"></a>
     <div class="slide-body">
       <div class="meta">

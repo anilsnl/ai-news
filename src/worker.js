@@ -1,5 +1,5 @@
 import { LANGS, LANG_META, T, ABOUT, PRIVACY, SLUGS, OLD_SLUGS, slugKey, tagName } from './i18n.js';
-import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR, BELL } from './render.js';
+import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR, BELL, profStrip } from './render.js';
 import { ratingsPage, BOARD_NAMES } from './ratings.js';
 import { BOARDS } from './feeds.js';
 import { glossaryPage, loadTerms, linkTerms } from './glossary.js';
@@ -45,7 +45,7 @@ const allLangs = (fn) => Object.fromEntries(LANGS.map((l) => [l, fn(l)]));
 const sectionPath = (key, l) => `/${l}/${SLUGS[key][l]}`;
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
-const ARTICLE_COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.updated_at, a.primary_url, i.title, i.summary`;
+const ARTICLE_COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.updated_at, a.primary_url, a.featured_rank, a.audience, i.title, i.summary`;
 const TAG_COLS = `t.slug, t.name_tr, t.name_en, t.name_de, t.hue, t.kind, t.mark, t.logo, t.site`;
 
 async function attachTags(env, rows) {
@@ -270,7 +270,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const heroTitle = featured.length ? t.featured : heading;
   const isOrg = tag?.kind === 'org';
   const intro = SECTION_TEXT[section] ? t[SECTION_TEXT[section][1]] : isOrg ? fill(t.orgIntro, { name: heading }) : t.tagline;
-  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${isHome && !deep ? summaryRow(day, digest, lang) + (featured.length ? slider(featured, lang) : '') + orgStrip(orgs, lang) + tagBar : tagBar}${cards}${pager}`;
+  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${isHome && !deep ? summaryRow(day, digest, lang) + profStrip(lang) + (featured.length ? slider(featured, lang) : '') + orgStrip(orgs, lang) + tagBar : tagBar}${cards}${pager}`;
   const title = section || tag ? heading : '';
   return html(layout({
     lang, env, title, description: SECTION_TEXT[section] ? t[SECTION_TEXT[section][1]] : isOrg ? fill(t.orgIntro, { name: heading }) : undefined, path: url.pathname, canonical: base, body, alts,

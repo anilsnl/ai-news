@@ -2,6 +2,7 @@
 // Data model: migrations/0005_weekly.sql. How a digest is written: docs/WEEKLY.md.
 import { T, LANG_META, SLUGS } from './i18n.js';
 import { esc, plain, ttsButton, orgText, fmtDate, shareBlock } from './render.js';
+import { audienceOf, AUDIENCE_KEYS } from './profiles.js';
 
 // Theme order on the page. Keys are stored in weekly_digest_items.theme; names live in T[lang].themes.
 export const THEMES = ['models', 'developers', 'safety', 'policy', 'research', 'industry'];
@@ -73,8 +74,11 @@ export async function digestData(env, lang, id) {
   const w = await env.DB.prepare(`SELECT ${DIGEST_COLS} FROM weekly_digests w JOIN weekly_digest_i18n d ON d.digest_id = w.id AND d.lang = ?1
     WHERE w.id = ?2 AND w.status = 'published'`).bind(lang, id).first();
   if (!w) return null;
-  const [{ results: items }, prev, next, { results: langs }] = await Promise.all([
-    env.DB.prepare(`SELECT x.position, x.theme, a.slug, a.organization, a.published_at, i.title, b.blurb
+  // a.audience and the tag slugs say who each story is for (docs/PROFILES.md); the per-interest summaries come
+  // from weekly_digest_profiles. Both ride along in queries this page already makes, batched in one round trip.
+  const [{ results: items }, prev, next, { results: langs }, { results: profs }] = await Promise.all([
+    env.DB.prepare(`SELECT x.position, x.theme, a.slug, a.organization, a.published_at, a.audience, i.title, b.blurb,
+      (SELECT group_concat(t.tag_slug, ' ') FROM article_tags t WHERE t.article_id = a.id) AS tag_slugs
       FROM weekly_digest_items x JOIN articles a ON a.id = x.article_id AND a.status = 'published'
       JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?2
       LEFT JOIN weekly_digest_item_i18n b ON b.digest_id = x.digest_id AND b.article_id = x.article_id AND b.lang = ?2
@@ -82,12 +86,14 @@ export async function digestData(env, lang, id) {
     env.DB.prepare(`SELECT w.id, w.week_start, w.week_end FROM weekly_digests w WHERE w.status = 'published' AND w.week_start < ?1 ORDER BY w.week_start DESC LIMIT 1`).bind(w.week_start).first(),
     env.DB.prepare(`SELECT w.id, w.week_start, w.week_end FROM weekly_digests w WHERE w.status = 'published' AND w.week_start > ?1 ORDER BY w.week_start ASC LIMIT 1`).bind(w.week_start).first(),
     env.DB.prepare('SELECT lang FROM weekly_digest_i18n WHERE digest_id = ?1').bind(id).all(),
+    env.DB.prepare('SELECT profile, title, body FROM weekly_digest_profiles WHERE digest_id = ?1 AND lang = ?2').bind(id, lang).all(),
   ]);
   const win = weekWindow(w.week_start);
   const { results: have } = await env.DB.prepare(`SELECT w.id, w.week_start FROM weekly_digests w JOIN weekly_digest_i18n d ON d.digest_id = w.id AND d.lang = ?1
     WHERE w.status = 'published' AND w.week_start BETWEEN ?2 AND ?3`).bind(lang, win.from, win.to).all();
   const strip = { ...win, have };
-  return { w, items, prev, next, strip, langs: langs.map((r) => r.lang) };
+  for (const r of items) r.aud = audienceOf(r);
+  return { w, items, prev, next, strip, profs, langs: langs.map((r) => r.lang) };
 }
 
 // Horizontal week picker above the header. Weeks without a digest in this language are dimmed and are not links.
@@ -117,7 +123,33 @@ function weekStrip(strip, w, lang) {
   return `<nav class="dsw" aria-label="${esc(t.weekStrip)}"><ol class="dsw-list">${cells.join('')}</ol><a class="dsw-cal" href="${weeklyPath(lang)}" aria-label="${esc(t.weeklyArchive)}" title="${esc(t.weeklyArchive)}">${CALENDAR}</a></nav>`;
 }
 
-export function digestBody({ w, items, prev, next, strip }, lang, base) {
+// Per-interest summaries (docs/PROFILES.md, docs/WEEKLY.md "Interest summaries"). General is the digest's own intro.
+// An interest gets a button when it has its own summary or at least one story of the week fits it. Without
+// JavaScript only General shows, with every story; public/app.js switches on the device (no request) and
+// starts on the reader's first interest.
+const paras = (txt, cls) => String(txt || '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => `<p class="${cls}">${esc(p)}</p>`).join('');
+function profBlock(w, items, profs, t) {
+  const by = new Map((profs || []).map((r) => [r.profile, r]));
+  const fits = (k) => items.filter((r) => (r.aud || '').split(' ').includes(k)).length;
+  const keys = AUDIENCE_KEYS.filter((k) => by.has(k) || fits(k) > 0);
+  const general = `<div class="wk-pv" data-p="general"><p class="wk-intro">${esc(w.intro)}</p></div>`;
+  if (!keys.length) return general;
+  const btn = (k, on) => `<button type="button" class="wk-pb" data-p="${k}" aria-pressed="${on ? 'true' : 'false'}" aria-controls="wk-pvs">${esc(t.profNames[k])}</button>`;
+  const panel = (k) => {
+    const r = by.get(k);
+    return `<div class="wk-pv" data-p="${k}" hidden>${r ? `${r.title ? `<h2 class="wk-pv-h">${esc(r.title)}</h2>` : ''}${paras(r.body, 'wk-intro')}` : ''}</div>`;
+  };
+  return `<div class="wk-prof">
+    <p class="wk-prof-l" id="wk-prof-l">${esc(t.profFor)}</p>
+    <div class="wk-pbs" role="group" aria-labelledby="wk-prof-l">${btn('general', true)}${keys.map((k) => btn(k, false)).join('')}</div>
+  </div>
+  <div id="wk-pvs" class="wk-pvs">${general}${keys.map(panel).join('')}
+    <p class="wk-pv-n" role="status" hidden></p>
+    <p class="wk-pv-all" hidden><button type="button" class="btn ghost wk-pv-allb">${esc(fill(t.profAll, { n: items.length }))}</button></p>
+  </div>`;
+}
+
+export function digestBody({ w, items, prev, next, strip, profs = [] }, lang, base) {
   const t = T[lang];
   const range = weekRange(w.week_start, w.week_end, lang);
   // themes in the order they first appear, so the most important item's theme comes first
@@ -127,10 +159,10 @@ export function digestBody({ w, items, prev, next, strip }, lang, base) {
   const minutes = Math.max(1, Math.round(words / 200));
   const spoken = [`${t.weekly}. ${range}. ${plain(w.title)}. ${plain(w.intro)}`,
     ...groups.map(([k, rows]) => `${t.themes[k]}. ${rows.map((r) => `${plain(r.title)}. ${plain(r.blurb || '')}`).join(' ')}`)].join(' ');
-  const jump = groups.length > 1 ? `<nav class="wk-jump" aria-label="${esc(t.weeklyThemes)}">${groups.map(([k, rows]) => `<a class="chip" href="#t-${k}">${esc(t.themes[k])}<span class="wk-n" aria-hidden="true">${rows.length}</span></a>`).join('')}</nav>` : '';
+  const jump = groups.length > 1 ? `<nav class="wk-jump" aria-label="${esc(t.weeklyThemes)}">${groups.map(([k, rows]) => `<a class="chip" href="#t-${k}" data-t="${k}">${esc(t.themes[k])}<span class="wk-n" aria-hidden="true">${rows.length}</span></a>`).join('')}</nav>` : '';
   const sections = groups.map(([k, rows]) => `<section class="wk-theme" id="t-${k}" aria-labelledby="h-${k}">
-  <h2 id="h-${k}">${THEME_GLYPH[k] || ''}<span>${esc(t.themes[k])}</span><span class="wk-n"><span class="sr-only">, </span>${esc(fill(t.weeklyCount, { n: rows.length }))}</span></h2>
-  <ol class="wk-list">${rows.map((r) => `<li class="wk-row">
+  <h2 id="h-${k}">${THEME_GLYPH[k] || ''}<span>${esc(t.themes[k])}</span><span class="wk-n"><span class="sr-only">, </span><span class="wk-cnt">${esc(fill(t.weeklyCount, { n: rows.length }))}</span></span></h2>
+  <ol class="wk-list">${rows.map((r) => `<li class="wk-row" data-aud="${esc(r.aud || '')}">
     <p class="wk-row-meta"><span class="org">${esc(orgText(r.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(r.published_at)}">${esc(fmtDate(r.published_at, lang))}</time></p>
     <h3><a href="/${lang}/a/${esc(r.slug)}">${esc(r.title)}</a></h3>
     ${r.blurb ? `<p>${esc(r.blurb)}</p>` : ''}${CHEVRON}
@@ -142,7 +174,7 @@ export function digestBody({ w, items, prev, next, strip }, lang, base) {
   const navCard = (x, rel, label) => (x ? `<a class="wk-nav-card glass" href="${weeklyPath(lang, x.id)}" rel="${rel}"><span class="wk-nav-k">${esc(label)}</span><span>${esc(weekRange(x.week_start, x.week_end, lang))}</span></a>` : '<span></span>');
   const url0 = `${base}${weeklyPath(lang, w.id)}`;
   return `<nav class="crumbs" aria-label="${esc(t.breadcrumb)}"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li><li><a href="${weeklyPath(lang)}">${esc(t.weekly)}</a></li></ol></nav>
-<article class="wk">
+<article class="wk" data-count="${esc(t.weeklyCount)}" data-shown="${esc(t.profShown)}">
   ${weekStrip(strip, w, lang)}
   <header class="wk-hero glass">
     <p class="wk-eyebrow">${CALENDAR}<span>${esc(t.weekly)} · ${esc(fill(t.weekNo, { n: weekNum(w.id) }))}</span></p>
@@ -151,7 +183,7 @@ export function digestBody({ w, items, prev, next, strip }, lang, base) {
     <p class="wk-meta">${esc(fill(t.weeklyCount, { n: items.length }))}<span class="dot">·</span>${esc(fill(t.readMin, { n: minutes }))}</p>
     <div class="tts-row">${ttsButton(lang, spoken, t.weeklyListen)}</div>
   </header>
-  <p class="wk-intro">${esc(w.intro)}</p>
+  ${profBlock(w, items, profs, t)}
   ${jump}
   ${sections}
   <p class="wk-all"><a class="btn ghost" href="${allHref}">${esc(t.weeklyAllNews)}</a></p>

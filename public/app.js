@@ -267,12 +267,65 @@
   window.addEventListener('pagehide', () => finish());
 })();
 
+// Interest profiles (docs/PROFILES.md). The choice is a JSON list in localStorage 'profile-v1' ([] = General),
+// kept only on this device. Every reader gets the same cached page; the server marks each featured story with
+// data-aud (who it is for) and data-top (the day's two biggest, first for everyone), and this code reorders the
+// rest here, on the device. It makes no request, and changing the choice makes none either.
+window.aiProfile = (() => {
+  const KEYS = ['dev', 'ai', 'health', 'biz'];
+  const read = () => {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem('profile-v1') || 'null'); } catch (_) { /* none */ }
+    return Array.isArray(v) ? v.filter((k, i) => KEYS.includes(k) && v.indexOf(k) === i) : null;
+  };
+  // How many of the chosen interests a story fits. A story that fits two chosen interests counts twice,
+  // so it rises above one that fits only one. Each story is one element, so it can never show twice.
+  const score = (el, sel) => { const aud = (el.dataset.aud || '').split(' '); return sel.reduce((n, k) => n + (aud.includes(k) ? 1 : 0), 0); };
+  const orderSlides = (sel) => {
+    const track = document.querySelector('.slider .slides');
+    if (!track) return false;
+    const all = [...track.querySelectorAll('.slide')];
+    all.forEach((el, i) => { if (!el.dataset.o) el.dataset.o = String(i); });
+    const o = (el) => Number(el.dataset.o);
+    const tops = all.filter((el) => el.dataset.top).sort((a, b) => o(a) - o(b));
+    const rest = all.filter((el) => !el.dataset.top).sort((a, b) => (sel.length ? score(b, sel) - score(a, sel) : 0) || o(a) - o(b));
+    const next = tops.concat(rest);
+    if (next.every((el, i) => el === all[i])) return false;
+    const n = next.length;
+    next.forEach((el, i) => { el.id = `slide-${i + 1}`; el.setAttribute('aria-label', `${i + 1} / ${n}`); track.append(el); });
+    const img = (el, eager) => { const im = el.querySelector('.slide-cover img'); if (im) im.loading = eager ? 'eager' : 'lazy'; };
+    next.forEach((el, i) => img(el, i === 0));
+    return true;
+  };
+  const apply = (sel) => {
+    if (orderSlides(sel || [])) document.dispatchEvent(new Event('slides-reordered'));
+  };
+  const save = (sel) => {
+    const v = (sel || []).filter((k, i, a) => KEYS.includes(k) && a.indexOf(k) === i);
+    try { localStorage.setItem('profile-v1', JSON.stringify(v)); } catch (_) { /* private mode */ }
+    apply(v);
+    // Tabs follow the interests unless the reader arranged them by hand (public/prefs.js).
+    const t = window.aiTabs;
+    if (t && t.baseFor) {
+      t.base = t.baseFor(v);
+      let custom = null;
+      try { custom = localStorage.getItem('tabs-v1'); } catch (_) { /* none */ }
+      if (!custom) { t.apply(t.base); document.dispatchEvent(new Event('tabs-changed')); }
+    }
+    document.dispatchEvent(new CustomEvent('profile-changed', { detail: v }));
+    return v;
+  };
+  const cur = read();
+  if (cur && cur.length) orderSlides(cur);
+  return { KEYS, read, save, score };
+})();
+
 // Featured stories slider: arrows, dots, keyboard, pausable autoplay. Without JS it is a swipeable strip.
 (() => {
   const root = document.querySelector('.slider');
   if (!root) return;
   const track = root.querySelector('.slides');
-  const slides = [...root.querySelectorAll('.slide')];
+  let slides = [...root.querySelectorAll('.slide')];
   const ctl = root.querySelector('.slider-ctl');
   if (!track || slides.length < 2 || !ctl) return;
   ctl.hidden = false;
@@ -333,6 +386,8 @@
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
   window.addEventListener('resize', () => go(index, false));
   reduce.addEventListener?.('change', (e) => { if (e.matches) setPaused(true); });
+  // The reader changed their interests: the profile code moved the slides, so read them again and start over.
+  document.addEventListener('slides-reordered', () => { slides = [...root.querySelectorAll('.slide')]; go(0, false); });
   mark(0);
   setPaused(userPaused);
 })();
@@ -1024,7 +1079,9 @@ const toast = (() => {
   if (ed && window.aiTabs) {
     const live = ed.querySelector('.tabs-live');
     const save = (o) => {
-      const same = o.join() === window.aiTabs.TABS.join();
+      // Same as the default for the reader's interests: keep no hand-made order, so a later change of
+      // interests can still move the tabs (public/prefs.js).
+      const same = o.join() === (window.aiTabs.base || window.aiTabs.TABS).join();
       put('tabs-v1', same ? null : JSON.stringify(o));
       window.aiTabs.apply(o);
       tabs.render();
@@ -1046,8 +1103,143 @@ const toast = (() => {
       if (live) live.textContent = ed.dataset.moved.replace('{x}', li.querySelector('.set-t').textContent).replace('{n}', String(j + 1));
     });
     const reset = ed.querySelector('.set-reset');
-    reset && reset.addEventListener('click', () => { save(window.aiTabs.TABS.slice()); });
+    reset && reset.addEventListener('click', () => { save((window.aiTabs.base || window.aiTabs.TABS).slice()); });
   }
+})();
+
+// Interests: the checklist in Settings, the sheet on the app's first launch and the strip on the home page.
+// All of it reads and writes only localStorage (window.aiProfile above); nothing is sent to the server.
+(() => {
+  const P = window.aiProfile;
+  if (!P) return;
+  const sheet = document.getElementById('prof-sheet');
+  const pane = document.querySelector('.prof-pane');
+  const label = document.querySelector('.set-prof-v');
+  const strip = document.querySelector('.prof-strip');
+  const names = (() => { try { return JSON.parse(label ? label.dataset.names : '{}'); } catch (_) { return {}; } })();
+  const lists = [...document.querySelectorAll('.prof-list')];
+  const picked = (list) => [...list.querySelectorAll('input[name="prof"]:checked')].map((i) => i.value).filter((k) => k !== 'general');
+  const show = (list, sel) => {
+    list.querySelectorAll('input[name="prof"]').forEach((i) => { i.checked = i.value === 'general' ? !sel.length : sel.includes(i.value); });
+  };
+  const setLabel = (sel) => {
+    if (!label) return;
+    label.textContent = !sel.length ? (names.general || '') : sel.length === 1 ? (names[sel[0]] || '') : `${names[sel[0]] || ''} +${sel.length - 1}`;
+  };
+  // General and the four interests are exclusive: General clears the others, any interest clears General,
+  // and clearing the last interest goes back to General.
+  lists.forEach((list) => list.addEventListener('change', (e) => {
+    const i = e.target;
+    if (!i || i.name !== 'prof') return;
+    const all = [...list.querySelectorAll('input[name="prof"]')];
+    const g = all.find((x) => x.value === 'general');
+    if (i.value === 'general' && i.checked) all.forEach((x) => { if (x !== g) x.checked = false; });
+    else if (i.value !== 'general' && i.checked && g) g.checked = false;
+    if (g && !all.some((x) => x.checked)) g.checked = true;
+  }));
+  const cur = P.read();
+  const now = cur || [];
+  lists.forEach((l) => show(l, now));
+  setLabel(now);
+
+  // Settings: a change applies at once, like iOS Settings.
+  if (pane) {
+    const list = pane.querySelector('.prof-list');
+    list.addEventListener('change', () => {
+      const v = P.save(picked(list));
+      setLabel(v);
+      if (strip) strip.hidden = true;
+      toast(v.length ? pane.dataset.saved : pane.dataset.general);
+    });
+  }
+  document.addEventListener('profile-changed', (e) => { lists.forEach((l) => show(l, e.detail)); setLabel(e.detail); });
+  window.addEventListener('storage', (e) => { if (e.key === 'profile-v1') { const v = P.read() || []; P.save(v); } });
+
+  // First launch of the installed app, and the home page strip on the website: the same sheet.
+  if (!sheet) return;
+  const list = sheet.querySelector('.prof-list');
+  let opener = null;
+  const open = (from) => {
+    opener = from || null;
+    show(list, P.read() || []);
+    if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
+    const first = list.querySelector('input[name="prof"]');
+    first && first.focus({ preventScroll: true });
+  };
+  const finish = (v) => {
+    const sel = P.save(v);
+    if (strip) strip.hidden = true;
+    toast(sel.length && pane ? pane.dataset.saved : pane ? pane.dataset.general : '');
+    if (opener && opener.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
+    document.dispatchEvent(new Event('prof-done'));
+  };
+  sheet.addEventListener('close', () => { finish(sheet.returnValue === 'save' ? picked(list) : []); });
+  // Escape closes it like "Skip".
+  sheet.addEventListener('cancel', () => { sheet.returnValue = 'skip'; });
+
+  const mm = (q) => window.matchMedia && window.matchMedia(q).matches;
+  const app = mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || navigator.standalone === true;
+  if (cur === null && app) {
+    const later = () => setTimeout(() => { if (P.read() === null && !document.querySelector('dialog[open]')) open(); }, 600);
+    if (window.__consentDone) later(); else document.addEventListener('consent-done', later, { once: true });
+  }
+  if (strip) {
+    let hid = null;
+    try { hid = localStorage.getItem('prof-strip-x'); } catch (_) { /* none */ }
+    if (cur === null && !app && !hid) strip.hidden = false;
+    strip.querySelector('.prof-strip-go').addEventListener('click', (e) => open(e.currentTarget));
+    strip.querySelector('.prof-strip-x').addEventListener('click', () => {
+      strip.hidden = true;
+      try { localStorage.setItem('prof-strip-x', '1'); } catch (_) { /* private mode */ }
+      const h = document.querySelector('h1');
+      h && h.focus && h.focus({ preventScroll: true });
+    });
+  }
+})();
+
+// Week in review: "Summary for" buttons. Each shows that interest's summary and only the stories that fit it,
+// hides themes left empty and fixes the counts; General shows the digest's intro and every story. It starts on
+// the reader's first interest. Everything is already in the page, so switching makes no request.
+(() => {
+  const wk = document.querySelector('article.wk');
+  const bar = wk && wk.querySelector('.wk-pbs');
+  if (!bar) return;
+  const btns = [...bar.querySelectorAll('.wk-pb')];
+  const views = [...wk.querySelectorAll('.wk-pv')];
+  const rows = [...wk.querySelectorAll('.wk-row')];
+  const themes = [...wk.querySelectorAll('.wk-theme')];
+  const chips = [...wk.querySelectorAll('.wk-jump .chip')];
+  const note = wk.querySelector('.wk-pv-n');
+  const all = wk.querySelector('.wk-pv-all');
+  const fill = (s, n) => String(s || '').replace('{n}', String(n));
+  const pick = (k, focus) => {
+    btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === k)));
+    views.forEach((v) => { v.hidden = v.dataset.p !== k; });
+    let shown = 0;
+    rows.forEach((r) => {
+      const ok = k === 'general' || (r.dataset.aud || '').split(' ').includes(k);
+      r.hidden = !ok;
+      if (ok) shown += 1;
+    });
+    themes.forEach((sec) => {
+      const n = [...sec.querySelectorAll('.wk-row')].filter((r) => !r.hidden).length;
+      sec.hidden = n === 0;
+      const c = sec.querySelector('.wk-cnt');
+      if (c) c.textContent = fill(wk.dataset.count, n);
+      const chip = chips.find((x) => x.dataset.t === sec.id.slice(2));
+      if (chip) { chip.hidden = n === 0; const cn = chip.querySelector('.wk-n'); if (cn) cn.textContent = String(n); }
+    });
+    if (note) { note.hidden = k === 'general'; note.textContent = k === 'general' ? '' : fill(wk.dataset.shown, shown); }
+    if (all) all.hidden = k === 'general';
+    if (focus) { const b = btns.find((x) => x.dataset.p === k); b && b.focus({ preventScroll: true }); }
+  };
+  bar.addEventListener('click', (e) => { const b = e.target.closest('.wk-pb'); if (b) pick(b.dataset.p); });
+  const back = all && all.querySelector('button');
+  back && back.addEventListener('click', () => pick('general', true));
+  const first = () => { const mine = (window.aiProfile && window.aiProfile.read()) || []; return mine.find((k) => btns.some((b) => b.dataset.p === k)) || 'general'; };
+  const start = first();
+  if (start !== 'general') pick(start);
+  document.addEventListener('profile-changed', () => pick(first()));
 })();
 
 // "More": on a phone a sheet with the sections that are not in the bottom bar; on a wider screen a menu under
@@ -1399,6 +1591,9 @@ const toast = (() => {
   if (pop && app && Notification.permission === 'default' && !get('push-asked')) {
     const show = () => {
       if (!pop.hidden || get('push-asked')) return;
+      // The interests sheet comes first on the first launch; ask about notifications once it is closed.
+      const ps = document.getElementById('prof-sheet');
+      if (ps && ps.open) { document.addEventListener('prof-done', () => setTimeout(show, 900), { once: true }); return; }
       pop.hidden = false;
       pop.querySelector('.push-ask-no').focus({ preventScroll: true });
     };
