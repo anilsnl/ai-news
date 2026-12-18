@@ -5,7 +5,7 @@ Newest first. Update this file at the end of every work session so the next one 
 ## Current values (update with every deploy)
 
 - Assets: styles.css v38, app.js v34, prefs.js v5, push.js v1, offline.html v38, service worker VERSION v44.
-- Worker version: see the newest entry below (route B, `FCM_SA` kept). Previous for rollback: ca844a54-b871-415b-9a17-4b21fe39a6c6 (profiles, app.js v33), before it 12d66a20-d1a2-4422-8479-75696d23f56c (inbox; works with migration 0015 too: the new column and table only add).
+- Worker version: 1da016c7-cc3a-4d6e-b966-af3f9c95e83e (main 8a8edf1, 2026-12-18 10:31Z, route B, `FCM_SA` kept). Previous for rollback: ca844a54-b871-415b-9a17-4b21fe39a6c6 (profiles, app.js v33), before it 12d66a20-d1a2-4422-8479-75696d23f56c (inbox; works with migration 0015 too: the new column and table only add).
 - Live D1: migrations 0001-0015 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
 
@@ -15,7 +15,9 @@ Newest first. Update this file at the end of every work session so the next one 
 - Migration 0015 (applied 10:10Z): `articles.audience`, `weekly_digest_profiles`, audience set for all 64 existing stories. Routines set `audience` from their next run (EDITORIAL.md "Audience") and write weekly profile summaries (WEEKLY.md "Interest summaries"); prompts unchanged, they defer to the docs.
 - Featured slider: the day's 1-2 biggest stories (`featured_rank >= 50`) stay first for everyone; the rest sort by how many chosen profiles they fit. Tabs: profile gives the default order (`PROF_TABS`), a hand-made order wins. Notification question now waits for the first-run interests sheet.
 - Checks: jsdom behaviour test (strip, sheet, Settings, slider order, tab base, weekly switcher, no extra requests), axe 0 violations locally (known local 503s on glossary/model pages only), live at 500 px: strip, picker, reorder, Settings label, tab reset to the health order, weekly switcher on 2026-w50.
-- Deploys: ca844a54 (main 9822d92), then a follow-up that keeps the pressed weekly button scrolled into view (app.js v34, SW v44).
+- Deploys: ca844a54 (main 9822d92), then **1da016c7-cc3a-4d6e-b966-af3f9c95e83e** (main 8a8edf1, deployed 10:31Z, live): keeps the pressed weekly button scrolled into view (app.js v34, SW v44). Rollback target: ca844a54.
+- Weekly interest summaries written by hand for 2026-w49 and 2026-w50 (4 profiles x 3 languages each, in `data/weekly/*.json` too). Owner's rule 10:26Z: a profile summary is at most 4-5 sentences (WEEKLY.md "Interest summaries"). Checked live at 500 px: heading and text under the buttons, before the list.
+- Handover test (fresh agent reading only the repo, 10:20Z) found gaps, all fixed in 8a8edf1: exact article INSERT and read-back SQL with explicit `status='draft'` (EDITORIAL step 4), `tags.site` in the org-tag INSERT, one fix procedure for published digests (same `published_at`), stale splash, cron and migration notes, PUSH 48 h source-date filter, full localStorage list (HANDOFF), `observability` in wrangler.jsonc.
 - Docs: PROFILES.md new; CLAUDE.md gained the cost rule and the owner's standing handover rule; HANDOFF, ROUTINES, EDITORIAL, WEEKLY, PUSH, DEPLOY updated (also fixed stale notes: weekly home notice, push rules in ROUTINES, FCM_SA status, migration table 0014-0015); `scripts/weekly_to_statements.py` takes `profiles`; `scripts/cf_deploy.js` also returns binding names and the version id.
 
 ## 2026-12-18 12:45 (Istanbul) · notification inbox and sending rules (owner's rule)
