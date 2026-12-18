@@ -188,6 +188,7 @@ const icon = {
   prevSec: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 5h2.2v14H6zM19 5.6v12.8L9.4 12z"/></svg>',
   nextSec: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M15.8 5H18v14h-2.2zM5 5.6v12.8L14.6 12z"/></svg>',
   menu: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="5.5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="18.5" r="1.8" fill="currentColor"/></svg>',
+  health: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 20.3S3.6 15.4 3.6 9.3a4.4 4.4 0 0 1 8.4-1.9 4.4 4.4 0 0 1 8.4 1.9c0 6.1-8.4 11-8.4 11z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 10.2v5M9.5 12.7h5"/></svg>',
   rocket: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M14.5 4.2c2.6-1 4.6-1 5.3-.3.7.7.7 2.7-.3 5.3-1 2.6-3.4 5.4-6.4 7.4l-3.7-3.7c2-3 4.5-5.7 5.1-8.7zM9.4 12.9 6 12.5l2.5-3.2 3 .2M11.1 14.6l.4 3.4 3.2-2.5-.2-3M8.2 15.8c-1.4.2-2.6 1.3-2.9 3.9 2.6-.3 3.7-1.5 3.9-2.9"/><circle cx="15.6" cy="8.4" r="1.4" fill="currentColor"/></svg>',
   building: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 20.5V5.2l8-3v18.3M12 8.6l8 3v8.9M2.5 20.5h19M7 8h2M7 11.6h2M7 15.2h2M15 14.2h2M15 17.2h2"/></svg>',
   calendar: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3.6" y="5" width="16.8" height="15.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3.6 10h16.8M8 3v4M16 3v4M8 14h2.5M13.5 14H16M8 17h2.5"/></svg>',
@@ -286,10 +287,10 @@ function beacon(env) {
 // Sections that can be tabs, in the default order. The first four sit in the bottom bar on a phone (the rest
 // under "More"); the header shows the first four (or six on a wide screen). The reader can reorder them in
 // Settings; public/prefs.js keeps the same list (TABS there) and applies the saved order before paint.
-export const TABS = ['news', 'dev', 'ratings', 'favs', 'timeline', 'orgs', 'daily', 'weekly', 'glossary'];
-const TAB_TONE = { news: 'blue', dev: 'orange', ratings: 'violet', favs: 'yellow', timeline: 'pink', orgs: 'teal', daily: 'yellow', weekly: 'green', glossary: 'slate' };
-const tabIcon = (k) => ({ news: icon.news, dev: icon.code, ratings: icon.chart, favs: icon.star24, timeline: icon.rocket, orgs: icon.building, daily: icon.sun, weekly: icon.calendar, glossary: icon.book })[k];
-const tabLabel = (t, k, long) => ({ news: t.news, dev: long ? t.devShort : t.devShort, ratings: t.ratingsShort, favs: t.favs, timeline: long ? t.releases : t.releasesShort, orgs: t.orgs, daily: long ? t.daily : t.dailyShort, weekly: long ? t.weekly : t.weeklyShort, glossary: t.glossary })[k];
+export const TABS = ['news', 'dev', 'ratings', 'favs', 'health', 'timeline', 'orgs', 'daily', 'weekly', 'glossary'];
+const TAB_TONE = { news: 'blue', dev: 'orange', ratings: 'violet', favs: 'yellow', health: 'red', timeline: 'pink', orgs: 'teal', daily: 'yellow', weekly: 'green', glossary: 'slate' };
+const tabIcon = (k) => ({ news: icon.news, dev: icon.code, ratings: icon.chart, favs: icon.star24, health: icon.health, timeline: icon.rocket, orgs: icon.building, daily: icon.sun, weekly: icon.calendar, glossary: icon.book })[k];
+const tabLabel = (t, k, long) => ({ news: t.news, dev: long ? t.devShort : t.devShort, ratings: t.ratingsShort, favs: t.favs, health: long ? t.health : t.healthShort, timeline: long ? t.releases : t.releasesShort, orgs: t.orgs, daily: long ? t.daily : t.dailyShort, weekly: long ? t.weekly : t.weeklyShort, glossary: t.glossary })[k];
 
 export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false, section: sectionHint = null }) {
   const t = T[lang];
@@ -373,7 +374,7 @@ export function layout({ lang, title, description, path, body, env, canonical, a
   // Which top-level section this page belongs to. Articles and tag pages belong to the news section.
   const home = `/${lang}/`;
   const secOf = (p) => {
-    for (const k of ['dev', 'ratings', 'search', 'favs', 'about', 'orgs', 'daily', 'weekly', 'glossary', 'timeline', 'privacy']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
+    for (const k of ['dev', 'health', 'ratings', 'search', 'favs', 'about', 'orgs', 'daily', 'weekly', 'glossary', 'timeline', 'privacy']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
     return 'news';
   };
   // A page can name its section when the path alone does not say it (a developer article lives under /a/).
@@ -427,7 +428,7 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
 <style id="tabs-css"></style>
-<script src="/prefs.js?v=3"></script>
+<script src="/prefs.js?v=4"></script>
 <link rel="stylesheet" href="/styles.css?v=32">
 <script src="/app.js?v=29" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}

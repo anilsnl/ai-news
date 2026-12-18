@@ -60,6 +60,7 @@ Browser Rendering's free tier rate-limits: wait at least 13 seconds between call
 | 0010_glossary_releases.sql | glossary (+ i18n), model_releases (+ i18n), 27 terms, 16 launches | yes |
 | 0011_push.sql | push_subs, push_log | yes |
 | 0012_daily.sql | daily_digests (+ i18n, items, item_i18n), pronunciations | yes |
+| 0013_health.sql | tag `health` (Sağlık ve tıp) + tags on 6 existing stories | yes |
 
 Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists. Add a row here whenever you apply a new file.
 

@@ -84,6 +84,7 @@ Column-by-column definitions with comments: the files in `migrations/` (each tab
 | New model or available version announced → add to `model_releases` in the same run | EDITORIAL.md "Model timeline" |
 | New company or lab with its first story → create its org tag | EDITORIAL.md "Company and lab tags" |
 | Every article: plain opening + `## Derinlemesine / In depth / Im Detail`; developer stories end with the developer section | EDITORIAL.md "Article structure", "For developers" |
+| Health and medicine stories get the topic tag `health`; they then show on /tr/saglik and its tab | EDITORIAL.md "Health and medicine" |
 | Weekly coverage check of the big labs before the digest | EDITORIAL.md "Coverage check", WEEKLY.md step 0 |
 | Every 20:33 run: the day's summary (3-8 items, featured first, tr/en/de, separate speech script), draft first; 08:33 writes yesterday's only if missing | docs/DAILY.md; EDITORIAL.md "Daily summary" |
 | A name or abbreviation voices misread (new story or new glossary term) → add `pronunciations` rows tr/de | DAILY.md "Step 4"; EDITORIAL.md "Glossary" |

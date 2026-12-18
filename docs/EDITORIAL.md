@@ -227,6 +227,10 @@ INSERT OR REPLACE INTO model_release_i18n (release_id, lang, note) VALUES ('<id>
 
 Use only slugs from the `tags` table. Each tag has `name_tr`, `name_en`, `name_de`. A new tag needs all three names (`INSERT INTO tags (slug, name_tr, name_en, name_de) VALUES (...)`).
 
+### Health and medicine (`health`)
+
+Two topic tags have their own section page and tab: `developer` (/tr/yazilimcilar) and `health` (/tr/saglik, /en/health, /de/gesundheit). Tag a story `health` when its main subject is AI used in medicine, health care, clinical work, drug discovery, disease tracking or public health, or life-science research aimed at human health (for example protein or cell models built for medicine). Add it next to the other topic tags; the section page fills itself. Do not tag `health` when health is only one example among many in a general model launch, or for wellness marketing with no medical content. Health stories follow the same source rules as every other story: official sources only (the lab, the company, the university, the journal or a health authority), no medical advice in our own words, and say clearly when a result is research and not an approved treatment.
+
 ## Search index
 
 `search_fts` (SQLite FTS5, `unicode61 remove_diacritics 2`, with ı/İ -> i and ß -> ss folded) is filled **only by triggers** on `article_i18n` (insert, update, delete). Never write to `search_fts` directly; just write `article_i18n`. To rebuild after a manual fix, run the backfill at the end of `migrations/0004_search.sql`.

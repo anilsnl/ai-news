@@ -17,6 +17,9 @@ import { latestDigest, weeklyNote, digestData, digestBody, digestLd, archiveData
 const PAGE_SIZE = 12;
 const LANG_RE = LANGS.join('|');
 const DEV_TAG = 'developer'; // the "For developers" section lists articles with this tag
+// Sections that list one topic tag on their own page (with their own tab): key -> tag slug.
+const SECTION_TAGS = { dev: DEV_TAG, health: 'health' };
+const SECTION_TEXT = { dev: ['dev', 'devIntro'], health: ['health', 'healthIntro'] };
 const SECURITY_HEADERS = {
   'content-security-policy': "default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self' 'sha256-ksm9Ts0g1pJZcm9CzaNUhbSU7lOL3S4K1fWuXS7lzyM=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com; connect-src 'self' https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'x-content-type-options': 'nosniff',
@@ -189,7 +192,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const before = parseCursor(url.searchParams.get('before'));
   const after = before ? null : parseCursor(url.searchParams.get('after'));
   const deep = Boolean(before || after || page > 1);
-  const filterTag = section === 'dev' ? DEV_TAG : tagSlug;
+  const filterTag = SECTION_TAGS[section] || tagSlug;
   let tag = null;
   if (tagSlug) {
     tag = await env.DB.prepare(`SELECT ${TAG_COLS} FROM tags t WHERE t.slug = ?1`).bind(tagSlug).first();
@@ -214,7 +217,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const weeklyChip = `<a class="chip chip-weekly" href="${weeklyPath(lang)}">${CALENDAR}<span>${esc(t.weekly)}</span></a>`;
   const tagBar = section ? '' : `<nav class="tagbar" aria-label="${esc(t.tags)}">${weeklyChip}<a class="chip${tagSlug ? '' : ' on'}" href="/${lang}/"${tagSlug || deep ? '' : ' aria-current="page"'}>${esc(t.all)}</a>${tags
     .map((g) => `<a class="chip${g.slug === tagSlug ? ' on' : ''}" href="/${lang}/tag/${g.slug}"${g.slug === tagSlug && !deep ? ' aria-current="page"' : ''}>${esc(tagName(g, lang))}</a>`).join('')}${orgsChip(lang, tag?.kind === 'org')}</nav>`;
-  const heading = section === 'dev' ? t.dev : tag ? tagName(tag, lang) : t.latest;
+  const heading = SECTION_TEXT[section] ? t[SECTION_TEXT[section][0]] : tag ? tagName(tag, lang) : t.latest;
   let cards = '';
   if (!rows.length) cards = featured.length ? '' : `<p class="empty">${esc(t.empty)}</p>`;
   else if (featured.length) cards = `<h2 class="section-title">${esc(t.latest)}</h2><div class="grid">${rows.map((r) => card(r, lang)).join('')}</div>`;
@@ -225,11 +228,11 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const pager = (hasNewer || hasMore) ? `<nav class="pager">${hasNewer ? `<a href="${esc(newerHref)}" rel="prev">← ${esc(t.newer)}</a>` : '<span></span>'}${hasMore && list.next ? `<a href="${esc(q('before', list.next))}" rel="next">${esc(t.older)} →</a>` : ''}</nav>` : '';
   const heroTitle = featured.length ? t.featured : heading;
   const isOrg = tag?.kind === 'org';
-  const intro = section === 'dev' ? t.devIntro : isOrg ? fill(t.orgIntro, { name: heading }) : t.tagline;
+  const intro = SECTION_TEXT[section] ? t[SECTION_TEXT[section][1]] : isOrg ? fill(t.orgIntro, { name: heading }) : t.tagline;
   const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${isHome && !deep ? dailyCard(day, lang) : ''}${tagBar ? weeklyNote(digest, lang) + tagBar : ''}${featured.length ? slider(featured, lang) : ''}${orgStrip(orgs, lang)}${cards}${pager}`;
   const title = section || tag ? heading : '';
   return html(layout({
-    lang, env, title, description: section ? t.devIntro : isOrg ? fill(t.orgIntro, { name: heading }) : undefined, path: url.pathname, canonical: base, body, alts,
+    lang, env, title, description: SECTION_TEXT[section] ? t[SECTION_TEXT[section][1]] : isOrg ? fill(t.orgIntro, { name: heading }) : undefined, path: url.pathname, canonical: base, body, alts,
     jsonld: isHome && !deep ? websiteLd(env, lang) : null, noindex: deep,
   }));
 }
@@ -320,7 +323,9 @@ async function articlePage(env, lang, slug, url) {
   const srcList = sources.map((s) => `<li><a href="${esc(s.url)}" rel="noopener" target="_blank"${s.lang && s.lang !== lang ? ` lang="${esc(s.lang)}"` : ''}>${esc(s.title)}</a><span class="pub">${esc(s.publisher)}${s.kind === 'primary' ? ` · ${esc(t.primary)}` : ''}</span></li>`).join('');
   const tl = timeline.length > 1 ? `<section class="timeline"><h2>${esc(t.timeline)}</h2><ol>${timeline.map((x) => `<li class="${x.slug === a.slug ? 'here' : ''}"><time datetime="${esc(x.published_at)}">${esc(fmtDate(x.published_at, lang))}</time>${x.slug === a.slug ? `<span aria-current="page">${esc(x.title)}</span>` : `<a href="/${lang}/a/${esc(x.slug)}">${esc(x.title)}</a>`}</li>`).join('')}</ol></section>` : '';
   const isDev = withTags.tags.some((g) => g.slug === DEV_TAG);
+  const isHealth = !isDev && withTags.tags.some((g) => g.slug === SECTION_TAGS.health);
   const crumb2 = isDev ? `<li><a href="${sectionPath('dev', lang)}">${esc(t.dev)}</a></li>`
+    : isHealth ? `<li><a href="${sectionPath('health', lang)}">${esc(t.health)}</a></li>`
     : withTags.tags[0] ? `<li><a href="/${lang}/tag/${withTags.tags[0].slug}">${esc(tagName(withTags.tags[0], lang))}</a></li>` : '';
   const rel = related.length ? `<section class="related" aria-labelledby="rel-h"><h2 id="rel-h">${esc(t.related)}</h2><div class="grid">${related.map((r) => card(r, lang, false, 'h3')).join('')}</div></section>` : '';
   const body = `<nav class="crumbs" aria-label="${esc(t.breadcrumb)}"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li>${crumb2}</ol></nav>
@@ -374,7 +379,7 @@ ${rel}`;
     ],
   }];
   return html(layout({
-    lang, env, title: a.title, description: a.summary, path: url.pathname, canonical: `/${lang}/a/${a.slug}`, body, alts, jsonld, section: isDev ? 'dev' : 'news',
+    lang, env, title: a.title, description: a.summary, path: url.pathname, canonical: `/${lang}/a/${a.slug}`, body, alts, jsonld, section: isDev ? 'dev' : isHealth ? 'health' : 'news',
     og: { type: 'article', published: a.published_at, modified: a.updated_at, section, tags: withTags.tags.map((g) => tagName(g, lang)) },
   }), 200, TTL.article);
 }
@@ -486,6 +491,7 @@ async function sitemap(env, lang, chunk = 1) {
     ...(first ? [
       entry((l) => `/${l}/`, LANGS, arts[0]?.published_at),
       entry((l) => sectionPath('dev', l), LANGS),
+      entry((l) => sectionPath('health', l), LANGS),
       entry((l) => sectionPath('ratings', l), LANGS),
       entry((l) => sectionPath('about', l), LANGS),
       entry((l) => sectionPath('orgs', l), LANGS),
@@ -571,6 +577,7 @@ async function route(request, env, ctx) {
     if (key === 'about') return aboutPage(env, lang);
     if (key === 'ratings') return ratings(env, lang);
     if (key === 'dev') return listingPage(env, lang, url, { section: 'dev' });
+    if (key === 'health') return listingPage(env, lang, url, { section: 'health' });
     if (key === 'search') return searchPage(env, lang, url);
     if (key === 'weekly') return weeklyArchive(env, lang, url);
     if (key === 'daily') return dailyArchive(env, lang, url);
