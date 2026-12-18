@@ -4,10 +4,18 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v32, app.js v29, prefs.js v3, push.js v1, offline.html v32, service worker VERSION v36.
-- Worker version 109a2153-ffe1-4c81-bd5e-33c28e460332 (main 189d379). Previous for rollback: 099e278d-8b4e-4702-ad41-a6b078770102.
-- Live D1: migrations 0001-0012 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 27 glossary terms, 16 model releases, 2 weekly digests, 0 daily summaries, 0 pronunciation rows (Dec 18 00:20).
+- Assets: styles.css v32, app.js v29, prefs.js v4, push.js v1, offline.html v32, service worker VERSION v37.
+- Worker version 731dc704-6ff8-4ce7-bdaa-17ac82c2c10a (main 8ce387d). Previous for rollback: 109a2153-ffe1-4c81-bd5e-33c28e460332.
+- Live D1: migrations 0001-0013 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 6 tagged `health`, 0 daily summaries, 0 pronunciation rows (Dec 18 09:30).
 - `FCM_SA` not set; notifications silent.
+
+## 2026-12-18 09:35 (Istanbul) · health and medicine section
+
+- New topic tag `health` ("Sağlık ve tıp" / "Health & medicine" / "Gesundheit & Medizin", migration 0013) with its own section page `/tr/saglik`, `/en/health`, `/de/gesundheit`, built like the developer section (`SECTION_TAGS` in src/worker.js). Articles with the tag get the section in their breadcrumb (developer wins if both).
+- Tab `health` (red heart icon) added to TABS in src/render.js and public/prefs.js after favs; new users see it at the top of the More list, saved tab orders get it appended to More. Sitemap entries added.
+- Six existing stories tagged by hand (MedGemma 2, CellGemma, Outbreak Resilience, EmbeddingGemma for Biomedicine, Claude Conjectures, AlphaFold Kinome).
+- Routines tag new stories through docs/EDITORIAL.md "Health and medicine"; no routine prompt change needed because both prompts defer to the docs.
+- Deploy route B: 17 assets, 3 uploaded, cron kept. Live check: /tr/saglik lists the 6 stories, tag chips show, More menu has "Sağlık ve tıp".
 
 ## 2026-12-18 00:25 (Istanbul) · daily summary, voice picker, pronunciation
 
