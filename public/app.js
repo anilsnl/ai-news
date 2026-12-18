@@ -1231,7 +1231,10 @@ const toast = (() => {
     });
     if (note) { note.hidden = k === 'general'; note.textContent = k === 'general' ? '' : fill(wk.dataset.shown, shown); }
     if (all) all.hidden = k === 'general';
-    if (focus) { const b = btns.find((x) => x.dataset.p === k); b && b.focus({ preventScroll: true }); }
+    const b = btns.find((x) => x.dataset.p === k);
+    // Keep the pressed button visible in the sideways-scrolling row (only the row scrolls, never the page).
+    if (b) { const l = b.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft; if (l < bar.scrollLeft || l + b.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = Math.max(0, l - 16); }
+    if (focus && b) b.focus({ preventScroll: true });
   };
   bar.addEventListener('click', (e) => { const b = e.target.closest('.wk-pb'); if (b) pick(b.dataset.p); });
   const back = all && all.querySelector('button');

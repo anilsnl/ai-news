@@ -33,6 +33,7 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
    - The body follows "Article structure: one story, two readers" below. Do not cut stories short.
    - Same content in `tr`, `en` and `de` (three `article_i18n` rows). German: natural, formal-neutral ("Sie" is not needed in news text), own words, not a word-by-word translation.
    - 1-3 topic tags (`tags.kind = 'topic'`) at positions 0-2; the first one drives the cover.
+   - `audience`: who the story is for, from `dev ai health biz`, in order of fit. See "Audience (interest profiles)" below. Every new article gets it.
    - Company/lab tags: also add one `article_tags` row per organization in `articles.organization` that has an org tag (`tags.kind = 'org'`), at `position` 10, 11, ... They never count toward the 1-3 topic tags and never sit at position 0. See "Company and lab tags" below.
    - `kind = 'breaking'` only for major releases, security incidents or policy decisions announced in the last 24 hours.
 4. Insert, draft first. The D1 query API (`POST /accounts/{account}/d1/database/{db}/query`, body `{"sql": "...", "params": [...]}`) runs one statement per call, so there is no transaction across calls. Every page, list, feed, search result and push filters on `articles.status = 'published'`, so a draft is invisible. All values as bound parameters. Order (foreign keys need it):
@@ -253,6 +254,23 @@ Use only slugs from the `tags` table. Each tag has `name_tr`, `name_en`, `name_d
 ### Health and medicine (`health`)
 
 Two topic tags have their own section page and tab: `developer` (/tr/yazilimcilar) and `health` (/tr/saglik, /en/health, /de/gesundheit). Tag a story `health` when its main subject is AI used in medicine, health care, clinical work, drug discovery, disease tracking or public health, or life-science research aimed at human health (for example protein or cell models built for medicine). Add it next to the other topic tags; the section page fills itself. Do not tag `health` when health is only one example among many in a general model launch, or for wellness marketing with no medical content. Health stories follow the same source rules as every other story: official sources only (the lab, the company, the university, the journal or a health authority), no medical advice in our own words, and say clearly when a result is research and not an approved treatment.
+
+## Audience (interest profiles)
+
+Readers can pick interest profiles (docs/PROFILES.md); the featured slider, the default tabs and the weekly digest follow them. The routine tells the site who each story is for in `articles.audience`. Set it on **every** new article, in the same run, as part of the insert (`INSERT INTO articles (..., audience) VALUES (..., ?)`) or right after:
+
+`UPDATE articles SET audience = ? WHERE id = ?` params `['dev ai', id]`
+
+- Value: space-separated keys, the best fit first, one to three keys, only from this list:
+  - `dev` Software & security: developer tools, coding models and agents for code, APIs/SDKs, releases of open-source tools and libraries, vulnerabilities, attacks, security research, cryptography.
+  - `ai` AI professional: model launches and updates, research papers, open weights, benchmarks and evaluations, training and inference techniques, alignment and interpretability research.
+  - `health` Health & medicine: the same scope as the `health` tag (section "Health and medicine").
+  - `biz` Business & regulation: company moves, funding, partnerships, compute and data-centre deals, pricing, laws, regulators, elections, standards bodies, government policy.
+- Every story is also for General; never write `general`.
+- Give a story a key only when a reader of that profile would really want it near the top. A model launch with a coding focus: `ai dev`. A health model paper: `health ai`. An EU AI Act decision: `biz`. A security incident at a company: `dev biz`.
+- A story tagged `health` must have `health` in its audience; a story tagged `developer` must have `dev`.
+- If you forget, the site falls back to the topic tags (`src/profiles.js`), but the routine's own value is better: always set it.
+- Fix an old one the same way (`UPDATE articles SET audience = ? WHERE id = ?`); pages show it within their cache time.
 
 ## Search index
 

@@ -1,6 +1,6 @@
 # Scheduled jobs: Worker cron and Claude routines
 
-Everything that runs on its own, who runs it, what it reads and writes, and how to bring it back if it is gone. Checked against the live system on 2026-12-17.
+Everything that runs on its own, who runs it, what it reads and writes, and how to bring it back if it is gone. Checked against the live system on 2026-12-17; push and profile rows updated 2026-12-18.
 
 ## 1. Worker cron (Cloudflare, `*/15 * * * *`)
 
@@ -10,7 +10,7 @@ Defined in `wrangler.jsonc` (`triggers.crons`) and kept by every deploy. Entry p
 |---|---|---|---|
 | 1 | `rollupStats` (src/stats.js) | Turns each finished Istanbul day into one `stat_day` row, then deletes that day's `stat_visitor` rows and its salt | `stat_day`, deletes `stat_visitor`, `stat_salt` |
 | 2 | `linkOrgTags` (src/worker.js) | Links stories of the last 3 days to company tags by `tags.match` | `article_tags` (position 10+) |
-| 3 | `runPush` (src/push.js) | Only when the secret `FCM_SA` exists. Moves new tokens onto topic `news-<lang>`, then sends at most one item: the weekly digest (within 36 h of publishing) or one newly featured story (inserted in the last 12 h, published in the last 48 h), at most 2 stories per Istanbul day | `push_subs.topic_ok`, `push_log` |
+| 3 | `runPush` (src/push.js) | Only when the secret `FCM_SA` exists (set on production 2026-12-18). Moves new tokens onto topic `news-<lang>`, then per language, only between 09:00 and 21:30 local time, sends at most one item per run and at most 2 a day: the daily summary first, else a push alert (`articles.push_alert = 1`) or the weekly digest. Full rules: docs/PUSH.md "Sending rules" | `push_subs.topic_ok`, `push_log` |
 | 4a | `runRatings` (src/feeds.js) | When ratings are 12 h old or a board has no state row: refreshes the LMArena boards from the Hugging Face dataset (CC BY 4.0) | `ratings`, `feed_state` rows `ratings:*` |
 | 4b | `runFeeds` (src/feeds.js) | Otherwise: polls the 4 least recently polled official feeds (`FEEDS`), keeps items of the last 3 days | `feed_items` (status `new`), `feed_state` |
 
@@ -24,10 +24,10 @@ The writing is done by Claude, not by the Worker. Two routines exist. They start
 
 | Routine | ID | Schedule | Reads | Writes |
 |---|---|---|---|---|
-| Günlük yapay zeka haberleri | `trig_0153jiRNsBexG5TEjmtCL6Zs` | `CRON_TZ=Europe/Istanbul 33 8,20 * * *` (08:33 and 20:33 Istanbul) | CLAUDE.md, docs/EDITORIAL.md, docs/STATE.md, migrations; `/api/recent`; `feed_items` where `status='new'`; official source pages | `stories`, `articles`, `article_i18n` (tr/en/de), `article_tags`, `sources`, `feed_items.status`, featured columns, new `tags` (org), `glossary` + `glossary_i18n`, `model_releases` + `model_release_i18n`, optional `media` + `article_images`; 20:33 run: `daily_digests` + `daily_digest_i18n` + `daily_digest_items` + `daily_digest_item_i18n` (docs/DAILY.md); `pronunciations`; posts the Turkish digest in the chat |
-| Haftanın özeti (ai.senel.tr) | `trig_015TchHMkDWvDstoyXi28CnJ` | `CRON_TZ=Europe/Istanbul 47 17 * * 0` (Sunday 17:47 Istanbul) | the above plus docs/WEEKLY.md; the week's articles from D1 | coverage-check articles (as the daily run), `weekly_digests`, `weekly_digest_i18n`, `weekly_digest_items`, `weekly_digest_item_i18n`; posts a short Turkish note |
+| Günlük yapay zeka haberleri | `trig_0153jiRNsBexG5TEjmtCL6Zs` | `CRON_TZ=Europe/Istanbul 33 8,20 * * *` (08:33 and 20:33 Istanbul) | CLAUDE.md, docs/EDITORIAL.md, docs/STATE.md, migrations; `/api/recent`; `feed_items` where `status='new'`; official source pages | `stories`, `articles` (incl. `audience`, `push_alert`, featured columns), `article_i18n` (tr/en/de), `article_tags`, `sources`, `feed_items.status`, featured columns, new `tags` (org), `glossary` + `glossary_i18n`, `model_releases` + `model_release_i18n`, optional `media` + `article_images`; 20:33 run: `daily_digests` + `daily_digest_i18n` + `daily_digest_items` + `daily_digest_item_i18n` (docs/DAILY.md); `pronunciations`; posts the Turkish digest in the chat |
+| Haftanın özeti (ai.senel.tr) | `trig_015TchHMkDWvDstoyXi28CnJ` | `CRON_TZ=Europe/Istanbul 47 17 * * 0` (Sunday 17:47 Istanbul) | the above plus docs/WEEKLY.md; the week's articles from D1 | coverage-check articles (as the daily run), `weekly_digests`, `weekly_digest_i18n`, `weekly_digest_items`, `weekly_digest_item_i18n`, `weekly_digest_profiles` (one summary per interest profile); posts a short Turkish note |
 
-Both were created on 2026-12-16 at the owner's request. Their output lands on the site within 5 minutes (list cache); a featured story or a new weekly digest also triggers a notification at the next cron tick (see docs/PUSH.md).
+Both were created on 2026-12-16 at the owner's request. Their output lands on the site within 5 minutes (list cache); the daily summary, a story marked `push_alert` or a new weekly digest is sent as a notification by the cron under the rules in docs/PUSH.md (featuring alone sends nothing).
 
 ### Running a routine by hand (for example tomorrow's 08:33 run, now)
 
@@ -42,8 +42,9 @@ First make sure it really did not run, so two runs do not race: `list_triggers` 
 ### Known differences between the prompts and the repo (repo wins)
 
 - The daily prompt (updated Dec 17) defers to these files for featuring. It still says "at most 7 stories per run"; EDITORIAL.md says at most 8. Follow EDITORIAL.md. Notifications are capped separately at 2 featured stories a day by the Worker, so featuring more does not send more.
-- The weekly prompt (updated Dec 17) leaves featuring to the docs. There is no featured flag for digests: the home page shows a slim notice for 7 days on its own (WEEKLY.md).
+- The weekly prompt (updated Dec 17) leaves featuring to the docs. There is no featured flag for digests: the home page shows the latest digest as a tile with a "Yeni" badge for 7 days on its own (WEEKLY.md).
 - The daily prompt does not name the daily summary by itself; it reaches it through EDITORIAL.md ("Daily summary") and HANDOFF.md, which point to docs/DAILY.md. Every 20:33 run writes it.
+- Added after the prompts were last changed, reached only through the docs (no prompt change needed, both prompts say the files win): `articles.audience` on every new story (EDITORIAL.md "Audience"), `push_alert` (EDITORIAL.md "Push alerts"), and the weekly per-profile summaries (WEEKLY.md "Interest summaries"). If a run is seen skipping them, the owner may approve adding one line to the prompt that names those sections; a handover session asks first and never edits a routine on its own.
 - If the prompt is ever updated, keep it as a pointer to these files rather than a copy of the rules.
 
 ### Prompt copies (as stored; check with `get_trigger` when in doubt)

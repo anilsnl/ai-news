@@ -30,12 +30,12 @@
 1. Firebase console → Project settings → Service accounts → Generate new private key (downloads a JSON file). Keep it private; never paste it in chat or commit it.
 2. Cloudflare dashboard → Workers & Pages → `ai-news` → Settings → Variables and Secrets → Add → type Secret, name `FCM_SA`, value = the whole JSON file content → Deploy.
    (Or from a terminal: `npx wrangler secret put FCM_SA < service-account.json` in the repo.)
-3. The next cron run (within 15 minutes) moves waiting subscriptions onto their topics. Check `SELECT * FROM push_log` in D1 after the next featured story or weekly digest.
+3. The next cron run (within 15 minutes) moves waiting subscriptions onto their topics. Check `SELECT * FROM push_log` in D1 after the next daily summary, push alert or weekly digest. (Done: `FCM_SA` is on production since 2026-12-18.)
 
 The routine decides two things only: `push_alert` on a story that passes the decision tree, and `daily_digests.push` when the automatic choice is wrong. The weekly digest is sent after it is published.
 
 ## Asking the reader
 - Settings has the switch (installed app only).
-- The installed app also asks once, after the cookie banner is answered or not needed: "Evet, bildir" calls `Notification.requestPermission()` inside the tap (iOS needs a tap); "Şimdi değil" never asks again (`push-asked`=1).
+- The installed app also asks once, after the cookie banner is answered or not needed and after the first-run interests sheet (docs/PROFILES.md) is closed: "Evet, bildir" calls `Notification.requestPermission()` inside the tap (iOS needs a tap); "Şimdi değil" never asks again (`push-asked`=1).
 
 Alerts: newest `created_at` first among `push_alert = 1` stories; the routine marks at most one a day.

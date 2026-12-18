@@ -9,7 +9,7 @@ Every Sunday the site publishes one short summary of that week's important AI ne
 Pages (built by the Worker):
 - Digest: `/tr/haftanin-ozeti/2026-w50`, `/en/week-in-review/2026-w50`, `/de/wochenrueckblick/2026-w50`
 - Archive: the same path without the week (`/tr/haftanin-ozeti`).
-- Home: the latest digest shows as a slim notice above the tag bar for 7 days after `published_at` (readers can close it for that week). The first chip of the tag bar and the footer also link to the archive. A new digest is also sent as a notification once (docs/PUSH.md). There is no featured flag for digests.
+- Home: the latest digest shows as a compact tile in the summary row next to the daily tile, with a "Yeni" badge for 7 days after `published_at` (`summaryRow` in src/worker.js). The first chip of the tag bar and the footer also link to the archive. A new digest is also sent as a notification once (docs/PUSH.md). There is no featured flag for digests.
 
 ## Which week
 
@@ -58,7 +58,7 @@ If the week has fewer than 3 articles, do not publish a digest. Say so in the ru
 - Pick the items that mattered most to a reader who follows AI: major model releases, security incidents, policy and regulation decisions, results many people will talk about, changes that affect developers. Skip minor product updates and anything that repeats another item.
 - 6-15 items. Fewer is fine for a quiet week; never pad.
 - Several articles of the same story (same `story_id`) become one item: use the newest article.
-- `position` = importance, 0 is the most important. The page groups items by theme in the order the themes first appear, and keeps your order inside each theme. The archive card shows the first two, so the top items should be the week's headlines. On the home page a digest shows as a slim notice above the tags for 7 days after `published_at`; readers can close it for that week.
+- `position` = importance, 0 is the most important. The page groups items by theme (and the "Kimin için özet?" switcher filters them by `articles.audience`) in the order the themes first appear, and keeps your order inside each theme. The archive card shows the first two, so the top items should be the week's headlines. The archive card and the home tile show the digest title.
 - Theme for each item, exactly one of:
   - `models` new models and model updates
   - `developers` APIs, SDKs, coding tools, developer infrastructure
@@ -93,11 +93,25 @@ Run these statements in this order, one API call each, with these exact SQL stri
    `INSERT INTO weekly_digest_items (digest_id, article_id, position, theme) VALUES (?,?,?,?)` params `[id, article_id, position, theme]`
    then for each language:
    `INSERT INTO weekly_digest_item_i18n (digest_id, article_id, lang, blurb) VALUES (?,?,?,?)` params `[id, article_id, lang, blurb]`
+5b. Interest summaries (see "Interest summaries" below): first
+   `DELETE FROM weekly_digest_profiles WHERE digest_id = ?` params `[id]`, then for each profile you write and each language:
+   `INSERT OR REPLACE INTO weekly_digest_profiles (digest_id, profile, lang, title, body) VALUES (?,?,?,?,?)` params `[id, profile, lang, title, body]`
 6. `UPDATE weekly_digests SET status = 'published', updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?` params `[id]`
 
 `article_id` must be an existing `articles.id` (a foreign key; the insert fails otherwise).
 
 Alternative with the repo: save the digest as `data/weekly/<id>.json` (same format as `data/weekly/2026-w50.json`) and run `python3 scripts/weekly_to_statements.py data/weekly/<id>.json`; it validates the themes and languages and prints the same statements as `[sql, params]` pairs to send one by one.
+
+## Interest summaries (per profile, since 2026-12-18)
+
+The week page has a "Kimin için özet?" switcher (docs/PROFILES.md). General is the digest's `intro`. For each of the other profiles (`dev`, `ai`, `health`, `biz`) write a short summary of the same week for that reader, in tr, en and de:
+
+- Write one for a profile only when at least one of the week's items has that key in `articles.audience` (read it in step 1: `SELECT id, audience FROM articles WHERE id IN (...)`). Skip a profile with no stories; its button then does not show.
+- `title`: one line, up to about 90 characters, the two or three things that matter most to that reader.
+- `body`: 3-5 sentences, up to about 600 characters, plain text (no links, markdown or line breaks needed; blank lines become paragraphs). What the week meant for that reader and what to look at below. Built only from the week's articles that fit the profile; same rules as the intro: own words, no new facts, numbers exactly as the articles give them, claims attributed.
+- The list under it is filtered on the page by `articles.audience`; you do not choose items per profile.
+- With the repo script, add them to the JSON as `"profiles": {"dev": {"tr": {"title": "...", "body": "..."}, "en": {...}, "de": {...}}, ...}`; `scripts/weekly_to_statements.py` emits the DELETE and INSERTs.
+- If a week's stories have no `audience` yet (older weeks), set it first as EDITORIAL.md "Audience" says.
 
 ## Step 5: check
 
@@ -109,6 +123,7 @@ SELECT d.id, d.status, d.published_at,
 FROM weekly_digests d WHERE d.id = ?
 ```
 Expect `status = published`, `langs = 3`, `blurbs = 3 × items`. If not, run step 4 again.
+Profiles: `SELECT profile, count(*) FROM weekly_digest_profiles WHERE digest_id = ? GROUP BY profile` should give 3 per profile you wrote.
 
 The digest page is cached for up to 30 minutes and the home page for up to 5 minutes; nothing needs purging. A brand new digest has no cached page yet, so `https://ai.senel.tr/tr/haftanin-ozeti/<id>` shows it right away.
 
@@ -123,7 +138,7 @@ Post one short message in the main chat: the Turkish title, the number of items 
 
 ## Schema
 
-`migrations/0005_weekly.sql`: `weekly_digests` (id, week_start, week_end, published_at, status draft/published/hidden), `weekly_digest_i18n` (digest_id, lang, title, intro), `weekly_digest_items` (digest_id, article_id, position, theme), `weekly_digest_item_i18n` (digest_id, article_id, lang, blurb).
+`migrations/0005_weekly.sql`: `weekly_digests` (id, week_start, week_end, published_at, status draft/published/hidden), `weekly_digest_i18n` (digest_id, lang, title, intro), `weekly_digest_items` (digest_id, article_id, position, theme), `weekly_digest_item_i18n` (digest_id, article_id, lang, blurb). `migrations/0015_profiles.sql`: `weekly_digest_profiles` (digest_id, profile dev/ai/health/biz, lang, title, body).
 
 ## Fixing a published digest
 

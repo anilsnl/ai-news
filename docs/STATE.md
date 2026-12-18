@@ -4,10 +4,19 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v37, app.js v32, prefs.js v4, push.js v1, offline.html v37, service worker VERSION v42.
-- Worker version 12d66a20-d1a2-4422-8479-75696d23f56c (main 18959fb, route B, `FCM_SA` kept). Previous for rollback: 03b1ee86-a607-42fe-b053-5268093e63be (works with migration 0014 too: the new columns only add).
-- Live D1: migrations 0001-0014 applied (no `d1_migrations` table; see docs/DEPLOY.md).
+- Assets: styles.css v38, app.js v34, prefs.js v5, push.js v1, offline.html v38, service worker VERSION v44.
+- Worker version: see the newest entry below (route B, `FCM_SA` kept). Previous for rollback: ca844a54-b871-415b-9a17-4b21fe39a6c6 (profiles, app.js v33), before it 12d66a20-d1a2-4422-8479-75696d23f56c (inbox; works with migration 0015 too: the new column and table only add).
+- Live D1: migrations 0001-0015 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
+
+## 2026-12-18 13:30 (Istanbul) · interest profiles
+- Owner asked for interest profiles: chosen at first launch of the app and from a small strip on the website, default General, multi-select; they order the featured stories and the bottom tabs, and the weekly digest gets a short summary per profile with an easy switch, stories listed below. No duplicates when several profiles match; a story matching more chosen profiles ranks higher. No caching or cost problems.
+- Profiles: General, Software & security (`dev`), AI professional (`ai`), Health & medicine (`health`), Business & regulation (`biz`, law folded in for now). Stored only in localStorage `profile-v1`; same cached HTML for everyone, ordering on the device, zero requests on change. Full design: docs/PROFILES.md.
+- Migration 0015 (applied 10:10Z): `articles.audience`, `weekly_digest_profiles`, audience set for all 64 existing stories. Routines set `audience` from their next run (EDITORIAL.md "Audience") and write weekly profile summaries (WEEKLY.md "Interest summaries"); prompts unchanged, they defer to the docs.
+- Featured slider: the day's 1-2 biggest stories (`featured_rank >= 50`) stay first for everyone; the rest sort by how many chosen profiles they fit. Tabs: profile gives the default order (`PROF_TABS`), a hand-made order wins. Notification question now waits for the first-run interests sheet.
+- Checks: jsdom behaviour test (strip, sheet, Settings, slider order, tab base, weekly switcher, no extra requests), axe 0 violations locally (known local 503s on glossary/model pages only), live at 500 px: strip, picker, reorder, Settings label, tab reset to the health order, weekly switcher on 2026-w50.
+- Deploys: ca844a54 (main 9822d92), then a follow-up that keeps the pressed weekly button scrolled into view (app.js v34, SW v44).
+- Docs: PROFILES.md new; CLAUDE.md gained the cost rule and the owner's standing handover rule; HANDOFF, ROUTINES, EDITORIAL, WEEKLY, PUSH, DEPLOY updated (also fixed stale notes: weekly home notice, push rules in ROUTINES, FCM_SA status, migration table 0014-0015); `scripts/weekly_to_statements.py` takes `profiles`; `scripts/cf_deploy.js` also returns binding names and the version id.
 
 ## 2026-12-18 12:45 (Istanbul) · notification inbox and sending rules (owner's rule)
 - Owner asked for a list of received notifications with read/unread marks, without the database or Worker load, and at most 2 notifications a day: the daily summary as the default, a second only for truly breaking news (a normal model release is not enough), nothing at odd hours.

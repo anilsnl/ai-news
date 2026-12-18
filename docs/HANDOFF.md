@@ -27,7 +27,8 @@ Every deploy adds a docs/STATE.md entry with the `main` commit it was built from
 4. `docs/EDITORIAL.md`: how to write and insert stories (dedup, featured, glossary, model releases, companies, images, sources).
 5. `docs/DAILY.md`: the daily summary written by the 20:33 run, its speech script and the pronunciation list. `docs/WEEKLY.md`: the Sunday digest, step by step.
 6. `docs/DEPLOY.md`: deploy, checks, rollback, migrations, secrets.
-7. `docs/PUSH.md`, `docs/STATS.md`: notifications and visitor counting.
+7. `docs/PUSH.md`, `docs/STATS.md`: notifications (sending rules, on-device inbox) and visitor counting.
+7b. `docs/PROFILES.md`: interest profiles (reader's choice on the device, slider order, tabs, weekly switcher) and the cost rule behind them.
 8. `docs/STATE.md`: changelog, newest first, with the current asset versions. Add to it at the end of every work session.
 
 ## System map
@@ -51,7 +52,7 @@ All of it runs on free tiers with no payment method. Never add R2, Workers AI, V
 | Table(s) | Written by | Meaning |
 |---|---|---|
 | `stories` | daily routine | one row per story thread (`openai-gpt-6`); developments share it |
-| `articles` | daily routine (featured columns too) | one per official source page; `primary_url` UNIQUE is the dedup key; `is_development=1` = new step of an existing story; `published_at` = the source's own time; `featured_until/featured_rank` = home slider; `status` draft/published/hidden |
+| `articles` | daily routine (featured columns, `audience`, `push_alert` too) | one per official source page; `primary_url` UNIQUE is the dedup key; `is_development=1` = new step of an existing story; `published_at` = the source's own time; `featured_until/featured_rank` = home slider; `audience` = interest profiles the story fits (`dev ai health biz`, PROFILES.md); `push_alert` = 1 sends it as a notification (EDITORIAL.md "Push alerts"); `status` draft/published/hidden |
 | `article_i18n` | daily routine | title, summary, body per language (tr, en, de all required) |
 | `search_fts` | triggers on `article_i18n` only | never write it directly |
 | `article_tags` | routine (topics 0-2, orgs 10+), cron `linkOrgTags` (orgs) | |
@@ -65,8 +66,11 @@ All of it runs on free tiers with no payment method. Never add R2, Workers AI, V
 | `glossary`, `glossary_i18n` | migration 0010; routine adds new terms | linked into bodies at render time |
 | `model_releases`, `model_release_i18n` | migration 0010; routine adds launches | Model çıkışları page |
 | `weekly_digests` (+ `_i18n`, `_items`, `_item_i18n`) | weekly routine | one per ISO week |
+| `weekly_digest_profiles` | weekly routine | one short summary per interest profile and language (WEEKLY.md "Interest summaries") |
 | `stat_*` | Worker (`/api/hit`) and cron `rollupStats` | cookieless counter; ids deleted daily |
 | `push_subs`, `push_log` | Worker (`/api/push`) and cron `runPush` | token + language only |
+
+Nothing about a single reader is stored on the server beyond `push_subs` (token + language) and the day's hashed visitor ids. Reader choices live in their browser's `localStorage`: `profile-v1` (interests), `prof-strip-x`, `tabs-v1` (tab order), `read-v1` (read marks), `favs-v1` (favorites), `pref-*` (text size, zoom), `tts-voice-<lang>`, `consent-ga`, `push-asked`, `install-dismissed`; the notification inbox is IndexedDB `ai-inbox`. Never move any of these to the server (cost rule, CLAUDE.md).
 
 Column-by-column definitions with comments: the files in `migrations/` (each table is commented where it is created). Live check: `SELECT name FROM sqlite_master WHERE type='table'`.
 
@@ -85,6 +89,9 @@ Column-by-column definitions with comments: the files in `migrations/` (each tab
 | New company or lab with its first story → create its org tag | EDITORIAL.md "Company and lab tags" |
 | Every article: plain opening + `## Derinlemesine / In depth / Im Detail`; developer stories end with the developer section | EDITORIAL.md "Article structure", "For developers" |
 | Health and medicine stories get the topic tag `health`; they then show on /tr/saglik and its tab | EDITORIAL.md "Health and medicine" |
+| Every new story gets `articles.audience` (1-3 of `dev ai health biz`, best fit first) | EDITORIAL.md "Audience (interest profiles)" |
+| Weekly digest: one short summary per interest profile that has stories that week, tr/en/de | WEEKLY.md "Interest summaries" |
+| Push alert only when a story passes the decision tree; featuring alone sends nothing | EDITORIAL.md "Push alerts" |
 | Weekly coverage check of the big labs before the digest | EDITORIAL.md "Coverage check", WEEKLY.md step 0 |
 | Every 20:33 run: the day's summary (3-8 items, featured first, tr/en/de, separate speech script), draft first; 08:33 writes yesterday's only if missing | docs/DAILY.md; EDITORIAL.md "Daily summary" |
 | A name or abbreviation voices misread (new story or new glossary term) → add `pronunciations` rows tr/de | DAILY.md "Step 4"; EDITORIAL.md "Glossary" |
@@ -120,9 +127,10 @@ Run them with the Cloudflare connector: `POST /accounts/{acct}/d1/database/{db}/
 - No Apple assets (logos, icons) in the site; company badges are our own lettering unless the owner supplies an official file.
 - Secrets are set by the owner only. Routines never change code, DNS, settings or repo files and never delete rows.
 
-## Open items (2026-12-17)
+## Open items (2026-12-18)
 
-- `FCM_SA` is set on production (2026-12-18).
+- `FCM_SA` is set on production (2026-12-18); a leftover copy under Preview settings is unused.
+- The routine prompts predate `audience`, `push_alert` and the weekly profile summaries; they reach them through the docs (ROUTINES.md "Known differences"). Check the first runs after 2026-12-18: `SELECT count(*) FROM articles WHERE audience IS NULL AND created_at > '2026-12-18T10:30:00Z'` should stay 0, and the Sunday digest should have `weekly_digest_profiles` rows.
 - No alert before a free-tier limit is reached; watching is manual (CLAUDE.md "Caching and limits").
 - `feed_items` is never pruned (a few hundred rows a week; fine for years at 500 MB).
 - The daily routine's prompt was aligned on 2026-12-17 (reads HANDOFF/ROUTINES too, featuring per EDITORIAL.md); it still says 7 stories per run vs 8 in EDITORIAL.md, and EDITORIAL.md wins. The weekly prompt was aligned the same day (reads HANDOFF/ROUTINES/WEEKLY, featuring per the docs).

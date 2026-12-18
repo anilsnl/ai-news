@@ -24,8 +24,8 @@ Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-
 The Cloudflare connector's sandbox can only reach api.cloudflare.com, and tool calls cap how much text passes through a session. So the payload travels through GitHub (the repo is public) and Browser Rendering:
 
 1. `bash scripts/build_deploy.sh < /dev/null` (stdin closed). It bundles with `wrangler deploy --dry-run --minify`, packs `worker.js` and every `public/` file into `sql/deploy.b64` on the orphan branch `deploy-tmp`, pushes, and prints `N files <hash16>` and the commit sha.
-2. Run `scripts/cf_deploy.js` with the Cloudflare connector's `execute` tool (account `79e99b4e97555f88f9e93c353e1d0ff9`), with SHA and HASH filled in. It checks the hash, uploads only changed assets (each with its content type), PUTs the Worker with all bindings and `keep_bindings: ['secret_text']`, and returns the schedules (expect `["*/15 * * * *"]`).
-   Last used successfully on 2026-12-18 (version 109a2153), so the script matches the live Worker as of that day.
+2. Run `scripts/cf_deploy.js` with the Cloudflare connector's `execute` tool (account `79e99b4e97555f88f9e93c353e1d0ff9`), with SHA and HASH filled in. It checks the hash, uploads only changed assets (each with its content type), PUTs the Worker with all bindings and `keep_bindings: ['secret_text']`, and returns the schedules (expect `["*/15 * * * *"]`), the binding names (expect `secret_text:FCM_SA` among 7) and the new version id.
+   Last used successfully on 2026-12-18 (interest profiles deploy), so the script matches the live Worker as of that day.
 3. Migrations: `POST /accounts/{acct}/d1/database/b3185182-2b91-4e23-be59-7456c47f1e1d/query` with `{sql}` (one statement per call is safest).
 
 Browser Rendering's free tier rate-limits: wait at least 13 seconds between calls, or you get HTTP 429.
@@ -61,6 +61,8 @@ Browser Rendering's free tier rate-limits: wait at least 13 seconds between call
 | 0011_push.sql | push_subs, push_log | yes |
 | 0012_daily.sql | daily_digests (+ i18n, items, item_i18n), pronunciations | yes |
 | 0013_health.sql | tag `health` (Sağlık ve tıp) + tags on 6 existing stories | yes |
+| 0014_push_rules.sql | articles.push_alert, daily_digests.push (notification rules) | yes (2026-12-18) |
+| 0015_profiles.sql | articles.audience, weekly_digest_profiles, audience for the 64 existing stories | yes (2026-12-18 10:10Z) |
 
 Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists. Add a row here whenever you apply a new file.
 
@@ -76,7 +78,7 @@ Writing a new migration:
 
 | Name | Where | Set by | Purpose |
 |---|---|---|---|
-| `FCM_SA` | Worker secret (`ai-news` → Settings → Variables and Secrets) | owner only | Firebase service-account JSON for sending notifications. Not set as of 2026-12-17 23:55 Istanbul; nothing is sent until it is. Never in chat, never in the repo. |
+| `FCM_SA` | Worker secret (`ai-news` → Settings → Variables and Secrets) | owner only | Firebase service-account JSON for sending notifications. Set on **production** by the owner on 2026-12-18 (a copy under Preview settings is not read). Check by name only (`GET .../workers/scripts/ai-news/settings` lists `secret_text:FCM_SA`); never read or print its value. Never in chat, never in the repo. |
 | Cloudflare API token | not stored anywhere | n/a | Sessions use the Cloudflare connector (OAuth) or the owner's wrangler login. |
 
 Not secrets (public by design, may stay in the repo): account/zone/database ids, `CF_BEACON_TOKEN`, Firebase web config (`scripts/push-entry.js`), VAPID public key (`public/app.js`), GA id `G-RJM7HB46X4`.

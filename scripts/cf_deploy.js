@@ -68,5 +68,11 @@ async () => {
 
   // 4. The cron must still be there (expect 1 schedule, */15 * * * *).
   const sch = await cloudflare.request({ method: 'GET', path: `${A}/workers/scripts/ai-news/schedules` });
-  return { assets: Object.keys(files).length, uploaded, put: put.success, schedules: (sch.result.schedules || []).map((s) => s.cron) };
+  // 5. Bindings by name only (expect secret_text:FCM_SA among them; never read a secret's value) and the live version id
+  //    (write it into docs/STATE.md).
+  const set = await cloudflare.request({ method: 'GET', path: `${A}/workers/scripts/ai-news/settings` });
+  const dep = await cloudflare.request({ method: 'GET', path: `${A}/workers/scripts/ai-news/deployments` });
+  const d0 = (dep.result.deployments || [])[0];
+  return { assets: Object.keys(files).length, uploaded, put: put.success, schedules: (sch.result.schedules || []).map((s) => s.cron),
+    bindings: (set.result.bindings || []).map((b) => b.type + ':' + b.name), version: d0 && d0.versions, created: d0 && d0.created_on };
 }
