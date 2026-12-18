@@ -5,11 +5,12 @@ Newest first. Update this file at the end of every work session so the next one 
 ## Current values (update with every deploy)
 
 - Assets: styles.css v34, app.js v30, prefs.js v4, push.js v1, offline.html v34, service worker VERSION v39.
-- Worker version 731dc704-6ff8-4ce7-bdaa-17ac82c2c10a (main 8ce387d). Previous for rollback: 109a2153-ffe1-4c81-bd5e-33c28e460332.
+- Worker version c2c56841-4dd4-4e8d-afe1-fb1c4d1b79d7 (main 7817eaf). Previous for rollback: 731dc704-6ff8-4ce7-bdaa-17ac82c2c10a.
 - Live D1: migrations 0001-0013 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 6 tagged `health`, 0 daily summaries, 0 pronunciation rows (Dec 18 09:30).
 - `FCM_SA` not set; notifications silent.
 
-## 2026-12-18 10:10 (Istanbul) · home and story UX review, quieter notes
+## 2026-12-18 10:20 (Istanbul) · home and story UX review, quieter notes
+- Live checked at 500 px: summary row about 105 px tall (the old daily card was about 300 px), the next featured slide peeks, story action row fits on one line, cover pill and one-line AI note show. Deployed as c2c56841 (an intermediate deploy 0710ad80 had the tiles with the big icon).
 - Owner asked for an independent UX review (Apple HIG plus news-site habits) of the home top, the featured slider and the share position, and for calmer AI/voice notes.
 - Home: the big daily card and the weekly notice are replaced by one summary row of compact tiles (daily: icon, date, two-line title, own listen button; weekly: latest digest, "Yeni" badge for 7 days). They open the full page directly; no popup, because a preview sheet would add a step and repeat the page. One tile spans the full width; tiles stack below 360 px or at the largest text size. Order: hero, summary row, featured slider, company strip, tag bar, list. The weekly chip is left out of the home tag bar (the tile covers it).
 - Featured slider on phones (max-width 520 px): slides 88% wide with a 10 px gap so the next one peeks, height clamp(360px, 92vw, 440px), no autoplay and no pause button (WCAG 2.2.2). app.js measures the slide step instead of the track width.
