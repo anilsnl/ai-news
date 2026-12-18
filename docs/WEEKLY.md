@@ -128,3 +128,5 @@ Post one short message in the main chat: the Turkish title, the number of items 
 ## Fixing a published digest
 
 To correct text or items, update the rows in place (`weekly_digest_i18n`, `weekly_digest_items`) and leave `published_at` as it is. Re-running the insert step with a new `published_at` restarts the 7-day home notice and can send the digest notification again.
+
+- Week pages open with a week strip (`nav.dsw`, last 8 ISO weeks, "Bu hafta"/"Geçen hafta", empty weeks dimmed) and a calendar button to the archive. Logic: `weekStrip` in src/weekly.js.

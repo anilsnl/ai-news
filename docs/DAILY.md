@@ -119,3 +119,5 @@ In the run's post in the main chat, add one line: the Turkish title and `https:/
 ## Voices (what readers hear)
 
 Read-aloud uses the reader's own device voice (Web Speech); nothing is generated on the server. `public/app.js` picks the best voice the device offers for the language (Premium, then Enhanced, then Natural/Neural, then Google voices) unless the reader chose one in Settings > Read aloud, which also has a test button and short instructions for downloading a better voice on iPhone, Mac, Android and Windows. A server-made audio file would sound better but is not free at this scale; see docs/STATE.md for the research.
+
+- Day pages open with a day strip (`nav.dsw`, last 21 days, "Bugün"/"Dün", empty days dimmed) and a calendar button to the archive. Logic: `dayStrip` in src/daily.js.

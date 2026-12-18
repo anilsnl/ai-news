@@ -4,10 +4,18 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v34, app.js v30, prefs.js v4, push.js v1, offline.html v34, service worker VERSION v39.
-- Worker version c2c56841-4dd4-4e8d-afe1-fb1c4d1b79d7 (main 7817eaf). Previous for rollback: 731dc704-6ff8-4ce7-bdaa-17ac82c2c10a.
+- Assets: styles.css v36, app.js v31, prefs.js v4, push.js v1, offline.html v36, service worker VERSION v41.
+- Worker version 315904a4-c6e8-4ce7-8194-01c6b7102147 (main 99f8d95). Previous for rollback: c2c56841-4dd4-4e8d-afe1-fb1c4d1b79d7.
 - Live D1: migrations 0001-0013 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 6 tagged `health`, 0 daily summaries, 0 pronunciation rows (Dec 18 09:30).
 - `FCM_SA` not set; notifications silent.
+
+## 2026-12-18 10:55 (Istanbul) · day and week strips on the summary pages
+- Owner asked for quick switching at the top of Günün özeti and Haftanın özeti pages instead of only the bottom prev/next cards.
+- Day page: `nav.dsw` above the header with a horizontally scrolling strip of up to 21 days ending today (Istanbul). Labels "Bugün"/"Dün", otherwise short weekday + day number. Days with a summary in the page language are links; others are dimmed spans hidden from screen readers. Leading empty days before the first summary are dropped (at least 7 cells stay). If the open day is older than the window, the window moves to it. One extra D1 query in `dailyData`.
+- Week page: same strip with up to 8 ISO weeks ending this week; labels "Bu hafta", "Geçen hafta", otherwise "NN. hafta" plus a short range (at least 4 cells). Extra query in `digestData`.
+- A round calendar button at the end opens the archive ("Tüm günler"/"Tüm haftalar"); a native date picker was skipped because it cannot dim days without content. Bottom prev/next cards stay. The open chip is scrolled to the middle on load; desktop (fine pointer) gets the same arrow buttons as the tag bar. No page-wide swipe: it would clash with the iOS back gesture.
+- `.wk-n` already existed (theme counts), so the strip uses only `.dsw-*` classes (first deploy f012b4cf had the selected week's range muted; fixed in 315904a4).
+- Local axe: 0 violations on day and week pages. Live checked at 500 px on 2026-12-17 and 2026-w50.
 
 ## 2026-12-18 10:20 (Istanbul) · home and story UX review, quieter notes
 - Live checked at 500 px: summary row about 105 px tall (the old daily card was about 300 px), the next featured slide peeks, story action row fits on one line, cover pill and one-line AI note show. Deployed as c2c56841 (an intermediate deploy 0710ad80 had the tiles with the big icon).
