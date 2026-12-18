@@ -105,7 +105,7 @@ function weekStrip(strip, w, lang) {
     const range = rng(new Date(ms), new Date(ms + 6 * DAY_MS));
     const top = start === strip.current ? t.thisWeekStrip : start === last ? t.lastWeek : fill(t.weekNo, { n: weekNoOf(ms) });
     const id = start === w.week_start ? w.id : byStart.get(start);
-    const inner = `<span class="dsw-w">${esc(top)}</span><span class="dsw-n wk-n">${esc(range)}</span>`;
+    const inner = `<span class="dsw-w">${esc(top)}</span><span class="dsw-n">${esc(range)}</span>`;
     const label = esc(weekRange(start, endDay, lang));
     if (start === w.week_start) cells.push(`<li><a class="dsw-d dsw-wk on" href="${weeklyPath(lang, w.id)}" aria-current="page" aria-label="${label}">${inner}</a></li>`);
     else if (id) cells.push(`<li><a class="dsw-d dsw-wk" href="${weeklyPath(lang, id)}" aria-label="${label}">${inner}</a></li>`);

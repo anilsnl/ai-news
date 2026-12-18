@@ -429,7 +429,7 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 ${SPLASH_LINKS}
 <style id="tabs-css"></style>
 <script src="/prefs.js?v=4"></script>
-<link rel="stylesheet" href="/styles.css?v=35">
+<link rel="stylesheet" href="/styles.css?v=36">
 <script src="/app.js?v=31" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
