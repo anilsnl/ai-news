@@ -5,9 +5,14 @@ Newest first. Update this file at the end of every work session so the next one 
 ## Current values (update with every deploy)
 
 - Assets: styles.css v36, app.js v31, prefs.js v4, push.js v1, offline.html v36, service worker VERSION v41.
-- Worker version 315904a4-c6e8-4ce7-8194-01c6b7102147 (main 99f8d95). Previous for rollback: c2c56841-4dd4-4e8d-afe1-fb1c4d1b79d7.
+- Worker version 03b1ee86-a607-42fe-b053-5268093e63be (same code as 315904a4 / main 99f8d95, plus secret `FCM_SA`; made by the owner in the dashboard). Previous for rollback: 315904a4-c6e8-4ce7-8194-01c6b7102147 (has no FCM_SA; route B deploys keep secrets).
 - Live D1: migrations 0001-0013 applied (no `d1_migrations` table; see docs/DEPLOY.md). 58 articles, 6 tagged `health`, 0 daily summaries, 0 pronunciation rows (Dec 18 09:30).
-- `FCM_SA` not set; notifications silent.
+- `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
+
+## 2026-12-18 12:05 (Istanbul) · FCM_SA live, first push sent
+- Owner first saved `FCM_SA` under Preview settings (audit log: previews_base_config at 08:48Z), which production does not read. He then added it on production in the dashboard (versions 55 "Add variable" and 56 "Updated secret", deployed 08:55Z). Code etag unchanged, cron `*/15` kept.
+- 09:00Z cron: the subscriber moved to the topic (push_subs topic_ok=1) and push_log has article `2026-12-17-mistral-5-nano-flash` with status ok.
+- The preview copy of FCM_SA can stay or be deleted; nothing reads it.
 
 ## 2026-12-18 10:55 (Istanbul) · day and week strips on the summary pages
 - Owner asked for quick switching at the top of Günün özeti and Haftanın özeti pages instead of only the bottom prev/next cards.
