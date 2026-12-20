@@ -118,6 +118,8 @@ Headings in the body never repeat the article title. Read-aloud reads the whole 
 
 Owner's rule (2026-12-20): when an announcement draws a wide, notable reaction from developers or communities, positive or negative, the reaction is news in its own right ("bunlar konuşuluyor"). Examples: a lab limits what its models may be used for and developers push back; after a launch, open-source alternatives grow fast. Such a piece is labelled on the site as "Tepkiler" / "Reactions" / "Reaktionen", with a note on the article page that the reactions belong to those named and are not the site's view (src/i18n.js `reactionNote`), and is marked up as `AnalysisNewsArticle`.
 
+**Not before the labelled site is live:** write reaction pieces only once docs/STATE.md "Current values" names a Worker version built from commit 37cc89a or later (it shows the label). Until then a reaction piece would appear unlabelled.
+
 **When to write one (all must hold):**
 - There is an official trigger: a first-party announcement, release or decision. It is the `primary` source, as for any story.
 - The reaction is wide: at least **two independent established news outlets** report it, or one outlet plus a measurable first-party signal (a public petition or open letter page with its count, an open-source project's sudden growth on its own repository or Hugging Face page, the product's own forum or issue tracker with many reports). One viral post, a hashtag alone, or the chatter that follows every launch is not enough.
