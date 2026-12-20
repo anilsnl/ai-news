@@ -44,7 +44,7 @@ Strings: `prof*` keys in `src/i18n.js` (`profNames`, `profDesc`). Law was folded
 
 ## Featured slider
 
-1. The server marks the day's biggest stories with `data-top="1"`: `featured_rank >= 50` (major or breaking, EDITORIAL.md "Featured"), at most two, highest rank first. On a day with none, the newest featured story is the top. The server already renders the tops first, so no-JS readers and General readers see the same order.
+1. The server marks the day's biggest stories with `data-top="1"`: actively featured stories with `featured_rank >= 50` (major or breaking, EDITORIAL.md "Featured"), at most two, highest rank first. On a day with none, the first story in heat order is the top. The slider always holds up to 10 stories in heat order (EDITORIAL.md "Featured", owner's rule 2026-12-20). The server already renders the tops first, so no-JS readers and General readers see the same order.
 2. On the device the rest are sorted by score = how many of the reader's profiles appear in the story's `data-aud`, then by their original order (`data-o`). A story that fits two chosen profiles comes before one that fits one.
 3. It is one DOM list moved in place, so a story can never appear twice, however many profiles match it. Slide ids, `aria-label`s ("1 / 6") and dots are renumbered, and the slider re-reads its slides on `slides-reordered`.
 

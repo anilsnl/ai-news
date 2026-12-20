@@ -61,18 +61,24 @@ async function attachTags(env, rows) {
   return rows;
 }
 
-// An article is featured while featured_until is in the future (see migrations/0002_featured_media_ratings.sql)
-// and only within 72 hours of its own publication date, so an older story can never sit in the slider
-// whatever featured_until says (docs/EDITORIAL.md, "Featured").
+// The home slider always holds up to 10 stories (owner's rule 2026-12-20, docs/EDITORIAL.md "Featured"): it is never
+// left empty when featuring windows run out. Stories are ordered by "heat":
+//   * actively featured first: featured_until in the future and published in the last 72 hours (+1000);
+//   * then importance (featured_rank: 100 breaking, 50 major, 30 solid, 10 notable, 0 unrated) divided by
+//     (1 + age in days), so a big story slides toward the end as it gets older instead of dropping out at once.
+// Only stories from the last SLIDER_DAYS days take part. The same SQL picks the slider and keeps those stories out of
+// the date-ordered home list (on every page of it), so nothing shows twice and paging stays consistent.
 const NOW_SQL = `strftime('%Y-%m-%dT%H:%M:%SZ','now')`;
 const FEATURED_WINDOW_SQL = `strftime('%Y-%m-%dT%H:%M:%SZ','now','-72 hours')`;
-const IS_FEATURED = `(a.featured_until IS NOT NULL AND a.featured_until > ${NOW_SQL} AND a.published_at >= ${FEATURED_WINDOW_SQL})`;
-
-// Up to 10 stories can be featured at the same time (docs/EDITORIAL.md, "Featured").
+const isFeat = (x) => `(${x}.featured_until IS NOT NULL AND ${x}.featured_until > ${NOW_SQL} AND ${x}.published_at >= ${FEATURED_WINDOW_SQL})`;
+const heat = (x) => `((CASE WHEN ${isFeat(x)} THEN 1000 ELSE 0 END) + COALESCE(${x}.featured_rank, 0) * 1.0 / (1 + MAX(0, julianday('now') - julianday(${x}.published_at))))`;
 const FEATURED_MAX = 10;
-async function featuredArticles(env, lang, limit = FEATURED_MAX) {
-  const { results } = await env.DB.prepare(`SELECT ${ARTICLE_COLS} FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
-    WHERE a.status = 'published' AND ${IS_FEATURED} ORDER BY a.published_at DESC, a.featured_rank DESC LIMIT ?2`).bind(lang, limit).all();
+const SLIDER_DAYS = 21;
+const SLIDER_IDS = `SELECT s.id FROM articles s WHERE s.status = 'published' AND s.published_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-${SLIDER_DAYS} days')
+  ORDER BY ${heat('s')} DESC, s.published_at DESC, s.id DESC LIMIT ${FEATURED_MAX}`;
+async function featuredArticles(env, lang) {
+  const { results } = await env.DB.prepare(`SELECT ${ARTICLE_COLS}, ${isFeat('a')} AS hot FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
+    WHERE a.id IN (${SLIDER_IDS}) ORDER BY ${heat('a')} DESC, a.published_at DESC, a.id DESC`).bind(lang).all();
   return attachTags(env, results);
 }
 
@@ -85,7 +91,7 @@ const cursorOf = (r) => `${r.published_at}~${r.id}`;
 const MAX_OFFSET_PAGE = 10;
 
 async function listArticles(env, lang, { tag, page = 1, limit = PAGE_SIZE, excludeFeatured = false, before = null, after = null } = {}) {
-  const notFeatured = excludeFeatured ? ` AND NOT ${IS_FEATURED}` : '';
+  const notFeatured = excludeFeatured ? ` AND a.id NOT IN (${SLIDER_IDS})` : '';
   const join = tag ? ' JOIN article_tags x ON x.article_id = a.id AND x.tag_slug = ?3' : '';
   const binds = [lang, limit + 1, tag || ''];
   let where = '', order = 'a.published_at DESC, a.id DESC', off = '';
@@ -240,7 +246,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   }
   const base = section ? sectionPath(section, lang) : tagSlug ? `/${lang}/tag/${tagSlug}` : `/${lang}/`;
   if (page > MAX_OFFSET_PAGE) return Response.redirect(`${url.origin}${base}`, 301);
-  // Home page: featured stories go in the slider and stay out of the date-ordered list. Other listings show everything.
+  // Home page: the slider's stories (SLIDER_IDS) stay out of the date-ordered list on every page. Other listings show everything.
   const isHome = !filterTag;
   const [featured, list, { results: tags }, digest, orgs, day] = await Promise.all([
     isHome && !deep ? featuredArticles(env, lang) : Promise.resolve([]),

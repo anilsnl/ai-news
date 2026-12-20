@@ -38,6 +38,7 @@ One exception, only for reaction pieces (`articles.format = 'reaction'`): establ
    - Company/lab tags: also add one `article_tags` row per organization in `articles.organization` that has an org tag (`tags.kind = 'org'`), at `position` 10, 11, ... They never count toward the 1-3 topic tags and never sit at position 0. See "Company and lab tags" below.
    - `kind = 'breaking'` only for major releases, security incidents or policy decisions announced in the last 24 hours.
    - `format`: `'news'` for every normal story (the default). `'reaction'` only for a reaction piece that passes "Reaction pieces" below.
+   - `featured_rank` (importance 0-100) on **every** article, featured or not: see "Featured". The home slider is filled by it.
 4. Insert, draft first. The D1 query API (`POST /accounts/{account}/d1/database/{db}/query`, body `{"sql": "...", "params": [...]}`) runs one statement per call, so there is no transaction across calls. Every page, list, feed, search result and push filters on `articles.status = 'published'`, so a draft is invisible. All values as bound parameters. Order (foreign keys need it):
    1. New org `tags` row, if the organization has none yet ("Company and lab tags").
    2. `stories` (INSERT OR IGNORE).
@@ -53,6 +54,7 @@ One exception, only for reaction pieces (`articles.format = 'reaction'`): establ
    INSERT INTO article_i18n (article_id, lang, title, summary, body) VALUES (?, 'tr', ?, ?, ?);   -- then 'en', 'de'
    INSERT INTO article_tags (article_id, tag_slug, position) VALUES (?, ?, ?);                    -- topics 0..2, org tags 10+
    INSERT INTO sources (article_id, url, title, publisher, kind, position, lang) VALUES (?, ?, ?, ?, 'primary', 0, ?);
+   UPDATE articles SET featured_rank = ? WHERE id = ?;       -- every article: importance 100/50/30/10 ("Featured")
    UPDATE articles SET featured_until = strftime('%Y-%m-%dT%H:%M:%SZ', published_at, '+48 hours'), featured_rank = ? WHERE id = ?;  -- only if featured
    UPDATE articles SET push_alert = 1 WHERE id = ?;          -- only if "Push alerts" says yes (max one a day)
    UPDATE feed_items SET status = 'used', article_id = ? WHERE id = ?;
@@ -178,16 +180,26 @@ Articles older than the last few days may be added, with the same rules as any o
 
 ## Featured (home page slider)
 
-The slider shows articles with `featured_until` in the future **and** `published_at` in the last 72 hours, newest first (`featured_rank` breaks ties).
-While featured, an article is left out of the date-ordered list below the slider; when it leaves the slider it returns to the list at its date.
-The "Son dakika / Breaking / Eilmeldung" badge shows on cards only for 72 hours after `published_at`.
+Owner's rule (2026-12-20): the slider is never empty or nearly empty. It always holds up to **10** stories from the last 21 days, the most important and newest first, fading ones toward the end; a story does not simply drop out when its featuring time ends. The Worker picks them (`SLIDER_IDS` in src/worker.js) by "heat":
+- **Actively featured** first: `featured_until` in the future and `published_at` in the last 72 hours.
+- Then the rest by **importance ÷ (1 + age in days)**, importance being `featured_rank`. So a major story from two days ago comes before a notable one from today, and slides back as it ages.
+- Stories in the slider are left out of the date-ordered list below it (on every page of that list), so nothing shows twice.
+- The two biggest actively featured stories (`featured_rank >= 50`) stay first for every reader; the rest is reordered on the device for the reader's interests (docs/PROFILES.md).
 
-- Feature stories that matter: a major model release, a security incident, a policy decision, a result many readers will care about. Up to **10 can be featured at the same time** (the slider shows at most 10). Feature as many per run as truly qualify; on a busy news day that can be several, on a quiet day none. Do not fill the slider for its own sake.
-- Count the time from the source date, not from now. Set it in the same transaction as the insert:
-  `UPDATE articles SET featured_until = strftime('%Y-%m-%dT%H:%M:%SZ', published_at, '+48 hours'), featured_rank = ? WHERE id = ?`
-- Duration: `+48 hours` by default, `+72 hours` for `kind = 'breaking'`. If that time is already past (an older article), do not feature it.
-- `featured_rank`: 100 = breaking, 50 = major, 10 = notable.
-- If 10 are already featured, end the lowest-ranked one first: `UPDATE articles SET featured_until = NULL WHERE id = ?`.
+**Every new article gets an importance, featured or not**, in the insert step:
+`UPDATE articles SET featured_rank = ? WHERE id = ?`
+- `100`: breaking (`kind = 'breaking'`): a major release, security incident or policy decision.
+- `50`: major: a new frontier or widely used model, a big product launch, a policy step, a result many readers will care about.
+- `30`: solid: a notable developer release (major version of a popular tool), a strong research result, a significant open-source model.
+- `10`: notable but narrow. Reaction pieces: `10` or `30`, never 50 or more.
+- `0`: only for filler you would not show in the slider at all.
+Never inflate a rank to fill the slider: the decay and the 21-day window keep it full on quiet days.
+
+**Actively featuring** (for the day's hot stories, which go first): set `featured_until` too, counted from the source date, in the same step:
+`UPDATE articles SET featured_until = strftime('%Y-%m-%dT%H:%M:%SZ', published_at, '+48 hours'), featured_rank = ? WHERE id = ?`
+- Duration: `+48 hours` by default, `+72 hours` for `kind = 'breaking'`. If that time is already past (an older article), set only `featured_rank`.
+- Feature as many per run as truly qualify (usually 0-3). The slider shows at most 10 in total; active ones beyond 10 wait for a slot by heat.
+- The "Son dakika / Breaking / Eilmeldung" badge shows on cards only for 72 hours after `published_at`.
 - Featuring does **not** send a notification (changed 2026-12-18 at the owner's request). Notifications are the daily summary and, rarely, a push alert: see the next section.
 
 ## Push alerts (decision tree, owner's rule from 2026-12-18)

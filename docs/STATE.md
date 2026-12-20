@@ -9,6 +9,13 @@ Newest first. Update this file at the end of every work session so the next one 
 - Live D1: migrations 0001-0016 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
 
+## 2026-12-20 23:50 (Istanbul) · slider always full
+- Owner's report: the slider showed only one story (the reactions piece). Cause: featuring lasts 48 h from the source date and no new straight news had been written since Dec 18 19:40Z, so every other window had run out.
+- Owner's rule: never leave the slider empty; about 10 hot stories at all times, most important first, fading ones toward the end.
+- Fix: the Worker now fills the slider by "heat" (`SLIDER_IDS`, src/worker.js): actively featured first, then `featured_rank` ÷ (1 + age in days), last 21 days, up to 10. The same SQL keeps those stories out of the home list on every page. Only actively featured stories can be pinned first (`hot`). EDITORIAL.md "Featured": every new article now gets an importance (`featured_rank` 100/50/30/10), featured or not.
+- Backfill (D1, 20:55Z): importance set on the 67 stories of the last 21 days that had 0 (6 x 100, 2 x 50, 20 x 30, 39 x 10); existing ranks untouched. Slider now: reactions piece, Gemini Titanium, Cogentic, Gemini Helium, Anthropic safeguards, GPT-Live 1.2, Mistral 5, Claude conjectures, Gemini Live Duplex, GPT-6.3 Astra.
+- Checks: local render against SQLite with 13 stories (10 in slider in heat order, the rest in the list, no duplicates); the heat query run on live D1.
+
 ## 2026-12-20 17:00 (Istanbul) · reaction pieces ("Tepkiler")
 - Owner's request: when developers or communities react widely to an announcement (his examples: the backlash to Anthropic's Dec 18 research-safeguards post; open-source alternatives growing after a launch), the reaction is newsworthy too, written as a clearly labelled "what people are saying" piece.
 - Rules: docs/EDITORIAL.md "Reaction pieces" (threshold: two independent established outlets, or one plus a measurable first-party signal; official announcement stays primary; reactions attributed, both sides, company response, no private individuals; max one per run, never breaking or pushed). The source rule gets one narrow exception for these pieces only.

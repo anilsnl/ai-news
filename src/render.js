@@ -617,7 +617,9 @@ export function slider(rowsIn, lang) {
   // The two top stories also come first here, so the page reads the same with or without JavaScript.
   // "Biggest" = featured_rank 50 or more (major or breaking, docs/EDITORIAL.md), at most two; on a day with none,
   // the newest featured story is the one that stays first.
-  const big = rowsIn.map((a, i) => [Number(a.featured_rank) || 0, i]).filter((x) => x[0] >= 50).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, 2).map((x) => x[1]);
+  // Rows arrive in heat order (src/worker.js featuredArticles). Only actively featured stories (a.hot) can be "big";
+  // a big story from days ago keeps its place in the heat order but is not pinned first.
+  const big = rowsIn.map((a, i) => [Number(a.featured_rank) || 0, i, Number(a.hot) || 0]).filter((x) => x[2] && x[0] >= 50).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, 2).map((x) => x[1]);
   const topIdx = new Set(big.length ? big : n ? [0] : []);
   const rows = rowsIn.filter((a, i) => topIdx.has(i)).concat(rowsIn.filter((a, i) => !topIdx.has(i)));
   const top = new Set([...Array(topIdx.size).keys()]);
