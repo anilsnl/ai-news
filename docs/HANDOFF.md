@@ -57,7 +57,7 @@ All of it runs on free tiers with no payment method. Never add R2, Workers AI, V
 | `search_fts` | triggers on `article_i18n` only | never write it directly |
 | `article_tags` | routine (topics 0-2, orgs 10+), cron `linkOrgTags` (orgs) | |
 | `tags` | migrations; routine adds new org tags | `kind` topic/org, `match` = names in `articles.organization` |
-| `sources` | daily routine | primary first; extra official pages of the same event go here, not into a new article |
+| `sources` | daily routine | primary first; extra official pages of the same event go here, not into a new article; `role` press/community only on reaction pieces (`articles.format = 'reaction'`, EDITORIAL.md "Reaction pieces") |
 | `daily_digests`, `daily_digest_i18n` (title, intro, speech), `daily_digest_items`, `daily_digest_item_i18n` | daily routine, 20:33 run (docs/DAILY.md) | one summary per Istanbul day, id `YYYY-MM-DD`, draft first |
 | `pronunciations` | daily routine (docs/DAILY.md step 4) | how read-aloud should say a term per language; extends the base list in `src/pronounce.js` |
 | `media`, `article_images` | daily routine, rarely | only openly licensed figures, base64, ≤1 MB |
@@ -87,7 +87,7 @@ Column-by-column definitions with comments: the files in `migrations/` (each tab
 |---|---|
 | Max 8 new stories per run, max 2 per organisation, variety, never ignore by title alone | EDITORIAL.md "How much to publish" |
 | Duplicate vs new development: same `primary_url` = skip; same event from another official page = extra `sources` row; real new step = new article, same `story_id`, `is_development=1` | EDITORIAL.md "Steps for each run" 2; README "Dedup rules" |
-| First-party sources only; own words; no copied text; images only with an explicit reuse licence | EDITORIAL.md "Allowed sources", "Images and figures"; CLAUDE.md hard rules |
+| First-party sources only (one exception: reaction pieces may add press and community pages about the reaction); own words; no copied text; images only with an explicit reuse licence | EDITORIAL.md "Allowed sources", "Reaction pieces", "Images and figures"; CLAUDE.md hard rules |
 | `published_at` = the source's time, never the run time | EDITORIAL.md "Publication date" |
 | Featured (slider): up to 10 at once, as many per run as truly qualify (often 0-2), 48 h / 72 h for breaking, counted from the source date | EDITORIAL.md "Featured" |
 | Notifications: max 2 a day per language, daily summary first, push alerts only for stories that pass the decision tree (docs/EDITORIAL.md), weekly digest; quiet hours outside 09:00-21:30 local; inbox kept on the device | docs/PUSH.md; code `src/push.js`, `public/sw.js`, `public/app.js` |

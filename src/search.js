@@ -20,7 +20,7 @@ export function terms(q) {
 // Every term is a quoted prefix query, so user input can never become FTS5 syntax.
 const ftsExpr = (ts, op) => ts.map((x) => `"${x.replace(/"/g, '')}"*`).join(` ${op} `);
 
-const COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.primary_url, i.title, i.summary`;
+const COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.primary_url, a.format, i.title, i.summary`;
 
 async function run(env, lang, expr, tag, limit, offset) {
   const tagFilter = tag ? ' AND EXISTS (SELECT 1 FROM article_tags x WHERE x.article_id = a.id AND x.tag_slug = ?5)' : '';

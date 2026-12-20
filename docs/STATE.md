@@ -4,10 +4,18 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets: styles.css v38, app.js v35, prefs.js v5, push.js v1, offline.html v38, service worker VERSION v45.
+- Assets: styles.css v39, app.js v35, prefs.js v5, push.js v1, offline.html v39, service worker VERSION v46.
 - Worker version: b8e5ffcd-a90a-4e27-b850-a944d0f69649 (main 0c8fc93, 2026-12-18 15:20Z, route B, `FCM_SA` kept). Previous for rollback: 1da016c7-cc3a-4d6e-b966-af3f9c95e83e (weekly summaries, app.js v34), before it ca844a54-b871-415b-9a17-4b21fe39a6c6 (profiles, app.js v33).
-- Live D1: migrations 0001-0015 applied (no `d1_migrations` table; see docs/DEPLOY.md).
+- Live D1: migrations 0001-0016 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
+
+## 2026-12-20 17:00 (Istanbul) · reaction pieces ("Tepkiler")
+- Owner's request: when developers or communities react widely to an announcement (his examples: the backlash to Anthropic's Dec 18 research-safeguards post; open-source alternatives growing after a launch), the reaction is newsworthy too, written as a clearly labelled "what people are saying" piece.
+- Rules: docs/EDITORIAL.md "Reaction pieces" (threshold: two independent established outlets, or one plus a measurable first-party signal; official announcement stays primary; reactions attributed, both sides, company response, no private individuals; max one per run, never breaking or pushed). The source rule gets one narrow exception for these pieces only.
+- Schema: migration 0016 (add-only) `articles.format` 'news'|'reaction', `sources.role` 'press'|'community' (rows keep `kind='official'`). A first version rebuilt `sources` to widen its CHECK; that was refused as destructive, so the columns approach replaced it.
+- Site: badge "Tepkiler/Reactions/Reaktionen" on cards, slider and article; a note above the body that reactions belong to those named; "Basın/Press/Presse" and "Topluluk/Community" after such sources; JSON-LD `AnalysisNewsArticle`. styles v39, SW v46.
+- **Open:** the twice-daily routine's prompt (docs/ROUTINES.md) says first-party sources only and never third-party blogs, so it will not cite outlets until one sentence is added there. That needs the owner's yes; proposed wording is in ROUTINES.md.
+- Checks: local render against SQLite with all migrations (badge in tr/en/de, note, source labels, AnalysisNewsArticle, home page); live migration read back.
 
 ## 2026-12-18 18:30 (Istanbul) · read aloud after screen lock
 - Owner's report: in the installed app on iPhone, a long read-aloud stopped when the screen locked by itself, and Continue did not pick up where it stopped. Cause: iOS cuts Web Speech on lock; the player took the cut as a finished chunk (or its watchdog did on return) and moved on, so the place was lost.

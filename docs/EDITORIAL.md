@@ -18,6 +18,7 @@ The routine runs every 12 hours (08:33 and 20:33 Istanbul). Per run:
 First-party only: company blogs and newsrooms (Anthropic, OpenAI, Google / Google DeepMind / Google Research, Meta AI, Microsoft Research, NVIDIA, Hugging Face, Mistral, AWS, Cloudflare...), university and lab sites (MIT, Stanford, Berkeley BAIR, CMU...), papers (arXiv, journal pages), official docs, changelogs and release notes, official government pages for policy news.
 Open-source AI (first-party only): official project blogs and release pages, e.g. Hugging Face, PyTorch, Qwen, LangChain, Ollama, vLLM, llama.cpp, Transformers, Meta Llama, Mistral, Ai2, DeepSeek GitHub organisations, and model cards on huggingface.co published by the model's own organisation.
 Not allowed as a source: news aggregators, social media posts, third-party blogs, press-release reposts.
+One exception, only for reaction pieces (`articles.format = 'reaction'`): established news outlets (`sources.role = 'press'`) and public first-party community pages (`sources.role = 'community'`), both with `kind = 'official'`, may be extra sources for the reaction itself. See "Reaction pieces" below. Straight news never uses them.
 
 ## Steps for each run
 
@@ -36,6 +37,7 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
    - `audience`: who the story is for, from `dev ai health biz`, in order of fit. See "Audience (interest profiles)" below. Every new article gets it.
    - Company/lab tags: also add one `article_tags` row per organization in `articles.organization` that has an org tag (`tags.kind = 'org'`), at `position` 10, 11, ... They never count toward the 1-3 topic tags and never sit at position 0. See "Company and lab tags" below.
    - `kind = 'breaking'` only for major releases, security incidents or policy decisions announced in the last 24 hours.
+   - `format`: `'news'` for every normal story (the default). `'reaction'` only for a reaction piece that passes "Reaction pieces" below.
 4. Insert, draft first. The D1 query API (`POST /accounts/{account}/d1/database/{db}/query`, body `{"sql": "...", "params": [...]}`) runs one statement per call, so there is no transaction across calls. Every page, list, feed, search result and push filters on `articles.status = 'published'`, so a draft is invisible. All values as bound parameters. Order (foreign keys need it):
    1. New org `tags` row, if the organization has none yet ("Company and lab tags").
    2. `stories` (INSERT OR IGNORE).
@@ -46,8 +48,8 @@ Not allowed as a source: news aggregators, social media posts, third-party blogs
    Exact statements (one per call, values as `params`). Always write `status = 'draft'` yourself: the column's default is `'published'`, so an INSERT that leaves it out publishes at once.
    ```sql
    INSERT OR IGNORE INTO stories (id) VALUES (?);
-   INSERT INTO articles (id, slug, story_id, kind, is_development, primary_url, organization, published_at, status, audience)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?);            -- id = slug; audience e.g. 'dev ai'
+   INSERT INTO articles (id, slug, story_id, kind, is_development, primary_url, organization, published_at, status, audience, format)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?);         -- id = slug; audience e.g. 'dev ai'; format 'news' or 'reaction'
    INSERT INTO article_i18n (article_id, lang, title, summary, body) VALUES (?, 'tr', ?, ?, ?);   -- then 'en', 'de'
    INSERT INTO article_tags (article_id, tag_slug, position) VALUES (?, ?, ?);                    -- topics 0..2, org tags 10+
    INSERT INTO sources (article_id, url, title, publisher, kind, position, lang) VALUES (?, ?, ?, ?, 'primary', 0, ?);
@@ -111,6 +113,43 @@ Order of the body, in every language:
 4. **For `developer` articles**, the developer section comes last (see "For developers").
 
 Headings in the body never repeat the article title. Read-aloud reads the whole body, so the plain opening must also sound good aloud.
+
+## Reaction pieces ("Tepkiler" / "Reactions" / "Reaktionen")
+
+Owner's rule (2026-12-20): when an announcement draws a wide, notable reaction from developers or communities, positive or negative, the reaction is news in its own right ("bunlar konuşuluyor"). Examples: a lab limits what its models may be used for and developers push back; after a launch, open-source alternatives grow fast. Such a piece is labelled on the site as "Tepkiler" / "Reactions" / "Reaktionen", with a note on the article page that the reactions belong to those named and are not the site's view (src/i18n.js `reactionNote`), and is marked up as `AnalysisNewsArticle`.
+
+**When to write one (all must hold):**
+- There is an official trigger: a first-party announcement, release or decision. It is the `primary` source, as for any story.
+- The reaction is wide: at least **two independent established news outlets** report it, or one outlet plus a measurable first-party signal (a public petition or open letter page with its count, an open-source project's sudden growth on its own repository or Hugging Face page, the product's own forum or issue tracker with many reports). One viral post, a hashtag alone, or the chatter that follows every launch is not enough.
+- It is about the AI field (models, tools, policies, open source), not about a person.
+- At most **one reaction piece per run**, and it counts toward the run's cap. Skip it rather than write a weak one.
+
+**Sources:**
+- `primary`: the official announcement.
+- `official` (no role): the company's own response or clarification, and statements published on the sites of other organisations, labs or open-source projects.
+- `role = 'press'` (with `kind = 'official'`): established news outlets with an editorial process (e.g. Reuters, AP, The Verge, Ars Technica, TechCrunch, Wired, Heise, The Register, Financial Times, Bloomberg). Not aggregators, not opinion blogs, not newsletters.
+- `role = 'community'` (with `kind = 'official'`): public first-party community pages, linked as a whole (a forum thread, an issue, a petition page, a project repository). Never a social media post, and never a page that is only one private person's account.
+- Open each page yourself; never write from a snippet. The rule on copying stays: own words, quotes of at most a few words.
+
+**How to write it:**
+- Title and summary say plainly that this is about the reaction ("Geliştiriciler X kararına tepkili", "Developers push back on ...").
+- Plain opening: what was announced (from the official page), then what the reaction is, how wide, and where it shows. Then the company's response if it gave one; if it gave none, say so only after checking its newsroom and the pieces you cite.
+- Every reaction is attributed: "The Verge reports...", "an open letter signed by N developers says..." (number as the page gives it). Never state a reaction's claim as fact, and never say "everyone" or "the community" thinks something.
+- Give both sides where both exist: the strongest criticism and the strongest support or the company's reasons, with the same care.
+- No names of private individuals and nothing about their lives. Public figures (executives, project maintainers speaking in that role) may be named with what they said in public.
+- `## Derinlemesine` / `## In depth` / `## Im Detail` holds what the official page actually changes (scope, dates, which products), and any numbers the reaction pages give, each attributed.
+- `kind` stays `'daily'`; a reaction piece is never `breaking`, never gets a push alert, and is featured only with `featured_rank` below 50.
+- `story_id` is the announcement's story; set `is_development = 1` when that story already has an article. A reaction is not a duplicate of the news article: same event, different subject. Its `primary_url` must still be unique: use the announcement URL plus `#reactions` when the news article already uses the announcement URL.
+- Audience, tags, three languages, read-back and publishing: as for every story.
+
+Insert example (only the parts that differ):
+```sql
+INSERT INTO articles (id, slug, story_id, kind, is_development, primary_url, organization, published_at, status, audience, format)
+  VALUES (?, ?, ?, 'daily', 1, 'https://example.com/news/x#reactions', ?, ?, 'draft', ?, 'reaction');
+INSERT INTO sources (article_id, url, title, publisher, kind, role, position, lang) VALUES (?, ?, ?, ?, 'official', 'press', 1, ?);
+INSERT INTO sources (article_id, url, title, publisher, kind, role, position, lang) VALUES (?, ?, ?, ?, 'official', 'community', 2, ?);
+```
+`published_at` is the date of the reaction coverage you rely on (the newest of the outlets' dates), not the announcement's date.
 
 ## Organization field
 

@@ -45,7 +45,7 @@ const allLangs = (fn) => Object.fromEntries(LANGS.map((l) => [l, fn(l)]));
 const sectionPath = (key, l) => `/${l}/${SLUGS[key][l]}`;
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
-const ARTICLE_COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.updated_at, a.primary_url, a.featured_rank, a.audience, i.title, i.summary`;
+const ARTICLE_COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.updated_at, a.primary_url, a.featured_rank, a.audience, a.format, i.title, i.summary`;
 const TAG_COLS = `t.slug, t.name_tr, t.name_en, t.name_de, t.hue, t.kind, t.mark, t.logo, t.site`;
 
 async function attachTags(env, rows) {
@@ -347,7 +347,7 @@ async function articlePage(env, lang, slug, url) {
   }
   const [[withTags], { results: sources }, { results: timeline }, { results: imgs }, { results: langs }, related, terms] = await Promise.all([
     attachTags(env, [a]),
-    env.DB.prepare('SELECT url, title, publisher, kind, lang FROM sources WHERE article_id = ?1 ORDER BY position, id').bind(a.id).all(),
+    env.DB.prepare('SELECT url, title, publisher, kind, role, lang FROM sources WHERE article_id = ?1 ORDER BY position, id').bind(a.id).all(),
     env.DB.prepare(`SELECT a.slug, a.published_at, a.is_development, i.title FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
       WHERE a.story_id = ?2 AND a.status = 'published' ORDER BY a.published_at`).bind(lang, a.story_id).all(),
     env.DB.prepare(`SELECT g.*, m.width, m.height FROM article_images g JOIN media m ON m.id = g.media_id WHERE g.article_id = ?1 ORDER BY g.position`).bind(a.id).all(),
@@ -361,7 +361,7 @@ async function articlePage(env, lang, slug, url) {
   const url0 = `${base}/${lang}/a/${a.slug}`;
   const tagChips = withTags.tags.map((g) => `<a class="chip" href="/${lang}/tag/${g.slug}">${esc(tagName(g, lang))}</a>`).join('')
     + (withTags.orgs || []).map((g) => `<a class="chip chip-org" href="/${lang}/tag/${g.slug}">${orgBadge(g, 22)}<span>${esc(tagName(g, lang))}</span></a>`).join('');
-  const srcList = sources.map((s) => `<li><a href="${esc(s.url)}" rel="noopener" target="_blank"${s.lang && s.lang !== lang ? ` lang="${esc(s.lang)}"` : ''}>${esc(s.title)}</a><span class="pub">${esc(s.publisher)}${s.kind === 'primary' ? ` · ${esc(t.primary)}` : ''}</span></li>`).join('');
+  const srcList = sources.map((s) => `<li><a href="${esc(s.url)}" rel="noopener" target="_blank"${s.lang && s.lang !== lang ? ` lang="${esc(s.lang)}"` : ''}>${esc(s.title)}</a><span class="pub">${esc(s.publisher)}${s.kind === 'primary' ? ` · ${esc(t.primary)}` : s.role === 'press' ? ` · ${esc(t.srcPress)}` : s.role === 'community' ? ` · ${esc(t.srcCommunity)}` : ''}</span></li>`).join('');
   const tl = timeline.length > 1 ? `<section class="timeline"><h2>${esc(t.timeline)}</h2><ol>${timeline.map((x) => `<li class="${x.slug === a.slug ? 'here' : ''}"><time datetime="${esc(x.published_at)}">${esc(fmtDate(x.published_at, lang))}</time>${x.slug === a.slug ? `<span aria-current="page">${esc(x.title)}</span>` : `<a href="/${lang}/a/${esc(x.slug)}">${esc(x.title)}</a>`}</li>`).join('')}</ol></section>` : '';
   const isDev = withTags.tags.some((g) => g.slug === DEV_TAG);
   const isHealth = !isDev && withTags.tags.some((g) => g.slug === SECTION_TAGS.health);
@@ -374,6 +374,7 @@ async function articlePage(env, lang, slug, url) {
   <div class="meta">
     ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
     ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
+    ${a.format === 'reaction' ? `<span class="badge react">${esc(t.reaction)}</span>` : ''}
     <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}" title="${esc(t.published)}">${esc(fmtDate(a.published_at, lang))}</time>
   </div>
   <h1>${esc(a.title)}</h1>
@@ -387,6 +388,7 @@ async function articlePage(env, lang, slug, url) {
     ${favButton(a, lang, 'small')}
     <button type="button" class="sh-quick" data-url="${esc(url0)}" data-title="${esc(a.title)}" data-done="${esc(t.copied)}" aria-label="${esc(t.share)}" hidden>${SHARE_ICON}<span class="sh-tip" aria-hidden="true">${esc(t.share)}</span></button>
   </div>
+  ${a.format === 'reaction' ? `<p class="note info-note react-note">${INFO_ICON}<span>${esc(t.reactionNote)}</span></p>` : ''}
   <div class="prose">${linkTerms(md(a.body, figs, lang), terms, lang)}</div>
   ${tl}
   <section class="sources"><h2>${esc(t.sources)}</h2><ol>${srcList}</ol><p class="note info-note">${INFO_ICON}<span>${esc(t.disclaimer)}</span></p></section>
@@ -397,7 +399,7 @@ ${rel}`;
   const section = withTags.tags[0] ? tagName(withTags.tags[0], lang) : undefined;
   const jsonld = [{
     '@context': 'https://schema.org',
-    '@type': 'NewsArticle',
+    '@type': a.format === 'reaction' ? 'AnalysisNewsArticle' : 'NewsArticle',
     headline: a.title.slice(0, 110),
     description: a.summary,
     inLanguage: LANG_META[lang].locale,
@@ -575,7 +577,7 @@ async function apiSearch(env, url) {
 // only the fields a dedup decision needs. Never cached, so a story written a minute ago is already in it.
 async function apiRecent(env, url) {
   const days = Math.min(90, Math.max(1, parseInt(url.searchParams.get('days') || '30', 10) || 30));
-  const { results } = await env.DB.prepare(`SELECT a.id, a.story_id, a.primary_url, a.is_development, a.published_at, a.organization,
+  const { results } = await env.DB.prepare(`SELECT a.id, a.story_id, a.primary_url, a.is_development, a.format, a.published_at, a.organization,
       substr(COALESCE(e.title, t.title), 1, 90) AS title_en,
       (SELECT group_concat(lang) FROM article_i18n WHERE article_id = a.id) AS langs
     FROM articles a LEFT JOIN article_i18n e ON e.article_id = a.id AND e.lang = 'en' LEFT JOIN article_i18n t ON t.article_id = a.id AND t.lang = 'tr'

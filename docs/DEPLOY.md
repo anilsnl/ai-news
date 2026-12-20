@@ -15,7 +15,7 @@ Two routes. Both end with the same checks.
 npx wrangler deploy
 ```
 
-Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-0015 were applied through the D1 query API, so D1 has no `d1_migrations` table, and wrangler would try to run all of them again (0002's `ALTER TABLE` fails on the existing column). Apply a new migration file with `npx wrangler d1 execute ai-news --remote --file migrations/00NN_x.sql` instead, and record it in the migrations table in this file.
+Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-0016 were applied through the D1 query API, so D1 has no `d1_migrations` table, and wrangler would try to run all of them again (0002's `ALTER TABLE` fails on the existing column). Apply a new migration file with `npx wrangler d1 execute ai-news --remote --file migrations/00NN_x.sql` instead, and record it in the migrations table in this file.
 
 ## Route B: Claude session without wrangler auth (how every deploy so far was done)
 
@@ -63,6 +63,7 @@ Browser Rendering's free tier rate-limits: wait at least 13 seconds between call
 | 0013_health.sql | tag `health` (Sağlık ve tıp) + tags on 6 existing stories | yes |
 | 0014_push_rules.sql | articles.push_alert, daily_digests.push (notification rules) | yes (2026-12-18) |
 | 0015_profiles.sql | articles.audience, weekly_digest_profiles, audience for the 64 existing stories | yes (2026-12-18 10:10Z) |
+| 0016_reactions.sql | articles.format ('news'/'reaction'), sources.role ('press'/'community'); add-only | yes (2026-12-20 ~14:05Z, read back: 83 articles 'news', 110 sources role NULL) |
 
 Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists; 0014 and 0015 were checked by reading back their columns and rows on 2026-12-18. Add a row here whenever you apply a new file.
 

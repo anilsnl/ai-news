@@ -451,7 +451,7 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 ${SPLASH_LINKS}
 <style id="tabs-css"></style>
 <script src="/prefs.js?v=5"></script>
-<link rel="stylesheet" href="/styles.css?v=38">
+<link rel="stylesheet" href="/styles.css?v=39">
 <script src="/app.js?v=35" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
@@ -576,6 +576,7 @@ export function card(a, lang, featured = false, h = 'h2') {
     <div class="meta">
       ${isFreshBreaking(a) ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
       ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
+      ${a.format === 'reaction' ? `<span class="badge react">${esc(t.reaction)}</span>` : ''}
       <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
     </div>
     <${h} class="card-title"><a href="/${lang}/a/${esc(a.slug)}">${esc(a.title)}</a></${h}>
@@ -626,6 +627,7 @@ export function slider(rowsIn, lang) {
       <div class="meta">
         ${isFreshBreaking(a) ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
         ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
+        ${a.format === 'reaction' ? `<span class="badge react">${esc(t.reaction)}</span>` : ''}
         <span class="org">${esc(orgText(a.organization, lang))}</span><span class="dot">·</span><time datetime="${esc(a.published_at)}">${esc(fmtDate(a.published_at, lang))}</time>
       </div>
       <h2><a href="/${lang}/a/${esc(a.slug)}">${esc(a.title)}</a></h2>
