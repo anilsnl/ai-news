@@ -4,8 +4,8 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
-- Assets in main: styles.css v39, app.js v35, prefs.js v5, push.js v1, offline.html v39, service worker VERSION v46. **Live is still the b8e5ffcd build (styles v38, SW v45):** the deploy of main 37cc89a (deploy-tmp 43c290c8ace360e8123fb97386de6989005fe35f, hash 746ee84384863239, 18 files) is waiting for the owner's yes, see the 2026-12-20 entry.
-- Worker version: b8e5ffcd-a90a-4e27-b850-a944d0f69649 (main 0c8fc93, 2026-12-18 15:20Z, route B, `FCM_SA` kept). Previous for rollback: 1da016c7-cc3a-4d6e-b966-af3f9c95e83e (weekly summaries, app.js v34), before it ca844a54-b871-415b-9a17-4b21fe39a6c6 (profiles, app.js v33).
+- Assets: styles.css v39, app.js v35, prefs.js v5, push.js v1, offline.html v39, service worker VERSION v46.
+- Worker version: b0afc788-3698-4128-a76b-b4c14e9b1bbe (main 37cc89a, 2026-12-20 14:08Z, route B, `FCM_SA` kept; reaction pieces). Previous for rollback: b8e5ffcd-a90a-4e27-b850-a944d0f69649 (read aloud after screen lock, styles v38; runs fine on migration 0016, it only shows no label), before it 1da016c7-cc3a-4d6e-b966-af3f9c95e83e.
 - Live D1: migrations 0001-0016 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
 
@@ -14,8 +14,8 @@ Newest first. Update this file at the end of every work session so the next one 
 - Rules: docs/EDITORIAL.md "Reaction pieces" (threshold: two independent established outlets, or one plus a measurable first-party signal; official announcement stays primary; reactions attributed, both sides, company response, no private individuals; max one per run, never breaking or pushed). The source rule gets one narrow exception for these pieces only.
 - Schema: migration 0016 (add-only) `articles.format` 'news'|'reaction', `sources.role` 'press'|'community' (rows keep `kind='official'`). A first version rebuilt `sources` to widen its CHECK; that was refused as destructive, so the columns approach replaced it.
 - Site: badge "Tepkiler/Reactions/Reaktionen" on cards, slider and article; a note above the body that reactions belong to those named; "Basın/Press/Presse" and "Topluluk/Community" after such sources; JSON-LD `AnalysisNewsArticle`. styles v39, SW v46.
-- **Not deployed yet:** the route B deploy of main 37cc89a was blocked by the session's safety check on 2026-12-20; it waits for the owner's yes. The live Worker (b8e5ffcd) runs unchanged on the new columns (add-only), it just shows no label. Deploy with the values in "Current values", then update the Worker version line.
-- **Open:** the twice-daily routine's prompt (docs/ROUTINES.md) says first-party sources only and never third-party blogs, so it will not cite outlets until one sentence is added there. That needs the owner's yes; proposed wording is in ROUTINES.md.
+- Deploy: the first route B attempt was stopped by the session's safety check; after the owner's yes (2026-12-20 14:07Z) it went out as **b0afc788-3698-4128-a76b-b4c14e9b1bbe** (main 37cc89a, 14:08Z): 17 assets, 3 uploaded, cron `*/15`, `FCM_SA` kept. Live check: home page loads, styles.css?v=39 has `.badge.react`. Rollback target: b8e5ffcd.
+- Routine prompt: the owner said yes (14:07Z) to the one-sentence exception in docs/ROUTINES.md; the channel session adds it to the twice-daily routine. The weekly routine needs no change (it only summarises articles already on the site). Note: the plain news article on the Dec 18 Anthropic post already exists (`2026-12-18-anthropic-ai-research-safeguards`), so a reaction piece on it uses that `story_id`, `is_development = 1` and the announcement URL plus `#reactions`.
 - Checks: local render against SQLite with all migrations (badge in tr/en/de, note, source labels, AnalysisNewsArticle, home page); live migration read back.
 
 ## 2026-12-18 18:30 (Istanbul) · read aloud after screen lock
