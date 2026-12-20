@@ -5,7 +5,7 @@ Newest first. Update this file at the end of every work session so the next one 
 ## Current values (update with every deploy)
 
 - Assets: styles.css v39, app.js v35, prefs.js v5, push.js v1, offline.html v39, service worker VERSION v46.
-- Worker version: b0afc788-3698-4128-a76b-b4c14e9b1bbe (main 37cc89a, 2026-12-20 14:08Z, route B, `FCM_SA` kept; reaction pieces). Previous for rollback: b8e5ffcd-a90a-4e27-b850-a944d0f69649 (read aloud after screen lock, styles v38; runs fine on migration 0016, it only shows no label), before it 1da016c7-cc3a-4d6e-b966-af3f9c95e83e.
+- Worker version: f0cdb6c2-990b-4eb7-b861-fc611c162908 (main 93f5434, 2026-12-20 20:50Z, route B, `FCM_SA` kept; slider always full). Previous for rollback: b0afc788-3698-4128-a76b-b4c14e9b1bbe (reaction pieces), before it b8e5ffcd-a90a-4e27-b850-a944d0f69649.
 - Live D1: migrations 0001-0016 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
 
@@ -15,6 +15,8 @@ Newest first. Update this file at the end of every work session so the next one 
 - Fix: the Worker now fills the slider by "heat" (`SLIDER_IDS`, src/worker.js): actively featured first, then `featured_rank` ÷ (1 + age in days), last 21 days, up to 10. The same SQL keeps those stories out of the home list on every page. Only actively featured stories can be pinned first (`hot`). EDITORIAL.md "Featured": every new article now gets an importance (`featured_rank` 100/50/30/10), featured or not.
 - Backfill (D1, 20:55Z): importance set on the 67 stories of the last 21 days that had 0 (6 x 100, 2 x 50, 20 x 30, 39 x 10); existing ranks untouched. Slider now: reactions piece, Gemini Titanium, Cogentic, Gemini Helium, Anthropic safeguards, GPT-Live 1.2, Mistral 5, Claude conjectures, Gemini Live Duplex, GPT-6.3 Astra.
 - Checks: local render against SQLite with 13 stories (10 in slider in heat order, the rest in the list, no duplicates); the heat query run on live D1.
+- Deploy: **f0cdb6c2-990b-4eb7-b861-fc611c162908** (main 93f5434, 20:50Z). Live check: home slider shows 10, none of them repeated in the list below. Rollback target: b0afc788 (shows only actively featured stories again).
+- Why no fresh stories since Dec 18: the routine did run (articles created at each 05Z/17Z run on Dec 19-20), but they had older source dates; the feeds brought nothing new after Dec 19 21:30Z (weekend). The routine prompt needs no change: it says to feature "exactly as EDITORIAL.md says", and the importance step is in EDITORIAL.md.
 
 ## 2026-12-20 17:00 (Istanbul) · reaction pieces ("Tepkiler")
 - Owner's request: when developers or communities react widely to an announcement (his examples: the backlash to Anthropic's Dec 18 research-safeguards post; open-source alternatives growing after a launch), the reaction is newsworthy too, written as a clearly labelled "what people are saying" piece.
