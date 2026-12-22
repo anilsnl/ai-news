@@ -24,6 +24,10 @@ Two free, cookieless sources. Neither needs a cookie banner.
   - then deletes that day's `stat_visitor` rows and its salt.
   - Ids therefore never outlive their day.
 - Owner page: `https://ai.senel.tr/stats`. Not linked from the site, `noindex`, disallowed in robots.txt, shows totals only.
+  - Date filter (owner's request 2026-12-22): `?r=today` (default), `?r=7d`, `?r=month`, or `?r=custom&from=YYYY-MM-DD&to=YYYY-MM-DD` (Istanbul days; a plain HTML form with two date fields, no JavaScript). Bad or future dates fall back to today; at most 366 days. `statRange()` in src/stats.js.
+  - Rolled-up days come from `stat_day`; any day in the range that still has `stat_visitor` rows (today, or yesterday before the cron's rollup) is read live. Days before counting began are left out, with a note.
+  - Charts are inline SVG drawn on the server (the CSP allows no inline styles or scripts): one day shows new devices per hour (only while the day still has per-visitor rows); several days show daily unique devices and daily page views. Each list row has a small bar. The daily table shows only for multi-day ranges.
+  - Over several days every count is a sum of daily counts (device-days, also for country, device and language).
 
 ## What the numbers mean
 - **Unique device (tekil cihaz):** one network plus browser in one day.

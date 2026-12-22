@@ -603,7 +603,7 @@ async function route(request, env, ctx) {
   if (p === '/api/recent') return apiRecent(env, url);
   if (p === '/api/search') return apiSearch(env, url);
   if (p === '/stats') {
-    const res = await statsPage(env);
+    const res = await statsPage(env, url);
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
     return res;
   }
