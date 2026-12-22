@@ -5,7 +5,7 @@ Newest first. Update this file at the end of every work session so the next one 
 ## Current values (update with every deploy)
 
 - Assets: styles.css v41, app.js v35, prefs.js v5, push.js v1, offline.html v41, service worker VERSION v48.
-- Worker version: f0cdb6c2-990b-4eb7-b861-fc611c162908 (main 93f5434, 2026-12-20 20:50Z, route B, `FCM_SA` kept; slider always full). Previous for rollback: b0afc788-3698-4128-a76b-b4c14e9b1bbe (reaction pieces), before it b8e5ffcd-a90a-4e27-b850-a944d0f69649.
+- Worker version: caad1909-0d7e-4c6d-b545-ac7174337841 (main 3ee80d1, 2026-12-22 10:02Z, route B, `FCM_SA` kept; stats page filter and charts). Previous for rollback: f0cdb6c2-990b-4eb7-b861-fc611c162908 (slider always full), before it b0afc788-3698-4128-a76b-b4c14e9b1bbe.
 - Live D1: migrations 0001-0016 applied (no `d1_migrations` table; see docs/DEPLOY.md).
 - `FCM_SA` set on production (Dec 18 10:55). Push works: first article push sent 12:00 run (09:00Z), 1 subscriber on the tr topic.
 
@@ -13,6 +13,7 @@ Newest first. Update this file at the end of every work session so the next one 
 - Owner's request: date filter on /stats, default today; quick filters last 7 days and this month; a custom range; small charts.
 - Done in src/stats.js (`statRange`, `statsPage`, `barChart`) and styles.css v41 (SW v48); rules in docs/STATS.md. No schema change, no new writes.
 - Checks: local render against SQLite with 5 rolled-up days and a live day, for every range and for bad dates.
+- Deploy: a662ba01 (main 7380c68), then **caad1909-0d7e-4c6d-b545-ac7174337841** (main 3ee80d1, 10:02Z: two tiles per row and one list column on phones). Live check at 500 px: filter, tiles, both charts, lists with bars, daily table. Note: right after a deploy the edge served the old styles.css for about a minute even under the new ?v=; it cleared by itself. Rollback target: f0cdb6c2.
 
 ## 2026-12-20 23:50 (Istanbul) · slider always full
 - Owner's report: the slider showed only one story (the reactions piece). Cause: featuring lasts 48 h from the source date and no new straight news had been written since Dec 18 19:40Z, so every other window had run out.
