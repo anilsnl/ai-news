@@ -9,6 +9,7 @@ import { coverSvg } from './cover.js';
 import { orgLogo } from './logo.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
+import { snap, putSnap, expireSnaps, ensureSchema } from './snap.js';
 import { hit as statHit, statsPage, rollupStats } from './stats.js';
 import { latestDaily, SUN, dailyData, dailyBody, dailyLd, dailyArchiveData, dailyArchiveBody, dailyPath, dayLabel } from './daily.js';
 import { loadPron } from './pronounce.js';
@@ -34,7 +35,7 @@ const SECURITY_HEADERS = {
 // Unknown or anonymised locations (XX, T1 = Tor) are treated the same way.
 const CONSENT_CC = new Set(['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH','TR','XX','T1']);
 const consentNeeded = (cc) => CONSENT_CC.has(cc);
-const TTL = { list: 300, article: 1800, search: 60, searchEmpty: 3600, about: 86400, ratings: 1800, notFound: 60, weekly: 1800, daily: 1800 };
+const TTL = { list: 300, article: 10800, search: 60, searchEmpty: 3600, about: 86400, ratings: 1800, notFound: 60, weekly: 1800, daily: 1800 };
 const cc = (edge, browser = Math.min(edge, 60)) => `public, max-age=${browser}, s-maxage=${edge}`;
 const html = (body, status = 200, edge = TTL.list) => new Response(body, {
   status,
@@ -112,12 +113,15 @@ async function listArticles(env, lang, { tag, page = 1, limit = PAGE_SIZE, exclu
   };
 }
 
-const popularTags = (env) => env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
-  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'topic' GROUP BY t.slug ORDER BY n DESC LIMIT 14`).all();
+// Both tag lists count over every published story, so they are read from a snapshot (src/snap.js): one row instead of
+// thousands. The cron marks them old whenever a story is added (cronSnapshots), and they expire after an hour anyway.
+const TAGS_MAX_AGE = 3600e3;
+const popularTags = async (env) => ({ results: await snap(env, 'tags:popular', TAGS_MAX_AGE, async () => (await env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
+  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'topic' GROUP BY t.slug ORDER BY n DESC LIMIT 14`).all()).results) });
 
 // Companies and labs that have at least one published story, most covered first.
-const orgTags = (env) => env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n, MAX(a.published_at) last FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
-  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'org' GROUP BY t.slug ORDER BY n DESC, last DESC`).all();
+const orgTags = async (env) => ({ results: await snap(env, 'tags:org', TAGS_MAX_AGE, async () => (await env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n, MAX(a.published_at) last FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
+  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'org' GROUP BY t.slug ORDER BY n DESC, last DESC`).all()).results) });
 
 // The companies chip closes the topic bar on every listing; it is "on" on the companies page and on a company's tag page.
 const orgsChip = (lang, on) => `<a class="chip chip-orgs${on ? ' on' : ''}" href="${sectionPath('orgs', lang)}"${on === 'page' ? ' aria-current="page"' : ''}>${BUILDING}<span>${esc(T[lang].orgs)}</span></a>`;
@@ -174,11 +178,12 @@ async function inboxPage(env, lang) {
 }
 
 // Links new stories to company/lab tags by the names in tags.match (see migrations/0008_org_tags.sql).
-// Only the last 3 days are scanned, so the cost stays flat as the archive grows. Idempotent.
+// Only stories written in the last 3 days are scanned (created_at, so a story with an older source date is included),
+// and only when one was added (cronSnapshots), so the cost stays flat as the archive grows. Idempotent.
 async function linkOrgTags(env) {
   await env.DB.prepare(`INSERT OR IGNORE INTO article_tags (article_id, tag_slug, position)
     SELECT a.id, t.slug, 10 FROM articles a JOIN tags t ON t.kind = 'org' AND t.match IS NOT NULL JOIN json_each(t.match) j
-    WHERE a.published_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-3 days')
+    WHERE a.created_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now','-3 days')
       AND (' · ' || TRIM(REPLACE(REPLACE(REPLACE(a.organization, ' ve diğerleri', ''), ' and others', ''), ' und weitere', '')) || ' · ') LIKE ('% · ' || j.value || ' · %')`).run();
 }
 
@@ -330,12 +335,19 @@ async function weeklyArchive(env, lang, url) {
 }
 
 // Related stories: other stories sharing the most tags (the same story's updates are already in the timeline). Cheap, no AI.
+// The search reads every story that shares a tag (about 1,300 rows on 2026-12-28), so its result (the ids, the same for
+// every language) is kept as a snapshot `rel:<id>`: recomputed daily for stories of the last two weeks, weekly after that.
 async function relatedArticles(env, lang, a) {
-  const { results } = await env.DB.prepare(`SELECT ${ARTICLE_COLS}, COUNT(*) AS shared FROM article_tags x
-      JOIN articles a ON a.id = x.article_id AND a.status = 'published' AND a.id != ?1 AND a.story_id != ?3
-      JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?2
+  const young = Date.now() - Date.parse(a.published_at) < 14 * 86400e3;
+  const ids = await snap(env, `rel:${a.id}`, (young ? 1 : 7) * 86400e3, async () => (await env.DB.prepare(`SELECT a.id, COUNT(*) AS shared FROM article_tags x
+      JOIN articles a ON a.id = x.article_id AND a.status = 'published' AND a.id != ?1 AND a.story_id != ?2
     WHERE x.tag_slug IN (SELECT tag_slug FROM article_tags WHERE article_id = ?1)
-    GROUP BY a.id ORDER BY shared DESC, a.published_at DESC LIMIT 3`).bind(a.id, lang, a.story_id).all();
+    GROUP BY a.id ORDER BY shared DESC, a.published_at DESC LIMIT 3`).bind(a.id, a.story_id).all()).results.map((r) => r.id));
+  if (!ids.length) return [];
+  const { results } = await env.DB.prepare(`SELECT ${ARTICLE_COLS} FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
+    WHERE a.id IN (SELECT value FROM json_each(?2)) AND a.status = 'published'`).bind(lang, JSON.stringify(ids)).all();
+  const order = new Map(ids.map((id, n) => [id, n]));
+  results.sort((x, y) => order.get(x.id) - order.get(y.id));
   return attachTags(env, results);
 }
 
@@ -648,6 +660,50 @@ async function route(request, env, ctx) {
   return notFound(env, LANGS.includes(first) ? first : 'tr');
 }
 
+// Page URLs keep only the query parameters a page reads, so link-preview and tracking parameters (fbclid, utm_*, ...)
+// do not split the cache into copies that are each built from D1 again. Other paths (API, stats, sitemaps) keep theirs.
+const PAGE_PARAMS = new Set(['page', 'before', 'after', 'q', 'tag']);
+const PAGE_PATH_RE = new RegExp(`^/(${LANG_RE})(/|$)`);
+function cacheUrl(raw) {
+  const u = new URL(raw);
+  if (!PAGE_PATH_RE.test(u.pathname)) return u;
+  const keep = [...u.searchParams].filter(([k]) => PAGE_PARAMS.has(k)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  u.search = '';
+  for (const [k, v] of keep) u.searchParams.append(k, v);
+  return u;
+}
+const STALE_KEEP = 7 * 86400;
+
+// When a page cannot be built: the last good copy if this data centre has one, else a short static notice
+// (public/unavailable.html) instead of a bare error. Never cached, so the real page returns as soon as D1 answers.
+async function fallback(request, env, cache, staleKey) {
+  const old = await cache.match(staleKey).catch(() => null);
+  if (old) {
+    const res = new Response(old.body, old);
+    res.headers.set('cache-control', 'no-store');
+    res.headers.set('x-served-stale', '1');
+    return res;
+  }
+  try {
+    const page = await env.ASSETS.fetch(new Request(new URL('/unavailable.html', request.url)));
+    if (page.ok) return new Response(page.body, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '300', ...SECURITY_HEADERS } });
+  } catch (_) { /* fall through */ }
+  return new Response('Temporary error', { status: 503, headers: { 'retry-after': '300', 'cache-control': 'no-store' } });
+}
+
+// Cron: when a story was added since the last look (MAX(created_at) on its index, one row), link company tags and
+// mark the shared snapshots old. Before 2026-12-28 both ran on every 15-minute run and read about 9,000 rows each time.
+async function cronSnapshots(env) {
+  await ensureSchema(env);
+  const { last } = (await env.DB.prepare('SELECT MAX(created_at) last FROM articles').first()) || {};
+  const seen = await env.DB.prepare("SELECT value, updated_at FROM site_cache WHERE key = 'sys:articles-seen'").first().catch(() => null);
+  const old = !seen || Date.now() - Date.parse(seen.updated_at) > 6 * 3600e3;
+  if (!old && seen.value === JSON.stringify(last || '')) return;
+  await linkOrgTags(env);
+  await expireSnaps(env);
+  await putSnap(env, 'sys:articles-seen', last || '');
+}
+
 export default {
   async fetch(request, env, ctx) {
     // Visitor beacon from public/app.js (see src/stats.js). Never cached, never blocks the page.
@@ -667,20 +723,32 @@ export default {
     const cache = caches.default;
     // The deploy's version id is part of the key, so a new deploy never serves pages cached
     // with the previous layout (that once hid the tab bar on the rankings page for 30 minutes).
-    const keyUrl = new URL(request.url);
+    const keyUrl = cacheUrl(request.url);
     keyUrl.searchParams.set('__v', env.CF_VERSION_METADATA?.id || 'dev');
     const key = new Request(keyUrl.toString(), { method: 'GET' });
     const hit = await cache.match(key);
     if (hit) return hit;
+    // A second copy of each page, kept for a week under a key without the version id: shown only when the page
+    // cannot be built (for example when D1's daily read limit is used up), so readers get the last good copy.
+    const staleUrl = cacheUrl(request.url);
+    staleUrl.searchParams.set('__stale', '1');
+    const staleKey = new Request(staleUrl.toString(), { method: 'GET' });
     let res;
     try {
       res = await route(request, env, ctx);
     } catch (e) {
       console.error(e);
-      return new Response('Temporary error', { status: 503, headers: { 'retry-after': '30' } });
+      return fallback(request, env, cache, staleKey);
     }
     const cacheable = res.status === 200 && request.method === 'GET' && !/no-store/.test(res.headers.get('cache-control') || '');
-    if (cacheable) ctx.waitUntil(cache.put(key, res.clone()));
+    if (cacheable) {
+      ctx.waitUntil(cache.put(key, res.clone()));
+      if (/^text\/html/.test(res.headers.get('content-type') || '')) {
+        const copy = new Response(res.clone().body, res);
+        copy.headers.set('cache-control', `public, max-age=0, s-maxage=${STALE_KEEP}`);
+        ctx.waitUntil(cache.put(staleKey, copy));
+      }
+    }
     return res;
   },
   async scheduled(event, env, ctx) {
@@ -688,7 +756,7 @@ export default {
     // The stats rollup is tiny (it only acts once per finished day), so it runs alongside.
     ctx.waitUntil((async () => {
       try { await rollupStats(env); } catch (e) { console.error('stats rollup', e); }
-      try { await linkOrgTags(env); } catch (e) { console.error('org tags', e); }
+      try { await cronSnapshots(env); } catch (e) { console.error('snapshots', e); }
       // Web push: only acts when the FCM_SA secret is set and something new is due (src/push.js).
       try { await runPush(env); } catch (e) { console.error('push', e); }
       if (await ratingsDue(env)) return runRatings(env);

@@ -3,6 +3,7 @@
 // attribute, ttsButton() runs it through sayable(): each known term is replaced by how it should sound.
 // Base list here; the routines add rows to the D1 table `pronunciations` (lang, term, say) when they add a glossary
 // term or meet a new name (docs/DAILY.md, "Pronunciation"). A D1 row overrides the base entry for the same term.
+import { snap } from './snap.js';
 
 const BASE = {
   tr: {
@@ -31,7 +32,8 @@ export async function loadPron(env) {
   if (Date.now() - extra.at < CACHE_MS) return;
   const rows = {};
   try {
-    const { results } = await env.DB.prepare('SELECT lang, term, say FROM pronunciations LIMIT 2000').all();
+    // One site_cache row instead of the whole table on each uncached page (src/snap.js).
+    const results = await snap(env, 'pron', 6 * 3600e3, async () => (await env.DB.prepare('SELECT lang, term, say FROM pronunciations LIMIT 2000').all()).results);
     for (const r of results) (rows[r.lang] ||= {})[r.term] = r.say;
   } catch (_) { /* table not there yet */ }
   extra = { at: Date.now(), rows };

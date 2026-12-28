@@ -3,6 +3,7 @@
 // JavaScript the link goes to the glossary page. New terms are added as rows (see docs/EDITORIAL.md), no code change.
 import { SLUGS, LANG_META } from './i18n.js';
 import { esc } from './render.js';
+import { snap } from './snap.js';
 
 const CACHE_MS = 10 * 60e3;
 const cache = {};
@@ -27,7 +28,8 @@ function aliasRe(alias) {
 export async function loadTerms(env, lang) {
   const c = cache[lang];
   if (c && Date.now() - c.at < CACHE_MS) return c.terms;
-  const { results } = await env.DB.prepare('SELECT term_id id, name, match, short FROM glossary_i18n WHERE lang = ?1').bind(lang).all();
+  // One site_cache row instead of reading every term on each uncached article (src/snap.js).
+  const results = await snap(env, `terms:${lang}`, 6 * 3600e3, async () => (await env.DB.prepare('SELECT term_id id, name, match, short FROM glossary_i18n WHERE lang = ?1').bind(lang).all()).results);
   const terms = results.map((r) => ({ ...r, res: String(r.match || '').split('|').map(aliasRe).filter(Boolean) })).filter((t) => t.res.length);
   cache[lang] = { at: Date.now(), terms };
   return terms;
