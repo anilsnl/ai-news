@@ -4,6 +4,7 @@ Newest first. Update this file at the end of every work session so the next one 
 
 ## Current values (update with every deploy)
 
+- **One-off for the routines (valid only for the 2026-12-29 08:33 Istanbul run; ignore after it):** D1's daily read limit was used up on 2026-12-28 until 00:00Z, so the 2026-12-28 20:33 run probably could not write to D1. If it wrote nothing (no article with `created_at` after 2026-12-28 17:00Z), the 2026-12-29 08:33 run covers the last 24 hours instead of 12, including the stories named in that evening's digest post, with the usual duplicate check (EDITORIAL.md).
 - Assets: styles.css v41, app.js v35, prefs.js v5, push.js v1, offline.html v41, service worker VERSION v48.
 - Worker version: 3c931681-d3fa-4abc-84a6-a897f539b997 (main e8797f1, 2026-12-28 13:27Z, route B, `FCM_SA` kept; D1 read cuts and last-good-copy fallback). Previous for rollback: caad1909-0d7e-4c6d-b545-ac7174337841 (stats filter and charts), before it f0cdb6c2-990b-4eb7-b861-fc611c162908.
 - Live D1: migrations 0001-0016 applied; 0017: `site_cache` created by hand 2026-12-28 13:3xZ, its two indexes are built by the cron (`ensureSchema`) on the first run after the D1 read limit resets (no `d1_migrations` table; see docs/DEPLOY.md).
