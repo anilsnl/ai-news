@@ -64,6 +64,7 @@ Browser Rendering's free tier rate-limits: wait at least 13 seconds between call
 | 0014_push_rules.sql | articles.push_alert, daily_digests.push (notification rules) | yes (2026-12-18) |
 | 0015_profiles.sql | articles.audience, weekly_digest_profiles, audience for the 64 existing stories | yes (2026-12-18 10:10Z) |
 | 0016_reactions.sql | articles.format ('news'/'reaction'), sources.role ('press'/'community'); add-only | yes (2026-12-20 ~14:05Z, read back: 83 articles 'news', 110 sources role NULL) |
+| 0017_snapshots.sql | site_cache table (src/snap.js), indexes on articles.created_at and ratings.fetched_at; add-only | site_cache yes (2026-12-28 13:3xZ by hand); indexes are built by the cron's `ensureSchema` on its first run after the 2026-12-29 00:00Z read-limit reset |
 
 Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists; 0014 and 0015 were checked by reading back their columns and rows on 2026-12-18. Add a row here whenever you apply a new file.
 
