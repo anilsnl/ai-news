@@ -28,8 +28,8 @@ Every deploy adds a docs/STATE.md entry with the `main` commit it was built from
 5. `docs/DAILY.md`: the daily summary written by the 20:33 run, its speech script and the pronunciation list. `docs/WEEKLY.md`: the Sunday digest, step by step.
 6. `docs/DEPLOY.md`: deploy, checks, rollback, migrations, secrets.
 7. `docs/PUSH.md`, `docs/STATS.md`: notifications (sending rules, on-device inbox) and visitor counting.
-7c. `docs/FOLLOW.md`, `docs/UPCOMING.md`: following a story, new since the last visit, upcoming dates with .ics (2026-12-30), their limits.
 7b. `docs/PROFILES.md`: interest profiles (reader's choice on the device, slider order, tabs, weekly switcher) and the cost rule behind them.
+7c. `docs/FOLLOW.md`, `docs/UPCOMING.md`: following a story, new since the last visit, upcoming dates with .ics (2026-12-30), their limits.
 8. `docs/STATE.md`: changelog, newest first, with the current asset versions. Add to it at the end of every work session.
 
 ## System map
@@ -57,6 +57,8 @@ All of it runs on free tiers with no payment method. Never add R2, Workers AI, V
 | `article_i18n` | daily routine | title, summary, body per language (tr, en, de all required) |
 | `search_fts` | triggers on `article_i18n` only | never write it directly |
 | `article_tags` | routine (topics 0-2, orgs 10+), cron `linkOrgTags` (orgs) | |
+| `events`, `event_i18n` | daily routine (EDITORIAL.md "Upcoming dates", max 5 a run); seed data/events-seed-2026-12-30.sql | upcoming dates, docs/UPCOMING.md; `status` published/cancelled/draft |
+| `site_cache` | the Worker (src/snap.js) on page renders, the cron marks entries old | snapshots: `tags:*`, `rel:<id>`, `terms:<lang>`, `pron`, `devs:<lang>`, `sitemap:*`, `sys:articles-seen`; safe to delete any row (it is recomputed) |
 | `tags` | migrations; routine adds new org tags | `kind` topic/org, `match` = names in `articles.organization` |
 | `sources` | daily routine | primary first; extra official pages of the same event go here, not into a new article; `role` press/community only on reaction pieces (`articles.format = 'reaction'`, EDITORIAL.md "Reaction pieces") |
 | `daily_digests`, `daily_digest_i18n` (title, intro, speech), `daily_digest_items`, `daily_digest_item_i18n` | daily routine, 20:33 run (docs/DAILY.md) | one summary per Istanbul day, id `YYYY-MM-DD`, draft first |
@@ -71,7 +73,7 @@ All of it runs on free tiers with no payment method. Never add R2, Workers AI, V
 | `stat_*` | Worker (`/api/hit`) and cron `rollupStats` | cookieless counter; ids deleted daily |
 | `push_subs`, `push_log` | Worker (`/api/push`) and cron `runPush` | token + language only |
 
-Nothing about a single reader is stored on the server beyond `push_subs` (token + language) and the day's hashed visitor ids. Reader choices live in their browser's `localStorage`: `profile-v1` (interests), `prof-strip-x` (strip closed), `tabs-v1` (tab order), `read-v1` (read marks), `favs-v1` (favorites), `favs-hint`, `pref-ts` and `pref-zoom` (text size, zoom), `tts-voice-<lang>`, `tts-rate` and `tts-spot-v1` (read-aloud; the last is one saved place, see "Read aloud" below), `consent-ga`, `no-stat` (opted out of the cookieless counter), `visits`, `ratings-open`, `wk-note-closed`, `install-dismissed`, and `push-asked`, `push-on`, `push-lang`, `push-token` (notifications); the notification inbox is IndexedDB `ai-inbox`. Never move any of these to the server (cost rule, CLAUDE.md).
+Nothing about a single reader is stored on the server beyond `push_subs` (token + language) and the day's hashed visitor ids. Reader choices live in their browser's `localStorage`: `profile-v1` (interests), `prof-strip-x` (strip closed), `tabs-v1` (tab order), `read-v1` (read marks), `favs-v1` (favorites), `favs-hint`, `follow-v1` and `follow-chk-v1` (followed stories and the last shared developments list, docs/FOLLOW.md), `visit-v1` plus sessionStorage `visit-s` (new since the last visit), `pref-ts` and `pref-zoom` (text size, zoom), `tts-voice-<lang>`, `tts-rate` and `tts-spot-v1` (read-aloud; the last is one saved place, see "Read aloud" below), `consent-ga`, `no-stat` (opted out of the cookieless counter), `visits`, `ratings-open`, `wk-note-closed`, `install-dismissed`, and `push-asked`, `push-on`, `push-lang`, `push-token` (notifications); the notification inbox is IndexedDB `ai-inbox`. Never move any of these to the server (cost rule, CLAUDE.md). Followers read the shared, edge-cached `/api/developments` list; nothing about the reader is in that request.
 
 ## Read aloud
 
@@ -135,9 +137,10 @@ Run them with the Cloudflare connector: `POST /accounts/{acct}/d1/database/{db}/
 - No Apple assets (logos, icons) in the site; company badges are our own lettering unless the owner supplies an official file.
 - Secrets are set by the owner only. Routines never change code, DNS, settings or repo files and never delete rows.
 
-## Open items (2026-12-18)
+## Open items (2026-12-18, checked 2026-12-30)
 
 - `FCM_SA` is set on production (2026-12-18); a leftover copy under Preview settings is unused.
+- `/stats` and `/stats/sistem` have no sign-in by design: unlisted, noindex, robots-disallowed, no-store, and they show only totals and system state, nothing private. `CF_STATS_TOKEN` (optional, owner) would fill the usage box on `/stats/sistem`.
 - The routine prompts predate `audience`, `push_alert` and the weekly profile summaries; they reach them through the docs (ROUTINES.md "Known differences"). Check the first runs after 2026-12-18: `SELECT count(*) FROM articles WHERE audience IS NULL AND created_at > '2026-12-18T10:30:00Z'` should stay 0, and the Sunday digest should have `weekly_digest_profiles` rows.
 - No alert before a free-tier limit is reached; watching is manual (CLAUDE.md "Caching and limits").
 - `feed_items` is never pruned (a few hundred rows a week; fine for years at 500 MB).

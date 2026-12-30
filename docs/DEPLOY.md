@@ -15,7 +15,7 @@ Two routes. Both end with the same checks.
 npx wrangler deploy
 ```
 
-Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-0016 were applied through the D1 query API, so D1 has no `d1_migrations` table, and wrangler would try to run all of them again (0002's `ALTER TABLE` fails on the existing column). Apply a new migration file with `npx wrangler d1 execute ai-news --remote --file migrations/00NN_x.sql` instead, and record it in the migrations table in this file.
+Do **not** run `wrangler d1 migrations apply ai-news --remote`: migrations 0001-0018 were applied through the D1 query API, so D1 has no `d1_migrations` table, and wrangler would try to run all of them again (0002's `ALTER TABLE` fails on the existing column). Apply a new migration file with `npx wrangler d1 execute ai-news --remote --file migrations/00NN_x.sql` instead, and record it in the migrations table in this file.
 
 ## Route B: Claude session without wrangler auth (how every deploy so far was done)
 
@@ -25,7 +25,7 @@ The Cloudflare connector's sandbox can only reach api.cloudflare.com, and tool c
 
 1. `bash scripts/build_deploy.sh < /dev/null` (stdin closed). It bundles with `wrangler deploy --dry-run --minify`, packs `worker.js` and every `public/` file into `sql/deploy.b64` on the orphan branch `deploy-tmp`, pushes, and prints `N files <hash16>` and the commit sha.
 2. Run `scripts/cf_deploy.js` with the Cloudflare connector's `execute` tool (account `79e99b4e97555f88f9e93c353e1d0ff9`), with SHA and HASH filled in. It checks the hash, uploads only changed assets (each with its content type), PUTs the Worker with all bindings and `keep_bindings: ['secret_text']`, and returns the schedules (expect `["*/15 * * * *"]`), the binding names (expect `secret_text:FCM_SA` among 7) and the new version id.
-   Last used successfully on 2026-12-18 (interest profiles deploy), so the script matches the live Worker as of that day.
+   Last used successfully on 2026-12-30 (follow, upcoming dates and system status deploy), so the script matches the live Worker as of that day. After an asset bump, open the site about two minutes later: the edge can serve the old stylesheet for about a minute, and a service worker installed in that minute keeps it until the next `VERSION` bump (happened 2026-12-30, fixed with SW v50).
 3. Migrations: `POST /accounts/{acct}/d1/database/b3185182-2b91-4e23-be59-7456c47f1e1d/query` with `{sql}` (one statement per call is safest).
 
 Browser Rendering's free tier rate-limits: wait at least 13 seconds between calls, or you get HTTP 429.
@@ -64,8 +64,8 @@ Browser Rendering's free tier rate-limits: wait at least 13 seconds between call
 | 0014_push_rules.sql | articles.push_alert, daily_digests.push (notification rules) | yes (2026-12-18) |
 | 0015_profiles.sql | articles.audience, weekly_digest_profiles, audience for the 64 existing stories | yes (2026-12-18 10:10Z) |
 | 0016_reactions.sql | articles.format ('news'/'reaction'), sources.role ('press'/'community'); add-only | yes (2026-12-20 ~14:05Z, read back: 83 articles 'news', 110 sources role NULL) |
+| 0017_snapshots.sql | site_cache table (src/snap.js), indexes on articles.created_at and ratings.fetched_at; add-only | site_cache yes (2026-12-28 13:3xZ by hand); indexes built by the cron's `ensureSchema` after the 2026-12-29 00:00Z reset (both present on 2026-12-30) |
 | 0018_events.sql | events + event_i18n (upcoming dates, docs/UPCOMING.md), idx_events_date; add-only | yes (2026-12-30 ~14:1xZ through the D1 query API, with data/events-seed-2026-12-30.sql: 6 events, 18 texts) |
-| 0017_snapshots.sql | site_cache table (src/snap.js), indexes on articles.created_at and ratings.fetched_at; add-only | site_cache yes (2026-12-28 13:3xZ by hand); indexes are built by the cron's `ensureSchema` on its first run after the 2026-12-29 00:00Z read-limit reset |
 
 Checked on 2026-12-17 against `sqlite_master`: every table, index and trigger above exists; 0014 and 0015 were checked by reading back their columns and rows on 2026-12-18. Add a row here whenever you apply a new file.
 

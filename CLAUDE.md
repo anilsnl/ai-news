@@ -79,7 +79,7 @@ Semantic search was **not** built: Workers AI gives 10,000 Neurons/day free (req
 
 ## Caching and limits
 
-`fetch()` caches every 200 GET in `caches.default` (per Cloudflare data centre) using `s-maxage`; browsers get `max-age` of at most 60 s. TTLs (`TTL` in worker.js): lists 300 s, articles 10800 s, search 60 s (empty search page 3600 s), about 86400 s, ratings 1800 s, sitemaps 3600 s, RSS 600 s. `/api/recent` is `no-store`. A routine insert shows up in lists within about 5 minutes; nothing needs purging. The cache key carries the deploy's version id (`__v=` from the `CF_VERSION_METADATA` binding, `version_metadata` in wrangler.jsonc), so every deploy starts with a fresh HTML cache; without it, pages rendered before a deploy kept old markup for up to 30 minutes (this hid the tab bar on the ratings page on Dec 16).  All list queries use an index and `LIMIT`.
+`fetch()` caches every 200 GET in `caches.default` (per Cloudflare data centre) using `s-maxage`; browsers get `max-age` of at most 60 s (`/api/developments` and `/api/match` send their own, 300 s and 60 s; .ics files 3600 s). TTLs (`TTL` in worker.js): lists 300 s, articles 10800 s, search 60 s (empty search page 3600 s), about 86400 s, ratings 1800 s, sitemaps 21600 s (6 h), RSS 600 s. `/api/recent` is `no-store`. A routine insert shows up in lists within about 5 minutes; nothing needs purging. The cache key carries the deploy's version id (`__v=` from the `CF_VERSION_METADATA` binding, `version_metadata` in wrangler.jsonc), so every deploy starts with a fresh HTML cache; without it, pages rendered before a deploy kept old markup for up to 30 minutes (this hid the tab bar on the ratings page on Dec 16).  All list queries use an index and `LIMIT`.
 
 Since 2026-12-28 (the day the D1 read limit ran out; docs/STATE.md):
 - Page cache keys (`cacheUrl`) keep only `page`, `before`, `after`, `q`, `tag` on `/<lang>/...` paths, so tracking parameters from link previews share one entry.
@@ -92,7 +92,7 @@ Scale (built for 10,000+ articles): nothing ever loads all articles.
 - Lists (home, tags, developers) use keyset pagination: `?before=<published_at>~<id>` for older, `?after=` for newer, ordered `published_at DESC, id DESC` on `idx_articles_pub_id`. Each page reads about 20 rows however deep it is. Old `?page=N` links still work up to 10 and 301 to the list beyond that. Deep pages are `noindex` with the list as canonical; articles are found through the sitemap.
 - `idx_article_tags_tag_article` serves tag lists.
 - Sitemaps are split per language into 2000 URLs per file (`sitemap-tr.xml`, `sitemap-tr-2.xml`, ...); the index lists them from a count.
-- Search pages stop at page 20, `/api/recent` at 400 rows, the weekly archive at page 50.
+- Search pages stop at page 20, `/api/recent` at 600 rows, `/api/match` at 8 results, the weekly archive at page 50.
 
 Free limits in the order they would bite:
 1. **Workers: 100,000 requests/day** (resets 00:00 UTC). Static assets in `public/` do not count; cache hits still do. One page view costs more than one request: the page itself, `POST /api/hit` (counter), `/api/geo` on the first visit, one `/cover/<id>.svg` per card or slide shown, and up to 16 `/logo/<slug>` on the home page. Plan for about 5-20 Worker requests per page view, so roughly 5,000-20,000 page views a day before the limit. Over the limit, requests get an error page until the reset; nothing is charged.
