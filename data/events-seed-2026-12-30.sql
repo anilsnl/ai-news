@@ -1,6 +1,6 @@
 -- First upcoming dates (2026-12-30), taken from our own stories; each date is stated on the story's official source page.
 INSERT OR IGNORE INTO events (id, starts_on, kind, organization, source_url, article_id) VALUES
- ('2027-01-01-new-york-training-data-summaries', '2027-01-01', 'deadline', 'New York State', 'https://www.governor.ny.gov/news/ai-safety-governor-hochul-signs-legislation-help-identify-deepfakes-and-increase-transparency', '2026-12-20-new-york-ai-transparency-laws'),
+ ('2027-01-01-new-york-training-data-summaries', '2027-01-01', 'deadline', 'New York State', 'https://www.nysenate.gov/legislation/bills/2025/A6578', '2026-12-20-new-york-ai-transparency-laws'),
  ('2027-01-14-openai-dots-enterprise-billing', '2027-01-14', 'other', 'OpenAI', 'https://openai.com/index/bringing-dots-to-more-people-in-chatgpt', '2026-12-02-openai-dots-expansion'),
  ('2027-01-15-india-ai-law-consultation-closes', '2027-01-15', 'deadline', 'Government of India', 'https://innovateindia.mygov.in/ai-consultation/', '2026-12-24-india-ai-law-consultation'),
  ('2027-01-18-netherlands-meta-glasses-penalty', '2027-01-18', 'deadline', 'Amsterdam District Court', 'https://www.rechtspraak.nl/organisatie-en-contact/organisatie/rechtbanken/rechtbank-amsterdam/nieuws/2026/12/verkoop-meta-bril-in-nederland-verboden', '2026-12-24-dutch-court-meta-glasses-ban'),
