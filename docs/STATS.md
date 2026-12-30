@@ -23,6 +23,7 @@ Two free, cookieless sources. Neither needs a cookie banner.
   - turns each finished day into one `stat_day` row;
   - then deletes that day's `stat_visitor` rows and its salt.
   - Ids therefore never outlive their day.
+- System status: `https://ai.senel.tr/stats/sistem` (2026-12-30, src/extras.js `systemPage`): free-plan usage today and the last 7 days (needs the optional secret `CF_STATS_TOKEN`, docs/DEPLOY.md), last news run and counts, feed inbox, sources that failed or were not tried for 26 h, snapshots, push, live version. Unlisted like /stats (robots, noindex, no-store), shows nothing private. Every query is bounded.
 - Owner page: `https://ai.senel.tr/stats`. Not linked from the site, `noindex`, disallowed in robots.txt, shows totals only.
   - Date filter (owner's request 2026-12-22): `?r=today` (default), `?r=7d`, `?r=month`, or `?r=custom&from=YYYY-MM-DD&to=YYYY-MM-DD` (Istanbul days; a plain HTML form with two date fields, no JavaScript). Bad or future dates fall back to today; at most 366 days. `statRange()` in src/stats.js.
   - Rolled-up days come from `stat_day`; any day in the range that still has `stat_visitor` rows (today, or yesterday before the cron's rollup) is read live. Days before counting began are left out, with a note.

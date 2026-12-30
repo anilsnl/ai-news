@@ -999,3 +999,45 @@ a.dsw-d:hover{background:rgba(255,255,255,.07)}
 .wk-pv-all{margin:0 0 12px}
 .wk-pv-all .btn{margin:0;font:inherit;cursor:pointer}
 .wk-pv[hidden],.wk-pv-n[hidden],.wk-pv-all[hidden],.wk-row[hidden],.wk-theme[hidden],.wk-jump .chip[hidden]{display:none}
+/* 2026-12-30: follow a story, new since last visit, upcoming dates, system status (docs/FOLLOW.md, docs/UPCOMING.md) */
+.follow-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--text);font:inherit;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.follow-btn:hover{background:rgba(255,255,255,.12)}
+.follow-btn:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.follow-btn.on{color:var(--accent2);border-color:rgba(61,214,245,.45);background:rgba(61,214,245,.1)}
+.follow-btn.on .fl-plus{display:none}
+a[data-k="favs"]{position:relative}
+.tab-dot{position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 2px #0a0c11}
+.nav>a .tab-dot,.more-menu .tab-dot{top:4px;right:2px}
+.since-visit{margin:12px 0 4px;color:var(--accent2);font-weight:600}
+.meta .badge.new{margin-left:0}
+.follows{margin-top:28px;padding:16px 18px;border-radius:18px}
+.follows h2{margin:0 0 10px;font-size:calc(18px*var(--fs,1))}
+.follows-list{list-style:none;margin:0;padding:0}
+.follow-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.follow-row:first-child{border-top:0}
+.follow-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.follow-t{color:var(--text);font-weight:600;text-decoration:none}
+.follow-t:hover{text-decoration:underline}
+.follow-rm{flex:none;color:var(--muted);min-height:44px;min-width:44px}
+.follow-row .badge{align-self:flex-start}
+.ev-month{margin:26px 0 10px;font-size:calc(18px*var(--fs,1));color:var(--muted);text-transform:capitalize}
+.ev-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ev{display:flex;gap:16px;padding:16px;border-radius:18px}
+.ev-date{flex:none;width:58px;height:62px;border-radius:14px;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--dev)}
+.ev-day{font-size:calc(22px*var(--fs,1));font-weight:800;line-height:1}
+.ev-mon{font-size:calc(12px*var(--fs,1));font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.ev-body{min-width:0;flex:1}
+.ev-body .card-title{margin:6px 0 4px}
+.ev-k{background:rgba(255,181,71,.12);color:var(--dev);border:1px solid rgba(255,181,71,.3)}
+.ev-when{color:var(--accent2);font-weight:600}
+.ev-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px}
+.ev-cal{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.ev-link{color:var(--muted);text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+.ev-link:hover{color:var(--text)}
+.st-table{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs,1))}
+.st-table th,.st-table td{text-align:left;padding:7px 8px;border-top:1px solid rgba(255,255,255,.08);vertical-align:top}
+.st-table tr:first-child th,.st-table tr:first-child td{border-top:0}
+.st-table th[scope=row]{font-weight:600;color:var(--muted);width:46%}
+.st-bad td,.st-bad th,.st-warn{color:#ff8fa3}
+.st-page .stat-box{margin-top:14px}
+@media (max-width:620px){.ev{gap:12px;padding:14px}.ev-date{width:50px;height:56px}}

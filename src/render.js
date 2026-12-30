@@ -164,11 +164,25 @@ const FLAGS = {
 };
 // The organization line is written once for all languages; keep a trailing "and others" in the reader's language.
 const OTHERS_WORD = { tr: 've diğerleri', en: 'and others', de: 'und weitere' };
+// Follow a story (2026-12-30, docs/FOLLOW.md): shown by public/app.js, kept only in localStorage follow-v1.
+// data-follow carries the story id and the newest write time in the story, which the reader has now seen.
+const FOLLOW_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/><path class="fl-plus" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 8.5v5M9.5 11h5"/></svg>';
+export function followButton(a, lang, latest) {
+  const t = T[lang];
+  const data = JSON.stringify({ s: a.story_id, slug: a.slug, t: String(a.title || '').slice(0, 200), c: latest || a.created_at || a.published_at, lang });
+  return `<button type="button" class="follow-btn" data-follow="${esc(data)}" aria-pressed="false" aria-label="${esc(t.followLabel)}" data-on="${esc(t.following)}" data-off="${esc(t.follow)}" data-on-label="${esc(t.followingLabel)}" data-off-label="${esc(t.followLabel)}" data-added="${esc(t.followAdded)}" data-removed="${esc(t.followRemoved)}" data-full="${esc(t.followFull)}" hidden>${FOLLOW_ICON}<span>${esc(t.follow)}</span></button>`;
+}
+// "N new stories since your last visit" on the home page: filled by public/app.js from localStorage visit-v1.
+export function sinceVisit(lang) {
+  const t = T[lang];
+  return `<p class="since-visit" data-one="${esc(t.sinceVisit)}" data-more="${esc(t.sinceVisitMore)}" data-new="${esc(t.newBadge)}" role="status" hidden></p>`;
+}
 export const orgText = (o, lang) => String(o || '').replace(/\s*(ve diğerleri|and others|und weitere)\s*$/i, () => ` ${OTHERS_WORD[lang] || OTHERS_WORD.en}`);
 
 export const flag = (lang) => FLAGS[(LANG_META[lang] || {}).flag] || '';
 
 const icon = {
+  clock: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.9"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M12 9v4l2.6 1.6M9 2.8h6"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
   play: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>',
   stop: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect fill="currentColor" x="6" y="6" width="12" height="12" rx="2"/></svg>',
@@ -290,9 +304,9 @@ function beacon(env) {
 // Sections that can be tabs, in the default order. The first four sit in the bottom bar on a phone (the rest
 // under "More"); the header shows the first four (or six on a wide screen). The reader can reorder them in
 // Settings; public/prefs.js keeps the same list (TABS there) and applies the saved order before paint.
-export const TABS = ['news', 'dev', 'ratings', 'favs', 'health', 'timeline', 'orgs', 'daily', 'weekly', 'glossary'];
-const TAB_TONE = { news: 'blue', dev: 'orange', ratings: 'violet', favs: 'yellow', health: 'red', timeline: 'pink', orgs: 'teal', daily: 'yellow', weekly: 'green', glossary: 'slate' };
-const tabIcon = (k) => ({ news: icon.news, dev: icon.code, ratings: icon.chart, favs: icon.star24, health: icon.health, timeline: icon.rocket, orgs: icon.building, daily: icon.sun, weekly: icon.calendar, glossary: icon.book })[k];
+export const TABS = ['news', 'dev', 'ratings', 'favs', 'health', 'timeline', 'orgs', 'daily', 'weekly', 'glossary', 'upcoming'];
+const TAB_TONE = { news: 'blue', dev: 'orange', ratings: 'violet', favs: 'yellow', health: 'red', timeline: 'pink', orgs: 'teal', daily: 'yellow', weekly: 'green', glossary: 'slate', upcoming: 'orange' };
+const tabIcon = (k) => ({ news: icon.news, dev: icon.code, ratings: icon.chart, favs: icon.star24, health: icon.health, timeline: icon.rocket, orgs: icon.building, daily: icon.sun, weekly: icon.calendar, glossary: icon.book, upcoming: icon.clock })[k];
 // Profiles (docs/PROFILES.md): one checklist used by the first-run sheet and by Settings > Interests.
 // Its state lives only in localStorage 'profile-v1' on the device (public/app.js); nothing is sent anywhere.
 const PROF_ICON = { general: 'news', dev: 'dev', ai: 'timeline', health: 'health', biz: 'orgs' };
@@ -306,7 +320,7 @@ export function profStrip(lang) {
 export function profList(t, idp) {
   return `<fieldset class="prof-list"><legend class="sr-only">${esc(t.prof)}</legend>${PROFILES.map((k) => `<label class="prof-opt" for="${idp}-${k}"><span class="set-tile t-${PROF_TONE[k]}">${tabIcon(PROF_ICON[k])}</span><span class="prof-txt"><span class="prof-n">${esc(t.profNames[k])}</span><span class="prof-d">${esc(t.profDesc[k])}</span></span><input type="checkbox" class="prof-ck" id="${idp}-${k}" name="prof" value="${k}"${k === 'general' ? ' checked' : ''}></label>`).join('')}</fieldset>`;
 }
-const tabLabel = (t, k, long) => ({ news: t.news, dev: long ? t.devShort : t.devShort, ratings: t.ratingsShort, favs: t.favs, health: long ? t.health : t.healthShort, timeline: long ? t.releases : t.releasesShort, orgs: t.orgs, daily: long ? t.daily : t.dailyShort, weekly: long ? t.weekly : t.weeklyShort, glossary: t.glossary })[k];
+const tabLabel = (t, k, long) => ({ news: t.news, dev: long ? t.devShort : t.devShort, ratings: t.ratingsShort, favs: t.favs, health: long ? t.health : t.healthShort, timeline: long ? t.releases : t.releasesShort, orgs: t.orgs, daily: long ? t.daily : t.dailyShort, weekly: long ? t.weekly : t.weeklyShort, glossary: t.glossary, upcoming: t.upcoming })[k];
 
 export function layout({ lang, title, description, path, body, env, canonical, alts = {}, og = {}, jsonld = null, noindex = false, section: sectionHint = null }) {
   const t = T[lang];
@@ -396,7 +410,7 @@ export function layout({ lang, title, description, path, body, env, canonical, a
   // Which top-level section this page belongs to. Articles and tag pages belong to the news section.
   const home = `/${lang}/`;
   const secOf = (p) => {
-    for (const k of ['dev', 'health', 'ratings', 'search', 'favs', 'inbox', 'about', 'orgs', 'daily', 'weekly', 'glossary', 'timeline', 'privacy']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
+    for (const k of ['dev', 'health', 'ratings', 'search', 'favs', 'inbox', 'about', 'orgs', 'daily', 'weekly', 'glossary', 'timeline', 'privacy', 'upcoming']) if (p.startsWith(`/${lang}/${SLUGS[k][lang]}`)) return k;
     return 'news';
   };
   // A page can name its section when the path alone does not say it (a developer article lives under /a/).
@@ -450,9 +464,9 @@ ${(og.tags || []).map((x) => `<meta property="article:tag" content="${esc(x)}">`
 <meta name="apple-mobile-web-app-title" content="${esc(site)}">
 ${SPLASH_LINKS}
 <style id="tabs-css"></style>
-<script src="/prefs.js?v=5"></script>
-<link rel="stylesheet" href="/styles.css?v=41">
-<script src="/app.js?v=35" defer></script>${beacon(env)}
+<script src="/prefs.js?v=6"></script>
+<link rel="stylesheet" href="/styles.css?v=42">
+<script src="/app.js?v=36" defer></script>${beacon(env)}
 ${jsonld ? ldJson(jsonld) : ''}
 </head>
 <body data-root="${isRoot ? 1 : 0}" data-home="${home}">
@@ -558,7 +572,7 @@ ${body}
   </div>
 </div>
 ${settings}
-<div class="toast glass" role="status" aria-live="polite" data-add="${esc(t.favAdd)}" data-remove="${esc(t.favRemove)}" data-added="${esc(t.favAdded)}" data-removed="${esc(t.favRemoved)}" data-first="${esc(t.favFirst)}" hidden><span class="toast-t"></span><button type="button" class="toast-x">${esc(t.gotIt)}</button></div>
+<div class="toast glass" role="status" aria-live="polite" data-add="${esc(t.favAdd)}" data-remove="${esc(t.favRemove)}" data-added="${esc(t.favAdded)}" data-removed="${esc(t.favRemoved)}" data-first="${esc(t.favFirst)}" data-follow-new="${esc(t.followTabNew)}" data-lang="${lang}" hidden><span class="toast-t"></span><button type="button" class="toast-x">${esc(t.gotIt)}</button></div>
 </body>
 </html>`;
 }
@@ -570,7 +584,7 @@ export const isFreshBreaking = (a, now = Date.now()) => a.kind === 'breaking' &&
 export function card(a, lang, featured = false, h = 'h2') {
   const t = T[lang];
   const tagChips = (a.tags || []).slice(0, 3).map((g) => `<a class="chip" href="/${lang}/tag/${esc(g.slug)}">${esc(tagName(g, lang))}</a>`).join('');
-  return `<article class="card${featured ? ' featured' : ''}">
+  return `<article class="card${featured ? ' featured' : ''}" data-story="${esc(a.story_id || '')}"${a.created_at ? ` data-c="${esc(a.created_at)}"` : ''}>
   <a class="cover" href="/${lang}/a/${esc(a.slug)}" tabindex="-1" aria-hidden="true"><img src="/cover/${esc(a.id)}.svg" alt="" loading="${featured ? 'eager' : 'lazy'}" width="1200" height="630"></a>
   <div class="card-body">
     <div class="meta">
@@ -623,7 +637,7 @@ export function slider(rowsIn, lang) {
   const topIdx = new Set(big.length ? big : n ? [0] : []);
   const rows = rowsIn.filter((a, i) => topIdx.has(i)).concat(rowsIn.filter((a, i) => !topIdx.has(i)));
   const top = new Set([...Array(topIdx.size).keys()]);
-  const slides = rows.map((a, i) => `<div class="slide" id="slide-${i + 1}" role="group" aria-roledescription="${esc(t.slide)}" aria-label="${i + 1} / ${n}" data-aud="${esc(audienceOf(a))}"${top.has(i) ? ' data-top="1"' : ''}>
+  const slides = rows.map((a, i) => `<div class="slide" id="slide-${i + 1}" role="group" aria-roledescription="${esc(t.slide)}" aria-label="${i + 1} / ${n}" data-aud="${esc(audienceOf(a))}" data-story="${esc(a.story_id || '')}"${a.created_at ? ` data-c="${esc(a.created_at)}"` : ''}${top.has(i) ? ' data-top="1"' : ''}>
     <a class="slide-cover" href="/${lang}/a/${esc(a.slug)}" tabindex="-1" aria-hidden="true"><img src="/cover/${esc(a.id)}.svg" alt="" width="1200" height="630" loading="${i === 0 ? 'eager' : 'lazy'}"></a>
     <div class="slide-body">
       <div class="meta">

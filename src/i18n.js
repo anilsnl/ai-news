@@ -29,6 +29,7 @@ export const SLUGS = {
   glossary: { tr: 'terimler', en: 'glossary', de: 'glossar' },
   timeline: { tr: 'model-cikislari', en: 'model-releases', de: 'modellstarts' },
   privacy: { tr: 'gizlilik', en: 'privacy', de: 'datenschutz' },
+  upcoming: { tr: 'yaklasanlar', en: 'upcoming', de: 'termine' },
 };
 export const slugKey = (lang, seg) => Object.keys(SLUGS).find((k) => SLUGS[k][lang] === seg) || null;
 
@@ -456,7 +457,7 @@ Kullanım istatistikleri için Google Analytics çerez yazar. Analitik çerezler
 Ana ekrana eklenen uygulama ilk açıldığında bir kez bildirim isteyip istemediğin sorulur; sonra Ayarlar’dan yönetebilirsin. Bildirimleri açarsan, cihazına bildirim gönderebilmek için Firebase Cloud Messaging bir cihaz anahtarı üretir. Sunucumuzda yalnızca bu anahtar ve seçtiğin dil tutulur; adın, e-postan ya da IP adresin tutulmaz. Bildirimleri kapattığında anahtar silinir.
 
 ## Yalnızca cihazında duranlar
-Favorilerin, gelen bildirimlerin listesi, okuduğun haberler, yazı boyutu, dinleme hızı çerez ve bildirim tercihin yalnızca tarayıcının yerel deposunda durur; sunucumuza gönderilmez. Tarayıcı verilerini sildiğinde bunlar da silinir.`,
+Favorilerin, takip ettiğin haberler, son girişinin zamanı, gelen bildirimlerin listesi, okuduğun haberler, yazı boyutu, dinleme hızı çerez ve bildirim tercihin yalnızca tarayıcının yerel deposunda durur; sunucumuza gönderilmez. Tarayıcı verilerini sildiğinde bunlar da silinir. En az bir haberi takip ediyorsan uygulama ara sıra herkes için aynı olan kısa bir "yeni gelişmeler" listesini indirir ve karşılaştırmayı cihazında yapar; hangi haberleri takip ettiğin sunucuya gönderilmez.`,
   en: `This page explains what the site stores and where it sends it.
 
 ## Cookieless counter (always on)
@@ -469,7 +470,7 @@ Google Analytics sets cookies for usage statistics. In countries where analytics
 The app added to your home screen asks once, when you first open it, whether you want notifications; after that you manage them in Settings. If you turn them on, Firebase Cloud Messaging creates a device key so we can send notifications to your device. Our server keeps only that key and the language you chose; no name, email or IP address. Turning notifications off deletes the key.
 
 ## Kept only on your device
-Your favorites, the list of notifications you received, the stories you have read, text size, listening speed and your cookie and notification choices stay in your browser's local storage and are never sent to our server. Clearing your browser data removes them.`,
+Your favorites, the stories you follow, the time of your last visit, the list of notifications you received, the stories you have read, text size, listening speed and your cookie and notification choices stay in your browser's local storage and are never sent to our server. Clearing your browser data removes them. If you follow at least one story, the app now and then downloads a short list of new developments that is the same for everyone and compares it on your device; which stories you follow is never sent to our server.`,
   de: `Diese Seite erklärt, was die Website speichert und wohin sie es sendet.
 
 ## Cookiefreier Zähler (immer an)
@@ -482,5 +483,58 @@ Google Analytics setzt Cookies für Nutzungsstatistiken. In Ländern, in denen A
 Die zum Home-Bildschirm hinzugefügte App fragt beim ersten Öffnen einmal, ob du Mitteilungen möchtest; danach steuerst du sie in den Einstellungen. Schaltest du sie ein, erzeugt Firebase Cloud Messaging einen Geräteschlüssel, damit wir dir Mitteilungen senden können. Unser Server speichert nur diesen Schlüssel und deine Sprache, keinen Namen, keine E-Mail-Adresse und keine IP-Adresse. Beim Ausschalten wird der Schlüssel gelöscht.
 
 ## Nur auf deinem Gerät
-Favoriten, die Liste empfangener Mitteilungen, gelesene Meldungen, Schriftgröße, Vorlesetempo und deine Cookie- und Mitteilungs-Wahl liegen nur im lokalen Speicher deines Browsers und werden nie an unseren Server geschickt. Wenn du die Browserdaten löschst, sind sie weg.`,
+Favoriten, verfolgte Meldungen, die Zeit deines letzten Besuchs, die Liste empfangener Mitteilungen, gelesene Meldungen, Schriftgröße, Vorlesetempo und deine Cookie- und Mitteilungs-Wahl liegen nur im lokalen Speicher deines Browsers und werden nie an unseren Server geschickt. Wenn du die Browserdaten löschst, sind sie weg. Wenn du mindestens eine Meldung verfolgst, lädt die App ab und zu eine kurze, für alle gleiche Liste neuer Entwicklungen und vergleicht sie auf deinem Gerät; welche Meldungen du verfolgst, wird nie an unseren Server geschickt.`,
 };
+
+// 2026-12-30: follow a story, new since last visit, upcoming dates (docs/FOLLOW.md, docs/EDITORIAL.md "Upcoming dates").
+const EXTRA = {
+  tr: {
+    upcoming: 'Yaklaşanlar', upcomingTitle: 'Yaklaşan tarihler',
+    upcomingIntro: 'Yasaların yürürlük tarihleri, meclis ve kongre oturumları, model kapanışları ve önemli son tarihler. Her tarih resmi bir kaynaktan alınır.',
+    upcomingEmpty: 'Şu an listede yaklaşan bir tarih yok. Haber turları yeni tarihleri buraya ekler.',
+    addCal: 'Takvime ekle', addCalLabel: '{x} etkinliğini takvime ekle', evSource: 'Resmi kaynak', evStory: 'İlgili haber',
+    evKinds: { law: 'Yasa', hearing: 'Oturum', shutdown: 'Kapanış', release: 'Çıkış', conference: 'Etkinlik', deadline: 'Son tarih', other: 'Tarih' },
+    evToday: 'Bugün', evTomorrow: 'Yarın', evInDays: '{n} gün sonra', evOngoing: 'Sürüyor', evUntil: '{d} tarihine kadar',
+    follow: 'Takip et', following: 'Takipte', followLabel: 'Bu haberi takip et, yeni gelişmesi çıkınca işaretlensin',
+    followingLabel: 'Takip ediliyor, takibi bırakmak için dokun',
+    followAdded: 'Takip ediliyor. Yeni gelişmesi çıkınca Favoriler’de işaretlenir; liste yalnızca bu cihazda durur.',
+    followRemoved: 'Takipten çıkarıldı', followFull: 'En fazla 50 haber takip edebilirsin. Önce birini bırak.',
+    followsTitle: 'Takip ettiğin haberler', followsEmpty: 'Bir haberde “Takip et”e dokun; yeni gelişmesi çıkınca burada görünür.',
+    followNew: 'Yeni gelişme', followNewN: '{n} yeni gelişme', followNone: 'Yeni gelişme yok', followUnfollow: 'Takibi bırak',
+    followTabNew: 'Takip ettiğin haberlerde yeni gelişme var',
+    sinceVisit: 'Son girişinden beri {n} yeni haber', sinceVisitMore: 'Son girişinden beri {n}’den fazla yeni haber', newBadge: 'Yeni',
+  },
+  en: {
+    upcoming: 'Upcoming', upcomingTitle: 'Upcoming dates',
+    upcomingIntro: 'Dates when laws take effect, parliamentary and congressional sessions, model shutdowns and important deadlines. Every date comes from an official source.',
+    upcomingEmpty: 'No upcoming dates on the list right now. The news runs add new ones here.',
+    addCal: 'Add to calendar', addCalLabel: 'Add {x} to your calendar', evSource: 'Official source', evStory: 'Related story',
+    evKinds: { law: 'Law', hearing: 'Hearing', shutdown: 'Shutdown', release: 'Release', conference: 'Event', deadline: 'Deadline', other: 'Date' },
+    evToday: 'Today', evTomorrow: 'Tomorrow', evInDays: 'In {n} days', evOngoing: 'Ongoing', evUntil: 'until {d}',
+    follow: 'Follow', following: 'Following', followLabel: 'Follow this story and get a mark when it develops',
+    followingLabel: 'Following; tap to stop following',
+    followAdded: 'Following. When this story develops it is marked in Favorites; the list stays only on this device.',
+    followRemoved: 'Stopped following', followFull: 'You can follow up to 50 stories. Stop following one first.',
+    followsTitle: 'Stories you follow', followsEmpty: 'Tap “Follow” on a story; its new developments show up here.',
+    followNew: 'New development', followNewN: '{n} new developments', followNone: 'No new developments', followUnfollow: 'Stop following',
+    followTabNew: 'A story you follow has developed',
+    sinceVisit: '{n} new stories since your last visit', sinceVisitMore: 'More than {n} new stories since your last visit', newBadge: 'New',
+  },
+  de: {
+    upcoming: 'Termine', upcomingTitle: 'Kommende Termine',
+    upcomingIntro: 'Wann Gesetze in Kraft treten, Parlaments- und Kongresssitzungen, Abschaltungen von Modellen und wichtige Fristen. Jedes Datum stammt aus einer offiziellen Quelle.',
+    upcomingEmpty: 'Gerade stehen keine kommenden Termine auf der Liste. Die Nachrichtenläufe tragen neue hier ein.',
+    addCal: 'Zum Kalender', addCalLabel: '{x} zum Kalender hinzufügen', evSource: 'Offizielle Quelle', evStory: 'Zugehörige Meldung',
+    evKinds: { law: 'Gesetz', hearing: 'Sitzung', shutdown: 'Abschaltung', release: 'Start', conference: 'Veranstaltung', deadline: 'Frist', other: 'Termin' },
+    evToday: 'Heute', evTomorrow: 'Morgen', evInDays: 'In {n} Tagen', evOngoing: 'Läuft', evUntil: 'bis {d}',
+    follow: 'Verfolgen', following: 'Verfolgt', followLabel: 'Diese Meldung verfolgen und bei neuen Entwicklungen markieren',
+    followingLabel: 'Wird verfolgt; tippen, um nicht mehr zu verfolgen',
+    followAdded: 'Wird verfolgt. Neue Entwicklungen werden unter Favoriten markiert; die Liste bleibt nur auf diesem Gerät.',
+    followRemoved: 'Nicht mehr verfolgt', followFull: 'Du kannst bis zu 50 Meldungen verfolgen. Beende zuerst eine.',
+    followsTitle: 'Verfolgte Meldungen', followsEmpty: 'Tippe bei einer Meldung auf „Verfolgen“; neue Entwicklungen erscheinen dann hier.',
+    followNew: 'Neue Entwicklung', followNewN: '{n} neue Entwicklungen', followNone: 'Keine neuen Entwicklungen', followUnfollow: 'Nicht mehr verfolgen',
+    followTabNew: 'Eine verfolgte Meldung hat sich weiterentwickelt',
+    sinceVisit: '{n} neue Meldungen seit deinem letzten Besuch', sinceVisitMore: 'Mehr als {n} neue Meldungen seit deinem letzten Besuch', newBadge: 'Neu',
+  },
+};
+for (const l of Object.keys(EXTRA)) Object.assign(T[l], EXTRA[l]);

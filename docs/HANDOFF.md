@@ -28,6 +28,7 @@ Every deploy adds a docs/STATE.md entry with the `main` commit it was built from
 5. `docs/DAILY.md`: the daily summary written by the 20:33 run, its speech script and the pronunciation list. `docs/WEEKLY.md`: the Sunday digest, step by step.
 6. `docs/DEPLOY.md`: deploy, checks, rollback, migrations, secrets.
 7. `docs/PUSH.md`, `docs/STATS.md`: notifications (sending rules, on-device inbox) and visitor counting.
+7c. `docs/FOLLOW.md`, `docs/UPCOMING.md`: following a story, new since the last visit, upcoming dates with .ics (2026-12-30), their limits.
 7b. `docs/PROFILES.md`: interest profiles (reader's choice on the device, slider order, tabs, weekly switcher) and the cost rule behind them.
 8. `docs/STATE.md`: changelog, newest first, with the current asset versions. Add to it at the end of every work session.
 

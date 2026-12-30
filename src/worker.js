@@ -1,5 +1,5 @@
 import { LANGS, LANG_META, T, ABOUT, PRIVACY, SLUGS, OLD_SLUGS, slugKey, tagName } from './i18n.js';
-import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, shareBlock, searchForm, orgText, orgBadge, STAR, BELL, profStrip } from './render.js';
+import { layout, card, slider, md, speakable, speakSections, esc, plain, fmtDate, ttsButton, favButton, followButton, sinceVisit, shareBlock, searchForm, orgText, orgBadge, STAR, BELL, profStrip } from './render.js';
 import { ratingsPage, BOARD_NAMES } from './ratings.js';
 import { BOARDS } from './feeds.js';
 import { glossaryPage, loadTerms, linkTerms } from './glossary.js';
@@ -10,6 +10,7 @@ import { orgLogo } from './logo.js';
 import { search, highlight } from './search.js';
 import { runFeeds, runRatings, ratingsDue } from './feeds.js';
 import { snap, putSnap, expireSnaps, ensureSchema } from './snap.js';
+import { apiDevelopments, apiMatch, upcomingPage, icsFile, systemPage } from './extras.js';
 import { hit as statHit, statsPage, rollupStats } from './stats.js';
 import { latestDaily, SUN, dailyData, dailyBody, dailyLd, dailyArchiveData, dailyArchiveBody, dailyPath, dayLabel } from './daily.js';
 import { loadPron } from './pronounce.js';
@@ -41,12 +42,12 @@ const html = (body, status = 200, edge = TTL.list) => new Response(body, {
   status,
   headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cc(edge), ...SECURITY_HEADERS },
 });
-const xml = (body, edge = 3600) => new Response(body, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': cc(edge, 600) } });
+const xml = (body, edge = 6 * 3600) => new Response(body, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': cc(edge, 600) } });
 const allLangs = (fn) => Object.fromEntries(LANGS.map((l) => [l, fn(l)]));
 const sectionPath = (key, l) => `/${l}/${SLUGS[key][l]}`;
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
-const ARTICLE_COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.updated_at, a.primary_url, a.featured_rank, a.audience, a.format, i.title, i.summary`;
+const ARTICLE_COLS = `a.id, a.slug, a.story_id, a.kind, a.is_development, a.organization, a.published_at, a.updated_at, a.primary_url, a.featured_rank, a.audience, a.format, a.created_at, i.title, i.summary`;
 const TAG_COLS = `t.slug, t.name_tr, t.name_en, t.name_de, t.hue, t.kind, t.mark, t.logo, t.site`;
 
 async function attachTags(env, rows) {
@@ -115,13 +116,17 @@ async function listArticles(env, lang, { tag, page = 1, limit = PAGE_SIZE, exclu
 
 // Both tag lists count over every published story, so they are read from a snapshot (src/snap.js): one row instead of
 // thousands. The cron marks them old whenever a story is added (cronSnapshots), and they expire after an hour anyway.
-const TAGS_MAX_AGE = 3600e3;
+const TAGS_MAX_AGE = 12 * 3600e3;
+// Both counts look only at recent stories (article ids start with the date, so this is a range on the
+// (tag_slug, article_id) index): the cost stays flat however large the archive grows (owner's rule 2026-12-30).
+const sinceId = (days) => new Date(Date.now() - days * 86400e3).toISOString().slice(0, 10);
+const POPULAR_DAYS = 180, ORG_DAYS = 365;
 const popularTags = async (env) => ({ results: await snap(env, 'tags:popular', TAGS_MAX_AGE, async () => (await env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
-  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'topic' GROUP BY t.slug ORDER BY n DESC LIMIT 14`).all()).results) });
+  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'topic' AND x.article_id >= ?1 GROUP BY t.slug ORDER BY n DESC LIMIT 14`).bind(sinceId(POPULAR_DAYS)).all()).results) });
 
-// Companies and labs that have at least one published story, most covered first.
+// Companies and labs with at least one published story in the last ORG_DAYS days, most covered first.
 const orgTags = async (env) => ({ results: await snap(env, 'tags:org', TAGS_MAX_AGE, async () => (await env.DB.prepare(`SELECT ${TAG_COLS}, COUNT(x.article_id) n, MAX(a.published_at) last FROM tags t JOIN article_tags x ON x.tag_slug = t.slug
-  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'org' GROUP BY t.slug ORDER BY n DESC, last DESC`).all()).results) });
+  JOIN articles a ON a.id = x.article_id AND a.status = 'published' WHERE t.kind = 'org' AND x.article_id >= ?1 GROUP BY t.slug ORDER BY n DESC, last DESC`).bind(sinceId(ORG_DAYS)).all()).results) });
 
 // The companies chip closes the topic bar on every listing; it is "on" on the companies page and on a company's tag page.
 const orgsChip = (lang, on) => `<a class="chip chip-orgs${on ? ' on' : ''}" href="${sectionPath('orgs', lang)}"${on === 'page' ? ' aria-current="page"' : ''}>${BUILDING}<span>${esc(T[lang].orgs)}</span></a>`;
@@ -153,7 +158,12 @@ async function favsPage(env, lang) {
     <a class="btn" href="/${lang}/">${esc(t.favsBrowse)}</a>
   </div>
   <noscript><p class="empty">${esc(t.favsNoJs)}</p></noscript>
-</div>`;
+</div>
+<section class="follows glass" data-lang="${lang}" data-new="${esc(t.followNew)}" data-new-n="${esc(t.followNewN)}" data-none="${esc(t.followNone)}" data-unfollow="${esc(t.followUnfollow)}" data-removed="${esc(t.followRemoved)}" aria-labelledby="follows-h" hidden>
+  <h2 id="follows-h">${esc(t.followsTitle)}</h2>
+  <ul class="follows-list"></ul>
+  <p class="follows-empty muted">${esc(t.followsEmpty)}</p>
+</section>`;
   return html(layout({ lang, env, title: t.favs, description: t.favsIntro, path: sectionPath('favs', lang), body, alts: allLangs((l) => sectionPath('favs', l)), noindex: true }), 200, TTL.about);
 }
 
@@ -281,7 +291,7 @@ async function listingPage(env, lang, url, { tagSlug = null, section = null } = 
   const heroTitle = featured.length ? t.featured : heading;
   const isOrg = tag?.kind === 'org';
   const intro = SECTION_TEXT[section] ? t[SECTION_TEXT[section][1]] : isOrg ? fill(t.orgIntro, { name: heading }) : t.tagline;
-  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${isHome && !deep ? summaryRow(day, digest, lang) + profStrip(lang) + (featured.length ? slider(featured, lang) : '') + orgStrip(orgs, lang) + tagBar : tagBar}${cards}${pager}`;
+  const body = `<section class="hero${isOrg ? ' hero-org' : ''}">${isOrg ? orgBadge(tag, 56) : ''}<div><h1>${esc(heroTitle)}</h1><p>${esc(intro)}</p></div></section>${isHome && !deep ? summaryRow(day, digest, lang) + profStrip(lang) + (featured.length ? slider(featured, lang) : '') + sinceVisit(lang) + orgStrip(orgs, lang) + tagBar : tagBar}${cards}${pager}`;
   const title = section || tag ? heading : '';
   return html(layout({
     lang, env, title, description: SECTION_TEXT[section] ? t[SECTION_TEXT[section][1]] : isOrg ? fill(t.orgIntro, { name: heading }) : undefined, path: url.pathname, canonical: base, body, alts,
@@ -337,12 +347,15 @@ async function weeklyArchive(env, lang, url) {
 // Related stories: other stories sharing the most tags (the same story's updates are already in the timeline). Cheap, no AI.
 // The search reads every story that shares a tag (about 1,300 rows on 2026-12-28), so its result (the ids, the same for
 // every language) is kept as a snapshot `rel:<id>`: recomputed daily for stories of the last two weeks, weekly after that.
+// Candidates come only from the last RELATED_DAYS days (range on the tag index), so one computation reads at most
+// the tag rows of a year, not of the whole archive.
+const RELATED_DAYS = 365;
 async function relatedArticles(env, lang, a) {
   const young = Date.now() - Date.parse(a.published_at) < 14 * 86400e3;
   const ids = await snap(env, `rel:${a.id}`, (young ? 1 : 7) * 86400e3, async () => (await env.DB.prepare(`SELECT a.id, COUNT(*) AS shared FROM article_tags x
       JOIN articles a ON a.id = x.article_id AND a.status = 'published' AND a.id != ?1 AND a.story_id != ?2
-    WHERE x.tag_slug IN (SELECT tag_slug FROM article_tags WHERE article_id = ?1)
-    GROUP BY a.id ORDER BY shared DESC, a.published_at DESC LIMIT 3`).bind(a.id, a.story_id).all()).results.map((r) => r.id));
+    WHERE x.tag_slug IN (SELECT tag_slug FROM article_tags WHERE article_id = ?1) AND x.article_id >= ?3
+    GROUP BY a.id ORDER BY shared DESC, a.published_at DESC LIMIT 3`).bind(a.id, a.story_id, sinceId(RELATED_DAYS)).all()).results.map((r) => r.id));
   if (!ids.length) return [];
   const { results } = await env.DB.prepare(`SELECT ${ARTICLE_COLS} FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
     WHERE a.id IN (SELECT value FROM json_each(?2)) AND a.status = 'published'`).bind(lang, JSON.stringify(ids)).all();
@@ -366,8 +379,8 @@ async function articlePage(env, lang, slug, url) {
   const [[withTags], { results: sources }, { results: timeline }, { results: imgs }, { results: langs }, related, terms] = await Promise.all([
     attachTags(env, [a]),
     env.DB.prepare('SELECT url, title, publisher, kind, role, lang FROM sources WHERE article_id = ?1 ORDER BY position, id').bind(a.id).all(),
-    env.DB.prepare(`SELECT a.slug, a.published_at, a.is_development, i.title FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
-      WHERE a.story_id = ?2 AND a.status = 'published' ORDER BY a.published_at`).bind(lang, a.story_id).all(),
+    env.DB.prepare(`SELECT a.slug, a.published_at, a.created_at, a.is_development, i.title FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
+      WHERE a.story_id = ?2 AND a.status = 'published' ORDER BY a.published_at LIMIT 100`).bind(lang, a.story_id).all(),
     env.DB.prepare(`SELECT g.*, m.width, m.height FROM article_images g JOIN media m ON m.id = g.media_id WHERE g.article_id = ?1 ORDER BY g.position`).bind(a.id).all(),
     env.DB.prepare('SELECT lang FROM article_i18n WHERE article_id = ?1').bind(a.id).all(),
     relatedArticles(env, lang, a),
@@ -380,6 +393,8 @@ async function articlePage(env, lang, slug, url) {
   const tagChips = withTags.tags.map((g) => `<a class="chip" href="/${lang}/tag/${g.slug}">${esc(tagName(g, lang))}</a>`).join('')
     + (withTags.orgs || []).map((g) => `<a class="chip chip-org" href="/${lang}/tag/${g.slug}">${orgBadge(g, 22)}<span>${esc(tagName(g, lang))}</span></a>`).join('');
   const srcList = sources.map((s) => `<li><a href="${esc(s.url)}" rel="noopener" target="_blank"${s.lang && s.lang !== lang ? ` lang="${esc(s.lang)}"` : ''}>${esc(s.title)}</a><span class="pub">${esc(s.publisher)}${s.kind === 'primary' ? ` · ${esc(t.primary)}` : s.role === 'press' ? ` · ${esc(t.srcPress)}` : s.role === 'community' ? ` · ${esc(t.srcCommunity)}` : ''}</span></li>`).join('');
+  // Newest write time in this story: a reader who follows it has seen everything up to here (public/app.js).
+  const latest = timeline.reduce((m, x) => (x.created_at > m ? x.created_at : m), a.created_at || '');
   const tl = timeline.length > 1 ? `<section class="timeline"><h2>${esc(t.timeline)}</h2><ol>${timeline.map((x) => `<li class="${x.slug === a.slug ? 'here' : ''}"><time datetime="${esc(x.published_at)}">${esc(fmtDate(x.published_at, lang))}</time>${x.slug === a.slug ? `<span aria-current="page">${esc(x.title)}</span>` : `<a href="/${lang}/a/${esc(x.slug)}">${esc(x.title)}</a>`}</li>`).join('')}</ol></section>` : '';
   const isDev = withTags.tags.some((g) => g.slug === DEV_TAG);
   const isHealth = !isDev && withTags.tags.some((g) => g.slug === SECTION_TAGS.health);
@@ -388,7 +403,7 @@ async function articlePage(env, lang, slug, url) {
     : withTags.tags[0] ? `<li><a href="/${lang}/tag/${withTags.tags[0].slug}">${esc(tagName(withTags.tags[0], lang))}</a></li>` : '';
   const rel = related.length ? `<section class="related" aria-labelledby="rel-h"><h2 id="rel-h">${esc(t.related)}</h2><div class="grid">${related.map((r) => card(r, lang, false, 'h3')).join('')}</div></section>` : '';
   const body = `<nav class="crumbs" aria-label="${esc(t.breadcrumb)}"><ol><li><a href="/${lang}/">${esc(t.home)}</a></li>${crumb2}</ol></nav>
-<article class="story" data-read-slug="${esc(a.slug)}">
+<article class="story" data-read-slug="${esc(a.slug)}" data-story="${esc(a.story_id)}" data-latest="${esc(latest)}">
   <div class="meta">
     ${a.kind === 'breaking' ? `<span class="badge hot">${esc(t.breaking)}</span>` : ''}
     ${a.is_development ? `<span class="badge dev">${esc(t.development)}</span>` : ''}
@@ -404,6 +419,7 @@ async function articlePage(env, lang, slug, url) {
     ${ttsButton(lang, `${plain(a.title)}. ${plain(a.summary)}`, t.listen)}
     ${ttsButton(lang, speakSections(a.title, a.summary, a.body, figs, lang), t.listenAll, 'ghost')}
     ${favButton(a, lang, 'small')}
+    ${followButton(a, lang, latest)}
     <button type="button" class="sh-quick" data-url="${esc(url0)}" data-title="${esc(a.title)}" data-done="${esc(t.copied)}" aria-label="${esc(t.share)}" hidden>${SHARE_ICON}<span class="sh-tip" aria-hidden="true">${esc(t.share)}</span></button>
   </div>
   ${a.format === 'reaction' ? `<p class="note info-note react-note">${INFO_ICON}<span>${esc(t.reactionNote)}</span></p>` : ''}
@@ -524,7 +540,8 @@ async function rss(env, lang) {
 const SITEMAP_CHUNK = 2000;
 async function sitemapIndex(env) {
   const base = env.SITE_URL || '';
-  const { results } = await env.DB.prepare(`SELECT i.lang, COUNT(*) AS n FROM article_i18n i JOIN articles a ON a.id = i.article_id AND a.status = 'published' GROUP BY i.lang`).all();
+  // Counting every article is the one full scan left, so it is a snapshot (12 h, marked old when a story is added).
+  const results = await snap(env, 'sitemap:count', 12 * 3600e3, async () => (await env.DB.prepare(`SELECT i.lang, COUNT(*) AS n FROM article_i18n i JOIN articles a ON a.id = i.article_id AND a.status = 'published' GROUP BY i.lang`).all()).results);
   const count = Object.fromEntries(results.map((r) => [r.lang, r.n]));
   const locs = LANGS.flatMap((l) => {
     const chunks = Math.max(1, Math.ceil((count[l] || 0) / SITEMAP_CHUNK));
@@ -540,7 +557,7 @@ async function sitemap(env, lang, chunk = 1) {
     env.DB.prepare(`SELECT a.slug, a.updated_at, a.published_at, (SELECT group_concat(o.lang) FROM article_i18n o WHERE o.article_id = a.id) AS langs
       FROM articles a JOIN article_i18n i ON i.article_id = a.id AND i.lang = ?1
       WHERE a.status = 'published' ORDER BY a.published_at DESC, a.id DESC LIMIT ?2 OFFSET ?3`).bind(lang, SITEMAP_CHUNK, (chunk - 1) * SITEMAP_CHUNK).all(),
-    first ? env.DB.prepare(`SELECT DISTINCT x.tag_slug AS slug FROM article_tags x JOIN articles a ON a.id = x.article_id AND a.status = 'published'`).all() : { results: [] },
+    first ? snap(env, 'sitemap:tags', 12 * 3600e3, async () => (await env.DB.prepare(`SELECT DISTINCT x.tag_slug AS slug FROM article_tags x JOIN articles a ON a.id = x.article_id AND a.status = 'published'`).all()).results).then((results) => ({ results })) : { results: [] },
     first ? env.DB.prepare(`SELECT w.id, w.published_at, (SELECT group_concat(d.lang) FROM weekly_digest_i18n d WHERE d.digest_id = w.id) AS langs
       FROM weekly_digests w WHERE w.status = 'published' ORDER BY w.week_start DESC LIMIT 500`).all().catch(() => ({ results: [] })) : { results: [] },
     first ? env.DB.prepare(`SELECT d.id, d.published_at, (SELECT group_concat(x.lang) FROM daily_digest_i18n x WHERE x.digest_id = d.id) AS langs
@@ -593,13 +610,15 @@ async function apiSearch(env, url) {
 
 // Small, bounded list for duplicate checks (see docs/EDITORIAL.md, "Duplicate check"): only the last N days,
 // only the fields a dedup decision needs. Never cached, so a story written a minute ago is already in it.
+// status IN (...) lets the planner use idx_articles_pub_id; without it the query read the whole table
+// (measured 2026-12-30 on a 10,000-article copy: 10,360 rows vs 724).
 async function apiRecent(env, url) {
   const days = Math.min(90, Math.max(1, parseInt(url.searchParams.get('days') || '30', 10) || 30));
   const { results } = await env.DB.prepare(`SELECT a.id, a.story_id, a.primary_url, a.is_development, a.format, a.published_at, a.organization,
       substr(COALESCE(e.title, t.title), 1, 90) AS title_en,
       (SELECT group_concat(lang) FROM article_i18n WHERE article_id = a.id) AS langs
     FROM articles a LEFT JOIN article_i18n e ON e.article_id = a.id AND e.lang = 'en' LEFT JOIN article_i18n t ON t.article_id = a.id AND t.lang = 'tr'
-    WHERE a.published_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now', ?1) ORDER BY a.published_at DESC LIMIT 400`).bind(`-${days} days`).all();
+    WHERE a.status IN ('published','draft','hidden') AND a.published_at >= strftime('%Y-%m-%dT%H:%M:%SZ','now', ?1) ORDER BY a.published_at DESC LIMIT 600`).bind(`-${days} days`).all();
   return Response.json({ days, count: results.length, items: results }, { headers: { 'cache-control': 'no-store' } });
 }
 
@@ -613,6 +632,13 @@ async function route(request, env, ctx) {
   }
   if (p === '/api/articles') return api(env, url);
   if (p === '/api/recent') return apiRecent(env, url);
+  if (p === '/api/developments') return apiDevelopments(env, url);
+  if (p === '/api/match') return apiMatch(env, url);
+  if (p === '/stats/sistem') {
+    const res = await systemPage(env);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
+    return res;
+  }
   if (p === '/api/search') return apiSearch(env, url);
   if (p === '/stats') {
     const res = await statsPage(env, url);
@@ -623,6 +649,7 @@ async function route(request, env, ctx) {
   let m;
   if ((m = p.match(new RegExp(`^/sitemap-(${LANG_RE})(?:-(\\d{1,3}))?\\.xml$`)))) return sitemap(env, m[1], Math.max(1, Number(m[2] || 1)));
   if ((m = p.match(/^\/cover\/([a-z0-9-]+)\.svg$/))) return cover(env, m[1]);
+  if ((m = p.match(new RegExp(`^/ics/(${LANG_RE})/([a-z0-9-]{1,120})\\.ics$`)))) return (await icsFile(env, m[1], m[2])) || notFound(env, m[1]);
   if ((m = p.match(/^\/media\/([a-z0-9-]+)$/))) return media(env, m[1]);
   if ((m = p.match(/^\/logo\/([a-z0-9-]{1,40})$/))) return orgLogo(env, ctx, m[1]);
   // Read-aloud text is rewritten with the pronunciation dictionary (src/pronounce.js); load the routine-added rows first.
@@ -644,6 +671,7 @@ async function route(request, env, ctx) {
     if (key === 'weekly') return weeklyArchive(env, lang, url);
     if (key === 'daily') return dailyArchive(env, lang, url);
     if (key === 'orgs') return orgsPage(env, lang);
+    if (key === 'upcoming') return html(await upcomingPage(env, lang), 200, TTL.list);
     if (key === 'favs') return favsPage(env, lang);
     if (key === 'inbox') return inboxPage(env, lang);
     if (key === 'privacy') {

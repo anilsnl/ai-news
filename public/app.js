@@ -1693,3 +1693,152 @@ const toast = (() => {
   const tok = get('push-token');
   if (on && tok && get('push-lang') !== lang) post({ token: tok, lang }).then(() => put('push-lang', lang)).catch(() => {});
 })();
+
+// Follow a story and "new since your last visit" (2026-12-30, docs/FOLLOW.md). Both live only on this device.
+// follow-v1: [{ s: story id, slug, t: title, lang, seen: newest write time already seen }], at most 50.
+// If at least one story is followed, the shared list /api/developments (the same for everyone, edge-cached) is read at
+// most every 30 minutes and compared here; nothing about the reader is sent. The Favorites tab gets a dot when a
+// followed story has a newer development, and the Favorites page lists the followed stories.
+(() => {
+  const KEY = 'follow-v1', CHK = 'follow-chk-v1', MAX = 50, EVERY = 30 * 60e3;
+  const SLUG = /^[a-z0-9-]{1,160}$/;
+  const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } };
+  const clean = (x) => (x && SLUG.test(x.s || '') && SLUG.test(x.slug || '') && ['tr', 'en', 'de'].includes(x.lang)
+    ? { s: x.s, slug: x.slug, t: String(x.t || '').slice(0, 200), lang: x.lang, seen: String(x.seen || '').slice(0, 30) } : null);
+  const read = () => { try { const a = JSON.parse(get(KEY) || '[]'); return Array.isArray(a) ? a.map(clean).filter(Boolean) : []; } catch (_) { return []; } };
+  const write = (a) => put(KEY, JSON.stringify(a.slice(0, MAX)));
+  const L = (document.querySelector('.toast') || { dataset: {} }).dataset;
+  const lang = L.lang || document.documentElement.lang || 'tr';
+  const cache = () => { try { const c = JSON.parse(get(CHK) || 'null'); return c && c.lang === lang && Array.isArray(c.items) ? c : null; } catch (_) { return null; } };
+  // Newest development per followed story that is newer than what the reader has seen.
+  const fresh = (items) => {
+    const by = new Map(items.map((x) => [x.s, x]));
+    return read().map((f) => ({ f, d: by.get(f.s) })).filter((x) => x.d && x.d.c > (x.f.seen || ''));
+  };
+
+  // Opening a story the reader follows marks everything in it as seen.
+  const story = document.querySelector('.story[data-story]');
+  if (story) {
+    const list = read();
+    const f = list.find((x) => x.s === story.dataset.story);
+    if (f && story.dataset.latest > (f.seen || '')) { f.seen = story.dataset.latest; write(list); }
+  }
+
+  const dot = (on) => {
+    document.querySelectorAll('a[data-k="favs"]').forEach((a) => {
+      let d = a.querySelector('.tab-dot');
+      if (on && !d) {
+        d = document.createElement('span'); d.className = 'tab-dot';
+        const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = `, ${L.followNew || ''}`;
+        d.append(sr); a.append(d);
+      } else if (!on && d) d.remove();
+    });
+  };
+
+  // Buttons on story pages.
+  document.querySelectorAll('button.follow-btn[data-follow]').forEach((b) => {
+    let data = null;
+    try { const j = JSON.parse(b.dataset.follow); data = clean({ ...j, seen: j.c }); } catch (_) { /* ignore */ }
+    if (!data) return;
+    const paint = (on) => {
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', on ? b.dataset.onLabel : b.dataset.offLabel);
+      b.querySelector('span').textContent = on ? b.dataset.on : b.dataset.off;
+    };
+    b.hidden = false;
+    paint(read().some((x) => x.s === data.s));
+    b.addEventListener('click', () => {
+      const list = read();
+      const i = list.findIndex((x) => x.s === data.s);
+      if (i >= 0) { list.splice(i, 1); write(list); paint(false); toast(b.dataset.removed); return; }
+      if (list.length >= MAX) { toast(b.dataset.full, true); return; }
+      list.unshift(data);
+      if (!write(list)) return;
+      paint(true);
+      toast(b.dataset.added, true);
+    });
+  });
+
+  // The Favorites page: the followed stories, newest development first.
+  const box = document.querySelector('.follows');
+  const draw = (items) => {
+    if (!box) return;
+    const list = read();
+    box.hidden = false;
+    const ul = box.querySelector('.follows-list');
+    ul.textContent = '';
+    box.querySelector('.follows-empty').hidden = list.length > 0;
+    const news = new Map(fresh(items || []).map((x) => [x.f.s, x.d]));
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+    list.sort((a, b) => (news.has(b.s) ? 1 : 0) - (news.has(a.s) ? 1 : 0));
+    for (const f of list) {
+      const d = news.get(f.s);
+      const li = el('li', `follow-row${d ? ' has-new' : ''}`);
+      const a = el('a', 'follow-t', d ? d.t : f.t); a.href = `/${box.dataset.lang}/a/${d ? d.slug : f.slug}`; a.lang = d ? box.dataset.lang : f.lang;
+      const st = el('span', d ? 'badge dev' : 'muted small', d ? box.dataset.new : box.dataset.none);
+      const rm = el('button', 'linkish follow-rm', box.dataset.unfollow); rm.type = 'button';
+      rm.setAttribute('aria-label', `${box.dataset.unfollow}: ${f.t}`);
+      rm.addEventListener('click', () => {
+        write(read().filter((x) => x.s !== f.s));
+        toast(box.dataset.removed);
+        draw(items);
+        const next = ul.querySelector('.follow-rm');
+        if (next) next.focus();
+      });
+      const txt = el('div', 'follow-txt'); txt.append(st, a);
+      li.append(txt, rm);
+      ul.append(li);
+    }
+  };
+
+  const apply = (items) => { dot(fresh(items).length > 0); draw(items); };
+  const c = cache();
+  apply(c ? c.items : []);
+  if (!read().length) return; // nothing followed: no request at all
+  if (c && Date.now() - c.at < EVERY) return;
+  fetch(`/api/developments?lang=${lang}`, { credentials: 'omit' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (!j || !Array.isArray(j.items)) return;
+      const items = j.items.filter((x) => x && SLUG.test(x.s || '') && SLUG.test(x.slug || '')).map((x) => ({ s: x.s, slug: x.slug, c: String(x.c || ''), t: String(x.t || '').slice(0, 200) }));
+      put(CHK, JSON.stringify({ at: Date.now(), lang, items }));
+      apply(items);
+    })
+    .catch(() => {});
+})();
+
+// "N new stories since your last visit" on the home page. visit-v1 = { last, prev } (ISO times), only on this device.
+// A visit starts when the page opens in a new browser session; reloads in the same session keep the same baseline.
+(() => {
+  const box = document.querySelector('.since-visit');
+  let st = {};
+  try { st = JSON.parse(localStorage.getItem('visit-v1') || '{}') || {}; } catch (_) { /* ignore */ }
+  let base = st.prev;
+  let fresh = false;
+  try { fresh = !sessionStorage.getItem('visit-s'); } catch (_) { /* ignore */ }
+  if (fresh) {
+    base = st.last;
+    st = { prev: st.last || null, last: new Date().toISOString() };
+    try { localStorage.setItem('visit-v1', JSON.stringify(st)); sessionStorage.setItem('visit-s', '1'); } catch (_) { /* ignore */ }
+  }
+  if (!box || !base) return;
+  const seen = new Set();
+  let n = 0, all = 0;
+  document.querySelectorAll('.slide[data-c], .card[data-c]').forEach((c) => {
+    const link = c.querySelector('a[href*="/a/"]');
+    const key = link ? link.getAttribute('href') : c.dataset.c;
+    if (seen.has(key)) return;
+    seen.add(key); all++;
+    if (c.dataset.c > base) {
+      n++;
+      const meta = c.querySelector('.meta');
+      if (meta && !meta.querySelector('.badge.new')) { const b = document.createElement('span'); b.className = 'badge new'; b.textContent = box.dataset.new; meta.prepend(b); }
+    }
+  });
+  if (!n) return;
+  const more = n === all && document.querySelector('.pager a[rel="next"], a[rel="next"]');
+  box.textContent = (more ? box.dataset.more : box.dataset.one).replace('{n}', n);
+  box.hidden = false;
+})();

@@ -24,7 +24,8 @@ One exception, only for reaction pieces (`articles.format = 'reaction'`): establ
 
 1. Candidates: read `feed_items` where `status = 'new'` (breaking inbox, with `summary`), then check the newsrooms without feeds listed below.
 2. Dedup check for each candidate. The dedup state lives in D1, nowhere else.
-   - Fast path, no API token needed: `GET https://ai.senel.tr/api/recent?days=30` (max 90, at most 400 items, never cached) returns `id`, `story_id`, `primary_url`, `is_development`, `published_at`, `organization`, `langs` and `title_en` for recent articles. Compare candidates against it once per run.
+   - Fast path, no API token needed: `GET https://ai.senel.tr/api/recent?days=30` (max 90, at most 600 items, never cached) returns `id`, `story_id`, `primary_url`, `is_development`, `published_at`, `organization`, `langs` and `title_en` for recent articles. Compare candidates against it once per run.
+   - **Archive check (since 2026-12-30), for every story you are about to write:** a development of a story older than 30 days is not in `/api/recent`. Before writing, call `GET https://ai.senel.tr/api/match?q=<2-6 distinctive English words>` (company or lab plus product, model, law or project name, e.g. `q=openai agents sdk`). It returns at most 8 older articles (`id`, `story_id`, `slug`, `is_development`, `published_at`, `primary_url`, `title_en`) where every word appears in the English title or summary. If one is the same story, write a development (same `story_id`, `is_development = 1`); if it is the same event, add a source instead. Limits: one call per story you write (two if the first had no hit and you can name it differently), at most 15 calls per run. No hit means a new story. Do not loop over old articles or re-check them; the check runs only for what this run writes, so its cost does not grow with the archive. Followers of a story see its developments on the site (docs/FOLLOW.md), so linking `story_id` correctly matters.
    - To look further back for a topic: `GET https://ai.senel.tr/api/search?q=<words>&lang=en` (full-text, BM25-ranked).
    - Exact check before insert: `SELECT id FROM articles WHERE primary_url = ?` -> exists: skip, mark feed item `used`.
    - Same event as an existing article but from another official page: add that page as an extra `sources` row of the existing article instead of a new article.
@@ -152,6 +153,23 @@ INSERT INTO sources (article_id, url, title, publisher, kind, role, position, la
 INSERT INTO sources (article_id, url, title, publisher, kind, role, position, lang) VALUES (?, ?, ?, ?, 'official', 'community', 2, ?);
 ```
 `published_at` is the date of the reaction coverage you rely on (the newest of the outlets' dates), not the announcement's date.
+
+## Upcoming dates ("Yaklaşanlar" / "Upcoming" / "Termine", since 2026-12-30)
+
+The page `/{lang}/yaklasanlar|upcoming|termine` lists dated events from the tables `events` + `event_i18n` (migrations/0018_events.sql), each with an "add to calendar" file (`/ics/{lang}/{id}.ics`). Details: docs/UPCOMING.md.
+
+- **When to add:** while writing a story (or reading its official source) that states an exact future date: a law or rule taking effect, a consultation or comment period closing, a parliamentary or congressional hearing or vote, a court deadline, a model or API shutdown or deprecation date, a scheduled launch with a fixed date, a major conference. Only exact days (YYYY-MM-DD); "early 2027" or "Q2" is not a date. At most 5 new events per run.
+- **Source:** the official page that states the date (the same source rules as stories). If official pages disagree, use the earlier date and say so in the note.
+- **Text:** a short title and one or two sentences (who, what happens, who it affects) in tr, en and de, own words. `organization` is who sets the date.
+- **Dedup:** `SELECT id FROM events WHERE starts_on = ? AND (source_url = ? OR article_id = ?)` before inserting; `INSERT OR IGNORE` on the id. When a date moves, update `starts_on`/`ends_on` and `updated_at` (keep the id); when it is cancelled, set `status = 'cancelled'`.
+- **Cost:** never scan or rewrite past events; only insert or update the ones this run finds.
+
+```sql
+INSERT OR IGNORE INTO events (id, starts_on, ends_on, kind, organization, source_url, article_id)
+VALUES ('2027-02-09-us-house-hearing-ai-ceos', '2027-02-09', NULL, 'hearing', 'US House Energy and Commerce Committee', '<official url>', '<article id or NULL>');
+-- kind: law | hearing | shutdown | release | conference | deadline | other
+INSERT OR IGNORE INTO event_i18n (event_id, lang, title, note) VALUES (?, 'tr', ?, ?), (?, 'en', ?, ?), (?, 'de', ?, ?);
+```
 
 ## Organization field
 
